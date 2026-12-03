@@ -124,7 +124,7 @@ struct TransactionListView: View {
             if recordsPendingDeletion.count == 1,
                let expense = recordsPendingDeletion.first {
                 Text(
-                    "\(expense.merchant) — "
+                    "\(ExpensePlaceAnnotation.displayText(in: expense.merchant)) — "
                     + "\(hkd(expense.amountInCents))\n\n"
                     + "This cannot be undone. Its amount will "
                     + "also be removed from your spending total."

@@ -1,0 +1,227 @@
+CARD APPROVAL UX — SELF-CONTAINED HANDOFF
+Date: 2026-11-24
+
+GOAL
+Change new-card approval so a user can review the exact waiting payment before enabling a detected card. A notification tap and a detected-card-list tap both reach the same confirmation. “Not now” must not persist anything. Confirmation enables future recording and records only the payment the user reviewed, once. A removed card can be restored for future recording only.
+
+PLAIN-ENGLISH SUMMARY
+- The old list flow used “Yes, add” to enable a card but deliberately left its waiting payment unrecorded. Discovery notification taps were ignored by the app router.
+- Tapping a detected card now opens a confirmation screen showing the card and, when valid, the latest waiting payment's amount, merchant, and date.
+- The primary action says “Add card & record” when a valid payment is waiting. “Not now” only cancels the in-memory confirmation session.
+- The approval operation re-reads the card and waiting event in a fresh context. If the pending event or its data changed, it refreshes the confirmation and requires another tap.
+- Approval updates the card, creates/links the expense, marks the event recorded, and clears the pending pointer in one SwiftData transaction. Duplicate approval is idempotent.
+- If no valid event exists, the action is “Add card”; this enables future recording only. Restoring a removed card follows the same future-only behavior.
+- The existing recording toggle does not call the approval operation.
+
+CHANGED FILES
+All paths below are relative to the repository root.
+
+1. Centre/Payments/Import/PaymentImportService.swift
+   Added `WaitingCardPayment`, `CardApprovalCandidate`, `CardApprovalResult`, and `PaymentImportService.approvalCandidate` / `approve`. `approve` uses a fresh context from the existing `CentreDataStore.container`, with a narrow context overload for isolated tests. It compares the expected event ID and complete display/record snapshot, checks duplicate state, and applies card/event/expense changes within `ModelContext.transaction`. It also threads optional coordinates into the existing waiting-card capture path. Existing parser selection and the Octopus import path were not redesigned.
+
+2. Centre/Payments/Import/PaymentImportEvent.swift
+   Added optional persisted waiting-payment location values: `parsedLatitude`, `parsedLongitude`, `parsedLocationAccuracy`, and `parsedLocationCapturedAt`. The current pending path previously dropped location arguments supplied to `PaymentImportService.record`; these fields allow the approved expense to retain coordinates when they were supplied.
+
+3. Centre/Features/PaymentSetup/CardApprovalSession.swift (added)
+   Added the small observable confirmation state used by the view. `cancel()` only clears in-memory state; `confirm()` retains the candidate after an error and replaces it after a superseded event.
+
+4. Centre/Features/PaymentSetup/PaymentSourcesView.swift
+   Replaced the generic add alert and direct shared-context mutation with the same `CardApprovalConfirmationView` route for list selections and notification-directed selections. Existing card toggles remain as they were. The removed-card path creates a future-only candidate.
+
+5. Centre/Notifications/CardDiscoveryNotifications.swift
+   Adds `cardSourceID` to the notification payload and updates its body to say tapping reviews the detected payment. Existing notification ID format is unchanged.
+
+6. Centre/Notifications/CentreNotificationHandler.swift
+   Adds `pendingCardSourceID` routing. It accepts the new payload and also falls back to the existing `card-discovery-<sourceID>` notification identifier so already delivered notifications can route.
+
+7. Centre/Features/Overview/ContentView.swift
+   Observes the router and presents `PaymentSourcesView(initialApprovalSourceID:)` for the specific card notification tap.
+
+8. CentreTests/CentreTests.swift
+   Added in-memory SwiftData tests and a controllable approval-operation double for cancellation and retry behavior. This file already held the expense-editing tests from earlier work; those tests were left in place.
+
+9. CODEX_HANDOFF_CARD_APPROVAL.txt
+   This report.
+
+No Xcode project-file edit was needed for `CardApprovalSession.swift`; the project build includes it. The working tree already had unrelated edits and an earlier staged handoff copy before this task. No Git staging, reset, discard, or other Git-state changes were made as part of this work.
+
+FINAL APPROVAL FLOW
+1. A supported card notification reaches `PaymentImportService.record` as before. When the card is new and the payment is supported, the existing `retainLatestWaitingPayment` path creates an `awaitingSourceApproval` event, stores its ID on `PaymentSourceSettings.pendingPaymentEventID`, and schedules the one-time discovery notification. Optional input coordinates now travel into the event too.
+2. Tapping a new discovery notification sets `CentreNotificationRouter.pendingCardSourceID`. `ContentView` opens `PaymentSourcesView` for that source ID. Tapping a row in the Detected cards list calls the same `beginApproval(for:)` path.
+3. `PaymentImportService.approvalCandidate(for:waitingEvents:)` copies the displayed card and pending payment into value data. A valid payment requires `awaitingSourceApproval`, a positive amount, HKD, a non-empty merchant, and a payment method.
+4. `CardApprovalConfirmationView` displays the values and offers “Not now” and either “Add card & record” or “Add card”.
+5. “Not now” calls `CardApprovalSession.cancel()` and makes no persistence call.
+6. The primary action calls `CardApprovalSession.confirm()` and `PaymentImportService.approve`. The service opens a fresh `ModelContext` on `CentreDataStore.container`, checks that the card still points to the same pending event and that all snapshot fields still match, then uses `ModelContext.transaction` to enable the source and either record/link the exact expense or enable future-only recording. The event ID/fingerprint and `linkedExpenseID` preserve import-event linkage. Successful completion clears the discovery notification.
+7. If the pending event changed, `approve` returns `.requiresReconfirmation` without changing persistent state. The session replaces its candidate, shows a review notice, and the user must tap the primary action again.
+8. If the save throws, `approve` rolls back its private context and propagates the error. The session keeps the candidate and the view shows the error; the primary action remains available for retry.
+9. If no valid event is pointed to, approval does not create an expense. It clears the stale source pointer and resolves an invalid awaiting event as ignored. A removed card is always treated as future-only, regardless of a stale event pointer.
+
+RELEVANT CODE EXCERPTS
+These are excerpts, not complete files.
+
+`PaymentImportService.approve` creates a private context and commits through the transaction overload:
+
+    static func approve(
+        _ candidate: CardApprovalCandidate,
+        container: ModelContainer = CentreDataStore.container
+    ) throws -> CardApprovalResult {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        return try approve(candidate, context: context)
+    }
+
+    static func approve(
+        _ candidate: CardApprovalCandidate,
+        context: ModelContext
+    ) throws -> CardApprovalResult {
+        var result: CardApprovalResult?
+        do {
+            try context.transaction {
+                result = try approveWithinTransaction(candidate, context: context)
+            }
+        } catch {
+            context.rollback()
+            throw error
+        }
+        guard let result else { throw CardApprovalError.missingResult }
+        return result
+    }
+
+Inside the transaction, the service compares the active source's pending ID and a value snapshot before writing. The successful-payment branch inserts a `CentreExpense`, sets the waiting event to `recorded`, writes `linkedExpenseID`, and clears `pendingPaymentEventID` before the transaction commits.
+
+`CardApprovalSession` keeps cancellation and retry behavior small and testable:
+
+    func cancel() {
+        candidate = nil
+        notice = nil
+        isPresented = false
+    }
+
+    func confirm() -> CardApprovalAttempt {
+        guard let candidate else { return .completed }
+        do {
+            switch try approve(candidate) {
+            case .recorded, .futureOnly, .alreadyRecorded:
+                cancel()
+                return .completed
+            case .requiresReconfirmation(let refreshed):
+                self.candidate = refreshed
+                notice = "The waiting payment changed. Review the updated details and confirm again."
+                return .requiresReconfirmation
+            }
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+The discovery notification stores a stable source ID in `content.userInfo["cardSourceID"]`. The handler checks that first, then recognizes the pre-existing `card-discovery-` identifier for older delivered notifications.
+
+TESTS AND RESULTS
+Tool: Xcode `BuildProject`.
+Final result: “The project built successfully.” Final build log: `/var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/0DC8EC39-9069-40D3-A479-455EF596D503/BuildProject/BuildProject-Log-20261124-100934.txt`.
+
+Tool: Xcode `RunAllTests`, active test plan `Centre`.
+Final result: 16 total, 16 passed, 0 failed, 0 skipped, 0 not run. Final summary: `/var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/0DC8EC39-9069-40D3-A479-455EF596D503/RunAllTests/686A138F-368E-4E96-993D-DF285D135E1E.txt`.
+
+New focused tests in `CentreTests/CentreTests.swift`:
+- `approvalRecordsWaitingPayment`: approved amount, merchant, category, payment method, original date, coordinates, accuracy, and location capture date are copied; the same event is resolved and linked; the card is enabled.
+- `cancellingApprovalDoesNotWrite`: `CardApprovalSession.cancel()` makes no approval-operation call; the card/event/expense store remains unchanged.
+- `duplicateApprovalDoesNotInsertExpense`: the second approval returns `.alreadyRecorded` and expense count stays one.
+- `supersededPaymentRequiresReconfirmation`: replacing the pending event while the old candidate is open returns the replacement details and inserts no expense.
+- `missingPendingEventDoesNotCreateExpense`: a dangling pending ID offers future-only enablement and creates no expense.
+- `restorationDoesNotBackfill`: restoring a removed source enables future recording only and leaves the discarded event ignored.
+- `failedApprovalCanRetry`: a controlled operation failure leaves the confirmation active with the same candidate, and retry sends that candidate again.
+
+The suite also ran the nine existing expense-editing tests. An earlier run had three failures because the tests read a cached source model from a different context; the assertions were changed to query through a fresh observer context. The final full run passed. Another intermediate test assertion was corrected to expect the now-explicit `superseded` status; the final full run passed afterward.
+
+LIMITATIONS AND UNVERIFIED ITEMS
+- The approval uses `ModelContext.transaction` and calls `rollback()` if it throws, but a real persistent-store save failure was not reliably forced. The retry/error test uses a controlled operation double; it does not prove SwiftData's on-disk rollback behavior.
+- Tests use an isolated in-memory SwiftData container. Migration of an existing on-device store after adding the four optional location properties was not exercised. The properties are optional and additive, but validate this against a copy of a real existing store before release.
+- The Xcode build and unit tests do not exercise notification delivery/taps, cold-launch routing, SwiftUI navigation presentation, the visual confirmation copy, or dashboard/list refresh in a running app.
+- Location is copied only when both latitude and longitude are present, matching the existing expense import path. `locationCapturedAt` is the time the waiting event is retained; the current `record` input does not carry the original CLLocation timestamp.
+- No XCUI test was added. UI behavior below remains a manual check.
+
+SAFETY / SCOPE NOTES
+- Duplicate protection continues to use the existing import-event fingerprint/status path, with an additional idempotent check for an already recorded event and the existing legacy expense fingerprint check.
+- Existing source toggle behavior was not connected to approval; toggling does not create an expense or resolve a pending payment.
+- The existing one-time discovery-notification attempt flag remains unchanged by “Not now”; dismissing does not clear the flag or schedule another alert.
+- Removing a card still discards its pending event through the existing `removeSource` path. Restoring does not revive it.
+- The `PaymentImportService.record` entry point, parser selection, App Intent, notification parser, Octopus parsing, and Shortcut/import behavior were not changed. The only import-path adjustment is passing already-available coordinates into storage for a new waiting card event.
+- No database service, repository migration, C++, sync, vendor matching, campus matching, budget, or unrelated UI work was added.
+- The additive location properties do change the persisted model schema; this is not a schema redesign. No existing rows were rewritten by tests or by the build.
+
+MANUAL CHECKLIST
+1. Trigger a supported payment from a never-enabled card and tap its discovery notification. Confirm the specific card and amount/merchant/date appear.
+2. Repeat by opening Detected cards and tapping the card. Verify both routes show the same confirmation.
+3. Tap “Not now”. Verify no expense is added, the card remains available, and another supported payment does not generate a repeated discovery alert.
+4. Approve with “Add card & record”. Verify one expense with the displayed amount, merchant, and notification date; check location when the import supplied it. Verify the card is enabled, lists/dashboard refresh, the pending card notification clears, and reopening the card shows no waiting payment.
+5. While the confirmation is open, make a newer waiting event become current. Confirm the first tap only refreshes the displayed payment; a second explicit tap is required to record the new one.
+6. Restore a previously removed card and confirm it only enables future recording; no discarded payment should return.
+7. With an already-added card, toggle recording on/off while a confirmation is not open. Verify this action never approves a waiting event.
+
+NEXT POSSIBLE IMPROVEMENT
+Add an XCUI test for the notification-to-confirmation route and the two confirmation actions, then validate the optional-field migration against a copy of a pre-change store. This was not implemented here.
+
+
+FOLLOW-UP VERIFICATION AUDIT — 2026-11-24
+
+This section records source inspection and the limited device check performed after the implementation above. It does not replace the prior test results or claim that the UI or migration was exercised.
+
+1. TRANSACTION AND SIDE EFFECTS
+
+Source evidence: `Centre/Payments/Import/PaymentImportService.swift`, `PaymentImportService.approve(_:container:)`, `approve(_:context:)`, and `approveWithinTransaction(_:context:)`.
+
+The production overload creates a fresh `ModelContext` for the existing `CentreDataStore.container`, turns autosave off, and calls the context overload. The context overload performs all approval model mutations inside `context.transaction { ... }`. Those writes include enabling/restoring `PaymentSourceSettings`, resolving or linking the `PaymentImportEvent`, inserting the `CentreExpense` when approved, and clearing `pendingPaymentEventID`. Apple's SwiftData documentation for `ModelContext.transaction(block:)` says it runs the closure and then writes pending inserts, changes, and deletes to persistent storage. This supports treating the approval's model writes as one save boundary. It is not a fault-injection test of persistent-store atomicity.
+
+If the transaction throws, the implementation calls `context.rollback()` and rethrows. In production this is the private approval context, so rollback does not discard unrelated changes in the view's shared context. No notification APIs or other external side effects run inside the transaction. `PaymentSourcesView.confirmApproval()` calls `CardDiscoveryNotifications.clear(sourceID:)` only after `CardApprovalSession.confirm()` reports `.completed`, which happens only after `approve` returns. A failed save therefore does not clear the discovery notification in this code path. SwiftData save failure and rollback behavior against an on-disk store remain unverified (see section 3).
+
+2. NOTIFICATION ROUTING AND QUERY READINESS
+
+Source evidence: `Centre/Notifications/CardDiscoveryNotifications.swift`, `Centre/Notifications/CentreNotificationHandler.swift`, `Centre/Features/Overview/ContentView.swift`, and `Centre/Features/PaymentSetup/PaymentSourcesView.swift`.
+
+`CardDiscoveryNotifications.schedule(sourceID:label:)` puts `cardSourceID` in `userInfo`. `CentreAppDelegate.userNotificationCenter(_:didReceive:withCompletionHandler:)` reads it (or parses the existing `card-discovery-` identifier), then places the ID in the shared `CentreNotificationRouter`. `ContentView` observes `pendingCardSourceID` with `initial: true`, copies it into sheet state, and clears the router value. These mechanisms cover both a running-app callback and a callback delivered during a cold launch in source structure; neither notification delivery nor cold-launch routing was runtime-tested in this audit.
+
+`PaymentSourcesView` keeps `initialApprovalSourceID` until the matching source appears, and rechecks from `.onAppear` plus changes to both `sources.map(\\.id)` and `waitingEvents.map(\\.id)`. It does not have an explicit “both queries finished loading” state. If the source query becomes populated before the waiting-event query, the initial confirmation can briefly be built with `payment == nil` and show the future-only “Add card” action. This is guarded against silent replacement: on confirmation `PaymentImportService.approve` re-fetches the current event and returns `.requiresReconfirmation` if the persisted payment does not match the displayed candidate; no approval writes happen in that branch, and the candidate is refreshed so the user must review and tap again. This ordering/race is source-inspected, not runtime-tested.
+
+3. FAILURE, RETRY, AND PARTIAL COMPLETION
+
+Source evidence: the transaction and rollback code above, `CardApprovalSession.confirm()`, `PaymentSourcesView.confirmApproval()`, and tests `approvalRecordsWaitingPayment`, `duplicateApprovalDoesNotInsertExpense`, `supersededPaymentRequiresReconfirmation`, and `failedApprovalCanRetry` in `CentreTests/CentreTests.swift`.
+
+On a thrown approval error, `CardApprovalSession.confirm()` returns `.failed` without clearing its candidate or dismissing the session. The view shows the error and leaves the primary action available. In production, the approval uses a fresh context; after a thrown transaction it calls rollback, propagates the error, and does not clear the notification. These code paths are structured to leave the source, pending event, and expense retryable together. The automated retry test uses a controllable operation double; the success, duplicate, and superseded-event tests use in-memory SwiftData. No actual persistent-store save failure was forced, so “no partial store commit after a real save failure” is not established by the tests. Treat this as an outstanding verification limitation, not a proven property of this build.
+
+4. MODEL SCHEMA AND EXISTING-STORE SAFETY
+
+The exact persisted model schema additions in the current diff are four optional properties on `PaymentImportEvent` in `Centre/Payments/Import/PaymentImportEvent.swift`:
+
+    var parsedLatitude: Double?
+    var parsedLongitude: Double?
+    var parsedLocationAccuracy: Double?
+    var parsedLocationCapturedAt: Date?
+
+No persisted properties were added to `CentreExpense` or `PaymentSourceSettings`, and `Centre/Persistence/CentreDataStore.swift` still constructs the default `ModelContainer` for those three model types without an explicit store URL or versioned migration plan. The four fields are additive and optional. Lightweight compatibility is plausible, but has not been confirmed on a pre-change store. Approval-related types and UI state are not persisted schema.
+
+No pre-change production store was available to this audit. The simulator check below intentionally did not launch Centre, because the installed simulator's app data could not be assessed without launching the app and allowing the new model container to open it. No app data was reset, deleted, or modified for migration testing.
+
+Safe validation plan (not performed):
+- First make a complete backup of the existing app store using a supported device/simulator backup or an app-level export while the app is closed. Do not copy only a live SQLite main file; preserve its associated sidecar files if present. Keep the original backup read-only.
+- Create a separate simulator or isolated app container from that backup; never point the only original installation at a migration experiment. Install/run the current build only in that clone, allowing the candidate migration there.
+- Verify the clone opens, prior expenses/cards/events remain readable and counts/details match, and pre-existing rows read the new optional values as nil where appropriate. Exercise a synthetic waiting event and approval only in the clone, then verify event linkage and exactly one expense.
+- If opening/migration fails, stop and preserve the original installation and backup for investigation. Do not delete/reinstall the user's app or reset its store to make the check pass.
+
+5. ACTUAL UI CHECK AND VERIFICATION CLASSIFICATION
+
+Xcode device interaction started a workspace session for simulator UUID `A7841785-BFED-4406-B61D-BB3C3300A84D` (iPhone 18 Pro) and captured the current screen without installing, launching, or tapping the app. The simulator was on SpringBoard, Centre was not running (`applicationState: NotRun`), and the app icon was present. Because its stored data could not be assessed safely without launching the app, the UI check stopped there. The session was ended.
+
+Therefore none of these actions was exercised in the actual confirmation UI during this audit: opening from Detected cards, “Not now”, “Add card & record”, confirming exactly one expense, observing refreshed totals, tapping a delivered notification, or cold-launch notification routing. No UI screenshots of the app were produced. This is a safety limitation, not a passing UI test.
+
+The previous handoff records a successful Xcode build and 16/16 tests from the prior implementation turn. Those checks were not rerun during this follow-up audit. The test evidence remains unit/in-memory evidence; it does not verify real save-failure rollback, existing-store migration, notification delivery, cold launch, or rendered UI behavior.
+
+6. CURRENT GAPS FROM THIS AUDIT
+
+- Actual on-disk SwiftData save-failure isolation remains untested.
+- Existing-store migration remains untested against a pre-change store.
+- Notification delivery, tap routing at runtime, and cold-launch routing remain untested.
+- The detected-card confirmation UI and refreshed totals were not exercised because the simulator's existing app data could not be safely assessed.
+- The initial event-query loading race can briefly present a future-only prompt before the service detects the current payment and requires reconfirmation. It prevents silent recording, but the initial presentation is not guaranteed to show the waiting event on the first render.
+
+No code was changed. I did not stage, reset, clean, or otherwise change the Git index or refs. Updating this requested handoff changed its working-tree contents; it was already staged before this audit, so its current status is `AM` (the prior staged copy remains untouched). No other Git state operations were performed.

@@ -92,7 +92,7 @@ struct ExpenseRow: View {
             categoryIcon
 
             VStack(alignment: .leading, spacing: 5) {
-                Text(expense.merchant)
+                Text(ExpensePlaceAnnotation.displayText(in: expense.merchant))
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
 

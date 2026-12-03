@@ -184,14 +184,12 @@ final class CentreLocationTester: NSObject,
     }
 }
 
-// MARK: - Location test screen
+// MARK: - Development admin tools
 
+#if DEBUG
 struct LocationTestView: View {
     @ObservedObject var purchaseLocationTester: CentreLocationTester
     let createTestPurchase: () -> Void
-
-    @Environment(\.dismiss)
-    private var dismiss
 
     @Environment(\.modelContext)
     private var context
@@ -200,17 +198,20 @@ struct LocationTestView: View {
     private var tester = CentreLocationTester()
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section("Payment setup") {
+        List {
+                Section {
                     NavigationLink {
-                        PaymentSourcesView()
+                        PaymentSimulatorView()
                     } label: {
                         Label(
-                            "Cards to record",
-                            systemImage: "creditcard"
+                            "Payment Simulator",
+                            systemImage: "play.rectangle.on.rectangle"
                         )
                     }
+                } footer: {
+                    Text(
+                        "Simulate any card or Octopus payment with any merchant, amount, time and location."
+                    )
                 }
 
                 AdminTransactionCleanupView()
@@ -335,18 +336,8 @@ struct LocationTestView: View {
                     }
                 }
             }
-            .navigationTitle("Control panel")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(
-                    placement: .confirmationAction
-                ) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                }
-            }
-        }
+        .navigationTitle("Admin Tools")
+        .navigationBarTitleDisplayMode(.inline)
         .tint(.indigo)
     }
 
@@ -416,3 +407,4 @@ struct LocationTestView: View {
         .id(location.timestamp)
     }
 }
+#endif

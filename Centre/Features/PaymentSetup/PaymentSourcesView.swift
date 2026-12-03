@@ -19,8 +19,16 @@ struct PaymentSourcesView: View {
     @State private var sourceToRemove: PaymentSourceSettings?
     @State private var showingRemoveConfirmation = false
     @State private var showingAvailableLabels = false
-    @State private var sourceToAdd: PaymentSourceSettings?
-    @State private var showingAddConfirmation = false
+    @State private var approvalSession = CardApprovalSession(
+        approve: { try PaymentImportService.approve($0) }
+    )
+    @State private var initialApprovalSourceID: String?
+
+    init(initialApprovalSourceID: String? = nil) {
+        _initialApprovalSourceID = State(
+            initialValue: initialApprovalSourceID
+        )
+    }
 
     private let paymentTypes = [
         "Credit card",
@@ -59,9 +67,9 @@ struct PaymentSourcesView: View {
         Form {
             Section {
                 Text(
-                    "Centre detects cards from supported Wallet payments "
-                    + "it receives. Use + to choose which cards to add. "
-                    + "You’ll be notified when a new card is detected."
+                    "Use + to review detected cards and their waiting payment. "
+                    + "Toggles control future recording; they do not approve waiting payments. "
+                    + "For automatic recording instructions, open Payment Setup in Control panel."
                 )
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -74,9 +82,10 @@ struct PaymentSourcesView: View {
                             .font(.headline)
 
                         Text(
-                            "After Wallet is connected, Centre can detect "
-                            + "cards from supported payments. Tap + to "
-                            + "review detected cards."
+                            "A card appears here after Centre receives a supported "
+                            + "payment through your Shortcut. Tap + to review it. "
+                            + "A dismissed alert does not remove the detected card; "
+                            + "you can review it now without another payment."
                         )
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -129,6 +138,13 @@ struct PaymentSourcesView: View {
         .sheet(isPresented: $showingAvailableLabels) {
             availableLabelsSheet
         }
+        .onAppear(perform: openInitialApprovalIfAvailable)
+        .onChange(of: sources.map(\.id)) {
+            openInitialApprovalIfAvailable()
+        }
+        .onChange(of: waitingEvents.map(\.id)) {
+            openInitialApprovalIfAvailable()
+        }
         .confirmationDialog(
             "Delete this card?",
             isPresented: $showingRemoveConfirmation,
@@ -173,13 +189,22 @@ struct PaymentSourcesView: View {
             List {
                 Section {
                     if availableSources.isEmpty {
-                        Text("No other detected cards")
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("No detected cards yet")
+                                .font(.headline)
+                            Text(
+                                "After a supported card payment reaches Centre, "
+                                + "you can review the card here. A dismissed alert "
+                                + "doesn’t remove it from this list."
+                            )
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 4)
                     } else {
                         ForEach(availableSources) { source in
                             Button {
-                                sourceToAdd = source
-                                showingAddConfirmation = true
+                                beginApproval(for: source)
                             } label: {
                                 VStack(
                                     alignment: .leading,
@@ -211,9 +236,9 @@ struct PaymentSourcesView: View {
                     }
                 } footer: {
                     Text(
-                        "Tap a card to add it. Adding enables future "
-                        + "recording. Payments already waiting for review "
-                        + "are not automatically added to spending."
+                        "Tap a card to review it. A waiting payment is added to "
+                        + "spending only after you confirm. Adding a card enables "
+                        + "future supported payments."
                     )
                 }
             }
@@ -226,22 +251,21 @@ struct PaymentSourcesView: View {
                     }
                 }
             }
-            .alert(
-                "Add this card?",
-                isPresented: $showingAddConfirmation,
-                presenting: sourceToAdd
-            ) { source in
-                Button("Yes, add") {
-                    add(source)
-                }
-
-                Button("Cancel", role: .cancel) {}
-            } message: { source in
-                Text(
-                    "Enable future payment recording for "
-                    + "\(source.notificationLabel)? "
-                    + "Previously skipped payments will not be added."
+            .navigationDestination(
+                isPresented: Binding(
+                    get: { approvalSession.isPresented },
+                    set: { if !$0 { approvalSession.cancel() } }
                 )
+            ) {
+                if let candidate = approvalSession.candidate {
+                    CardApprovalConfirmationView(
+                        candidate: candidate,
+                        notice: approvalSession.notice,
+                        onCancel: cancelApproval,
+                        onConfirm: confirmApproval
+                    )
+                    .id(candidate)
+                }
             }
         }
     }
@@ -335,26 +359,45 @@ struct PaymentSourcesView: View {
         }
     }
 
-    @MainActor
-    private func add(_ source: PaymentSourceSettings) {
-        source.isRemoved = false
-        source.recordingEnabled = true
-        source.hasReviewedDiscovery = true
-        source.hasEverEnabledRecording = true
-        source.discoveryNotificationAttempted = true
-
-        do {
-            try context.save()
-
-            CardDiscoveryNotifications.clear(
-                sourceID: source.id
+    private func beginApproval(for source: PaymentSourceSettings) {
+        approvalSession.begin(
+            PaymentImportService.approvalCandidate(
+                for: source,
+                waitingEvents: waitingEvents
             )
+        )
+    }
 
+    private func openInitialApprovalIfAvailable() {
+        guard let sourceID = initialApprovalSourceID,
+              let source = sources.first(where: { $0.id == sourceID }) else {
+            return
+        }
+        initialApprovalSourceID = nil
+        approvalSession.begin(
+            PaymentImportService.approvalCandidate(
+                for: source,
+                waitingEvents: waitingEvents
+            )
+        )
+        showingAvailableLabels = true
+    }
+
+    private func cancelApproval() {
+        approvalSession.cancel()
+    }
+
+    @MainActor
+    private func confirmApproval() {
+        guard let sourceID = approvalSession.candidate?.sourceID else { return }
+        switch approvalSession.confirm() {
+        case .completed:
+            CardDiscoveryNotifications.clear(sourceID: sourceID)
             showingAvailableLabels = false
-        } catch {
-            context.rollback()
-            errorMessage = error.localizedDescription
-            showingAvailableLabels = false
+        case .requiresReconfirmation:
+            break
+        case .failed(let message):
+            errorMessage = message
         }
     }
 
@@ -379,6 +422,66 @@ struct PaymentSourcesView: View {
         } catch {
             context.rollback()
             errorMessage = error.localizedDescription
+        }
+    }
+}
+
+private struct CardApprovalConfirmationView: View {
+    let candidate: CardApprovalCandidate
+    let notice: String?
+    let onCancel: () -> Void
+    let onConfirm: () -> Void
+
+    var body: some View {
+        Form {
+            Section("Card") {
+                Text(candidate.sourceLabel)
+                    .font(.headline)
+            }
+
+            if let payment = candidate.payment {
+                Section("Latest detected payment") {
+                    LabeledContent(
+                        "Amount",
+                        value: (Double(payment.amountInCents) / 100)
+                            .formatted(.currency(code: payment.currencyCode))
+                    )
+                    LabeledContent("Paid to", value: payment.merchant)
+                    LabeledContent(
+                        "Date",
+                        value: payment.date.formatted(
+                            date: .abbreviated,
+                            time: .shortened
+                        )
+                    )
+                    Text("Your most recent detected payment will be recorded.")
+                    Text("Future supported payments from this card will also be recorded.")
+                }
+            } else {
+                Section {
+                    Text("Future supported payments from this card will be recorded.")
+                }
+            }
+
+            if let notice {
+                Section {
+                    Text(notice)
+                        .foregroundStyle(.orange)
+                }
+            }
+        }
+        .navigationTitle("Add card")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Not now", action: onCancel)
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button(
+                    candidate.payment == nil ? "Add card" : "Add card & record",
+                    action: onConfirm
+                )
+            }
         }
     }
 }

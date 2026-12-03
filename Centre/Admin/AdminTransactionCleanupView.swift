@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import UserNotifications
 
+#if DEBUG
 struct AdminTransactionCleanupView: View {
     @Environment(\.modelContext)
     private var context
@@ -123,3 +124,4 @@ struct AdminTransactionCleanupView: View {
         }
     }
 }
+#endif

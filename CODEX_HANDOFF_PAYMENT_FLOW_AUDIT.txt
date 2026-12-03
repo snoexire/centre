@@ -1,0 +1,117 @@
+PAYMENT CAPTURE AND CARD-MANAGEMENT AUDIT
+Repository-root handoff
+Audit date: 2026-11-24
+
+SCOPE AND EVIDENCE
+This is a static source audit of the current Xcode project. “Code evidence” means behavior visible in the named source; it does not establish that a device Shortcut, Wallet notification format, notification permission, or SwiftData write worked at runtime. No app build, payment tests, Shortcut execution, or simulator checks were run specifically for this audit. The current CentreTests suite covers expense editing, not the payment capture/card flow.
+
+1. ACTUAL SHORTCUT / APP INTENT → PARSER → IMPORT → PERSISTENCE FLOW
+
+Code evidence:
+
+1. The app defines RecordOctopusNotificationIntent in Centre/Centre/Payments/RecordPaymentIntent.swift. Its parameters are notificationTitle, notificationSubtitle, notificationBody, notificationDate, and optional CoreLocation CLPlacemark location. It declares openAppWhenRun = false.
+2. RecordOctopusNotificationIntent.perform() extracts optional latitude, longitude, and horizontal accuracy, then calls PaymentImportService.record(..., source: "unknown", latitude: ..., longitude: ..., accuracy: ...). It returns the service's message in an App Intent dialog.
+3. The repository contains this App Intent, but no AppShortcutsProvider/AppShortcut declaration was found. This code therefore supplies an intent usable by Shortcuts; a user-created Shortcut/automation that forwards notification fields is external setup, not an in-app notification listener implemented here. The project source inspected does not automatically read another app's Wallet notifications.
+4. PaymentImportService.record() in Centre/Centre/Payments/Import/PaymentImportService.swift creates a ModelContext from CentreDataStore.container and disables autosave.
+5. It trims the title and splits handling by title:
+   - If title is Octopus, the dedicated card-candidate path is skipped; the service later uses WalletNotificationRouter.parse() → OctopusNotificationParser.parse().
+   - If title is not Octopus and CardNotificationParser.parse() accepts title/subtitle/body/date, the service treats title as the card label and finds or creates PaymentSourceSettings using PaymentSourceSettings.normalize(title).
+6. Generic card handling:
+   - A removed label returns without recording.
+   - A known disabled label that has never been enabled retains a review candidate.
+   - A known label that was previously enabled but is now switched off returns without recording.
+   - An enabled label is parsed with its configured paymentType and enters the common expense/event save path.
+   - A new label is inserted disabled and its parsed payment is retained as awaitingSourceApproval, not as an expense.
+7. The common save path creates a PaymentImportEvent and checks for an existing matching fingerprint. An accepted HKD payment creates a CentreExpense and links the event to it. When both latitude and longitude exist, those coordinates and accuracy are stored on the expense; locationCapturedAt is set to current Date(), while the expense date uses the notification date.
+8. Unsupported notifications are recorded as needsReview with the raw fields initially retained by PaymentImportEvent.init(). Non-Octopus notifications rejected by CardNotificationParser can reach this generic unsupported path. PaymentImportEvent.init() sets rawTextExpiresAt to 30 days in the future; no cleanup/expiry implementation referencing that field was found in the Swift sources inspected.
+9. All of the above data is local SwiftData through CentreDataStore.container (Centre/Centre/Persistence/CentreDataStore.swift). This flow does not use a remote service or database.
+
+Key files and symbols:
+- Centre/Centre/Payments/RecordPaymentIntent.swift — RecordOctopusNotificationIntent.perform()
+- Centre/Centre/Payments/Import/CardNotificationParser.swift — CardNotificationParser.parse()
+- Centre/Centre/Payments/Parsers/OctopusNotificationParser.swift — OctopusNotificationParser.parse()
+- Centre/Centre/Payments/WalletNotificationRouter.swift — WalletNotificationRouter.parse() and parseOctopus()
+- Centre/Centre/Payments/Import/PaymentImportService.swift — PaymentImportService.record(), retainLatestWaitingPayment(), removeSource(), makeFingerprint()
+- Centre/Centre/Models/PaymentImportEvent.swift — persisted import/review event
+- Centre/Centre/Models/PaymentSourceSettings.swift — local card-label preferences
+- Centre/Centre/Models/CentreExpense.swift — persisted expense
+- Centre/Centre/Persistence/CentreDataStore.swift — production ModelContainer
+
+2. CARD DISCOVERY, NOTIFICATIONS, ADD/ENABLE, PENDING, REMOVE, RESTORE
+
+| Behavior | Current implementation | Assessment |
+|---|---|---|
+| Discover a card label | A non-Octopus notification must match CardNotificationParser's generic HKD layout. PaymentImportService.record() creates PaymentSourceSettings(normalizedLabel:) on first accepted label and keeps its payment awaiting approval. | Implemented for the supported generic shape; it does not identify a bank/card account beyond the notification title label. |
+| Discovery notification | PaymentImportService.retainLatestWaitingPayment() saves the new label/event and sets discoveryNotificationAttempted before calling CardDiscoveryNotifications.schedule(). CardDiscoveryNotifications uses an immediate local notification with a stable card-discovery-{sourceID} request identifier. | Implemented conditionally; delivery is not guaranteed by this code. |
+| Notification permission | CentreApp's ContentView .task calls CardDiscoveryNotifications.requestPermission() at app presentation/launch and ignores its returned Bool. | Permission request exists, but it is not tied to the first discovery. |
+| Tap discovery notification | CardDiscoveryNotifications does not set notification content userInfo. CentreAppDelegate in Centre/Centre/Notifications/CentreNotificationHandler.swift routes only notifications containing userInfo["expenseID"]. | No card-settings deep link is implemented in source; runtime tap behavior was not tested. |
+| Add a newly detected label | PaymentSourcesView presents availableSources, asks “Yes, add”, then add(_:) sets isRemoved=false, recordingEnabled=true, hasReviewedDiscovery=true, hasEverEnabledRecording=true, saves, clears discovery notification, and closes the sheet. | Implemented. “Add” also enables future capture. |
+| Enable/disable an existing label | PaymentSourcesView.sourceRow exposes a Toggle for recordingEnabled and a Picker for paymentType. Enabling sets hasEverEnabledRecording=true; saveChanges() persists settings. | Implemented; the preference groups every notification with the same normalized title label. |
+| Pending payment | PaymentImportService.retainLatestWaitingPayment() stores parsed details in PaymentImportEvent with status awaitingSourceApproval and stores the event ID on PaymentSourceSettings.pendingPaymentEventID. It deliberately clears raw notification strings for this candidate. PaymentSourcesView.waitingPaymentDetails(for:) displays amount, merchant, date, and “Not included in spending.” | Pending capture and display are implemented, but there is no approve/import or standalone dismiss action. |
+| Add label with a pending payment | The UI explicitly says pending payments are not automatically added. Adding the label enables future capture; the waiting event is not converted into CentreExpense. It remains associated with the source and can still be displayed in the tracked source row. | Correctly avoids retroactive spending, but leaves no payment-level resolution action. |
+| Remove a label | PaymentSourcesView asks for confirmation, then calls PaymentImportService.removeSource(_:context:). That method marks the source removed/disabled, clears its pending event reference, changes any awaiting event to ignored and clears parsed/raw fields, saves, then clears its discovery notification. Existing CentreExpense rows are not deleted. | Implemented as soft removal with pending-candidate cleanup. |
+| Restore a removed label | Removed settings remain persisted and appear in availableSources with “Previously deleted.” The same add(_:) action clears isRemoved and re-enables recording. | Implemented; restoration is for future payments only. A pending payment discarded during removal is not restored. |
+| Manually add a card | The UI offers detected labels and previously removed labels; no manual card-label entry was found. | Not implemented. |
+| Manage cards | ContentView's Control panel presents LocationTestView; that view has a Payment setup section linking to PaymentSourcesView, alongside demo-purchase and location-test utilities. | Implemented, but card management is nested in a control/test-oriented area rather than exposed as a standalone main-screen destination. |
+
+Relevant source locations:
+- Centre/Centre/Features/PaymentSetup/PaymentSourcesView.swift — @Query values, trackedSources/availableSources, availableLabelsSheet, sourceRow(), waitingPaymentDetails(for:), add(_:), remove(_:), saveChanges()
+- Centre/Centre/Admin/LocationTestView.swift — Payment setup → Cards to record navigation
+- Centre/Centre/Features/Overview/ContentView.swift — Control panel button and LocationTestView sheet
+- Centre/Centre/Notifications/CardDiscoveryNotifications.swift — requestPermission(), schedule(), clear()
+- Centre/Centre/Notifications/CentreNotificationHandler.swift — app notification response handling
+- Centre/Centre/Payments/Import/PaymentImportService.swift — candidate retention and soft-removal effects
+
+3. MISSING, PARTIAL, OR UNVERIFIED BEHAVIORS
+
+Missing or partial in source:
+- No bundled AppShortcutsProvider/AppShortcut phrase was found. The App Intent exists, but the exact personal Shortcut automation and field mappings must be created outside this codebase.
+- No automatic Wallet notification observer or Notification Service Extension is present in the inspected project structure. Capture relies on an external Shortcut passing notification fields into the App Intent.
+- CardNotificationParser is a shared shape parser, not issuer-specific parsers: it assumes title=label, subtitle=merchant, body=HK$ amount. A card with another Wallet layout will not be treated as a discovered source.
+- A successful parse only identifies a source by normalized title text. PaymentSourceSettings.normalize() lowercases and collapses whitespace; cards sharing a title intentionally share one setting, as PaymentSourcesView's footer explains. No stable card/account identifier is captured.
+- Pending payment has no explicit payment-level approve/import or dismiss action. Removing the entire source discards it, but that also disables/removes future capture for that label.
+- Unsupported notifications can become needsReview events with raw fields, but PaymentSourcesView queries only awaitingSourceApproval. No general import-review screen/action for needsReview was found.
+- rawTextExpiresAt is populated for ordinary event input but no expiry worker/cleanup code was found. The date is metadata, not evidence of automatic deletion.
+- Card discovery sets discoveryNotificationAttempted before asynchronous notification scheduling. If permission is unavailable or scheduling errors, the source-level attempt flag prevents another discovery attempt in current code. No retry path was found.
+- Card discovery notifications carry no source ID in userInfo and the app delegate's existing route expects expenseID. A direct route to Cards to record is not implemented.
+- The App Intent passes source: "unknown"; PaymentImportEvent.source is a free-form string. The current entry point does not tag actual delivery as a walletAutomation source.
+- PaymentImportService.makeFingerprint() prefixes every fingerprint with "octopus-", including generic card events. It is a cosmetic naming mismatch, not a separate card dedupe algorithm.
+- Import statuses are stored as string values in PaymentImportEvent, rather than a typed status enum.
+
+Runtime-unverified for this audit:
+- Whether an actual user's Shortcut can read the intended Wallet notification fields on their iOS version and populate all App Intent parameters correctly.
+- Whether the current Octopus or generic-card notification formats match real notifications received by the target user.
+- Whether notification permission is granted, whether a discovery alert is delivered, and where tapping it lands on a device.
+- Whether SwiftData saves, duplicate outcomes, location capture, and card toggles behave correctly in a real installation.
+- Whether parser/import edge cases are covered: the current CentreTests file contains expense-editing tests; no payment-flow tests were found there.
+- No build, tests, Shortcuts execution, or device/simulator run was performed for this static audit.
+
+4. DUPLICATE PROTECTION AND EXISTING OCTOPUS BEHAVIOR
+
+Duplicate protection code evidence:
+- PaymentImportService.makeFingerprint() in Centre/Centre/Payments/Import/PaymentImportService.swift JSON-encodes [title, subtitle, body, String(date.timeIntervalSince1970)], hashes it with CryptoKit SHA256, and prefixes the digest with "octopus-".
+- PaymentImportService.record() queries PaymentImportEvent.fingerprint before inserting a new event. Existing statuses return “already recorded,” “already ignored,” “already awaiting review,” or “already received” messages; no new expense is created through that path.
+- A compatibility query checks CentreExpense.notificationID == fingerprint to recognize expenses imported before PaymentImportEvent existed and links a new event to the old expense.
+- retainLatestWaitingPayment() separately deduplicates waiting candidates by fingerprint. It prevents an older delayed payment from replacing a newer pending payment; a newer pending event supersedes the old one and clears old parsed details.
+- The fingerprint includes raw notification text and date, but not the App Intent source string or location. Duplicate protection is a query-before-write in one local context; no unique database constraint is visible in CentreExpense or PaymentImportEvent.
+- No concurrent/race scenario was runtime-tested in this audit.
+
+Octopus code evidence:
+- RecordOctopusNotificationIntent is the App Intent entry point, and PaymentImportService.record() detects an Octopus title and passes it through WalletNotificationRouter.parse().
+- WalletNotificationRouter.parseOctopus() delegates to OctopusNotificationParser.parse() and assigns parserID "octopus.en.v1".
+- OctopusNotificationParser accepts title Octopus, normalizes nonbreaking spaces in subtitle, ignores “Trip in Progress,” and parses HK$ amount plus “Purchase” or “for Train.” It maps train to merchant MTR/category Transport; other purchases to merchant Octopus purchase/category Needs details. Octopus remains HKD/Octopus and its existing import path is not replaced by CardNotificationParser.
+- OctopusNotificationParser does not inspect notification body for parsing.
+- The actual tested Shortcut setup/device behavior was not exercised in this audit; these are code-path findings only.
+
+5. SMALLEST USER-FACING FEATURE GAP TO IMPLEMENT NEXT
+
+Recommendation: add a payment-level “Ignore this waiting payment” action beside PaymentSourcesView.waitingPaymentDetails(for:), leaving the source enabled and leaving the Shortcut/App Intent → parser → PaymentImportService.record() capture path unchanged.
+
+Why this is small and useful:
+- The app already has a persisted awaitingSourceApproval event and already has logic that clears its parsed/raw fields when it is discarded during source removal.
+- A payment-level ignore would let the user resolve a waiting item without deleting/disabling the whole card label.
+- The existing add flow explicitly does not import the pending payment; this recommendation keeps that behavior unchanged.
+- Before implementation, decide whether ignoring should clear only PaymentSourceSettings.pendingPaymentEventID and mark the event ignored, reusing the existing removal cleanup semantics. Do not turn this audit recommendation into a code change.
+
+NO CODE CHANGES
+This audit changed no Swift source, project configuration, persisted schema, or Git index/staging state. The only created artifact is this requested report.

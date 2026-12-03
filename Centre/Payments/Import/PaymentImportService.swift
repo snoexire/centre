@@ -2,8 +2,258 @@ import Foundation
 import SwiftData
 import CryptoKit
 
+struct WaitingCardPayment: Hashable, Identifiable {
+    let id: String
+    let fingerprint: String
+    let amountInCents: Int
+    let currencyCode: String
+    let merchant: String
+    let category: String?
+    let paymentMethod: String
+    let date: Date
+    let latitude: Double?
+    let longitude: Double?
+    let locationAccuracy: Double?
+    let locationCapturedAt: Date?
+}
+
+struct CardApprovalCandidate: Hashable, Identifiable {
+    var id: String { sourceID }
+    let sourceID: String
+    let sourceLabel: String
+    let expectedPendingEventID: String?
+    let payment: WaitingCardPayment?
+    let isRemoved: Bool
+}
+
+enum CardApprovalResult: Equatable {
+    case recorded
+    case futureOnly
+    case alreadyRecorded
+    case requiresReconfirmation(CardApprovalCandidate)
+}
+
+enum CardApprovalError: LocalizedError {
+    case sourceNotFound
+    case missingResult
+
+    var errorDescription: String? {
+        switch self {
+        case .sourceNotFound:
+            "This detected card is no longer available. Close and reopen the card list."
+        case .missingResult:
+            "The card approval did not complete. Please try again."
+        }
+    }
+}
+
 @MainActor
 enum PaymentImportService {
+    static func approvalCandidate(
+        for source: PaymentSourceSettings,
+        waitingEvents: [PaymentImportEvent]
+    ) -> CardApprovalCandidate {
+        let event = waitingEvents.first {
+            $0.id == source.pendingPaymentEventID
+        }
+        return CardApprovalCandidate(
+            sourceID: source.id,
+            sourceLabel: source.notificationLabel,
+            expectedPendingEventID: source.pendingPaymentEventID,
+            payment: source.isRemoved ? nil : event.flatMap(waitingPayment),
+            isRemoved: source.isRemoved
+        )
+    }
+
+    static func approve(
+        _ candidate: CardApprovalCandidate
+    ) throws -> CardApprovalResult {
+        try approve(candidate, container: CentreDataStore.container)
+    }
+
+    static func approve(
+        _ candidate: CardApprovalCandidate,
+        container: ModelContainer
+    ) throws -> CardApprovalResult {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        return try approve(candidate, context: context)
+    }
+
+    static func approve(
+        _ candidate: CardApprovalCandidate,
+        context: ModelContext
+    ) throws -> CardApprovalResult {
+        var result: CardApprovalResult?
+
+        do {
+            try context.transaction {
+                result = try approveWithinTransaction(
+                    candidate,
+                    context: context
+                )
+            }
+        } catch {
+            context.rollback()
+            throw error
+        }
+
+        guard let result else {
+            throw CardApprovalError.missingResult
+        }
+        return result
+    }
+
+    private static func approveWithinTransaction(
+        _ candidate: CardApprovalCandidate,
+        context: ModelContext
+    ) throws -> CardApprovalResult {
+        let sourceID = candidate.sourceID
+        var sourceRequest = FetchDescriptor<PaymentSourceSettings>(
+            predicate: #Predicate { source in
+                source.id == sourceID
+            }
+        )
+        sourceRequest.fetchLimit = 1
+        guard let source = try context.fetch(sourceRequest).first else {
+            throw CardApprovalError.sourceNotFound
+        }
+
+        if let eventID = candidate.expectedPendingEventID,
+           let requestedEvent = try fetchEvent(id: eventID, context: context),
+           requestedEvent.status == "recorded",
+           requestedEvent.linkedExpenseID != nil {
+            return .alreadyRecorded
+        }
+
+        let currentEvent = try source.pendingPaymentEventID.flatMap {
+            try fetchEvent(id: $0, context: context)
+        }
+        let currentPayment = source.isRemoved
+            ? nil
+            : currentEvent.flatMap(waitingPayment)
+
+        guard source.pendingPaymentEventID == candidate.expectedPendingEventID,
+              source.isRemoved == candidate.isRemoved,
+              currentPayment == candidate.payment else {
+            return .requiresReconfirmation(
+                CardApprovalCandidate(
+                    sourceID: source.id,
+                    sourceLabel: source.notificationLabel,
+                    expectedPendingEventID: source.pendingPaymentEventID,
+                    payment: currentPayment,
+                    isRemoved: source.isRemoved
+                )
+            )
+        }
+
+        source.isRemoved = false
+        source.recordingEnabled = true
+        source.hasReviewedDiscovery = true
+        source.hasEverEnabledRecording = true
+        source.discoveryNotificationAttempted = true
+
+        if candidate.payment == nil || currentEvent == nil {
+            if let currentEvent,
+               currentEvent.status == "awaitingSourceApproval" {
+                currentEvent.status = "ignored"
+                currentEvent.processingNote = "No valid payment was available to record."
+                currentEvent.parsedAmountInCents = nil
+                currentEvent.parsedCurrencyCode = nil
+                currentEvent.parsedMerchant = nil
+                currentEvent.parsedCategory = nil
+                currentEvent.parsedPaymentMethod = nil
+            }
+            source.pendingPaymentEventID = nil
+            return .futureOnly
+        }
+
+        guard let payment = candidate.payment,
+              let event = currentEvent else {
+            throw CardApprovalError.missingResult
+        }
+
+        let fingerprint = payment.fingerprint
+        var duplicateRequest = FetchDescriptor<CentreExpense>(
+            predicate: #Predicate { expense in
+                expense.notificationID == fingerprint
+            }
+        )
+        duplicateRequest.fetchLimit = 1
+        if let existing = try context.fetch(duplicateRequest).first {
+            event.status = "recorded"
+            event.linkedExpenseID = existing.notificationID
+            event.processingNote = "Linked to an earlier import."
+            source.pendingPaymentEventID = nil
+            return .alreadyRecorded
+        }
+
+        let known = CampusMerchantAliases.autoClassification(for: payment.merchant)
+
+        let expense = CentreExpense(
+            amountInCents: payment.amountInCents,
+            merchant: known?.merchant ?? payment.merchant,
+            category: known?.category
+                ?? GroceryMerchantCategory.category(for: payment.merchant)
+                ?? payment.category ?? "Needs details",
+            paymentMethod: payment.paymentMethod,
+            date: payment.date
+        )
+        expense.latitude = payment.latitude
+        expense.longitude = payment.longitude
+        expense.locationAccuracy = payment.locationAccuracy
+        expense.locationCapturedAt = payment.locationCapturedAt
+        context.insert(expense)
+
+        event.status = "recorded"
+        event.linkedExpenseID = expense.notificationID
+        event.processingNote = "Expense saved after card approval."
+        source.pendingPaymentEventID = nil
+        return .recorded
+    }
+
+    private static func fetchEvent(
+        id: String,
+        context: ModelContext
+    ) throws -> PaymentImportEvent? {
+        var request = FetchDescriptor<PaymentImportEvent>(
+            predicate: #Predicate { event in event.id == id }
+        )
+        request.fetchLimit = 1
+        return try context.fetch(request).first
+    }
+
+    private static func waitingPayment(
+        from event: PaymentImportEvent
+    ) -> WaitingCardPayment? {
+        guard event.status == "awaitingSourceApproval",
+              let amount = event.parsedAmountInCents,
+              amount > 0,
+              event.parsedCurrencyCode == "HKD",
+              let merchant = event.parsedMerchant?.trimmingCharacters(
+                in: .whitespacesAndNewlines
+              ),
+              !merchant.isEmpty,
+              let paymentMethod = event.parsedPaymentMethod,
+              !paymentMethod.isEmpty else {
+            return nil
+        }
+        return WaitingCardPayment(
+            id: event.id,
+            fingerprint: event.fingerprint,
+            amountInCents: amount,
+            currencyCode: "HKD",
+            merchant: merchant,
+            category: event.parsedCategory,
+            paymentMethod: paymentMethod,
+            date: event.notificationDate,
+            latitude: event.parsedLatitude,
+            longitude: event.parsedLongitude,
+            locationAccuracy: event.parsedLocationAccuracy,
+            locationCapturedAt: event.parsedLocationCapturedAt
+        )
+    }
+
     static func record(
         title: String,
         subtitle: String,
@@ -14,11 +264,35 @@ enum PaymentImportService {
         longitude: Double? = nil,
         accuracy: Double? = nil
     ) throws -> String {
-        let context = ModelContext(
-            CentreDataStore.container
+        let context = ModelContext(CentreDataStore.container)
+        return try record(
+            title: title,
+            subtitle: subtitle,
+            body: body,
+            date: date,
+            source: source,
+            latitude: latitude,
+            longitude: longitude,
+            accuracy: accuracy,
+            context: context
         )
+    }
+
+    // The production entry point above retains its contract. An explicit context
+    // lets tests exercise this same recording path with an isolated in-memory store.
+    static func record(
+        title: String,
+        subtitle: String,
+        body: String,
+        date: Date,
+        source: String = "unknown",
+        latitude: Double? = nil,
+        longitude: Double? = nil,
+        accuracy: Double? = nil,
+        context: ModelContext
+    ) throws -> String {
         context.autosaveEnabled = false
-        
+
         // Card payments join the existing save path only when enabled.
         var parsedCardPayment: WalletNotificationRouter.Payment?
 
@@ -76,6 +350,9 @@ enum PaymentImportService {
                             subtitle: subtitle,
                             body: body,
                             source: source,
+                            latitude: latitude,
+                            longitude: longitude,
+                            accuracy: accuracy,
                             context: context
                         )
                     }
@@ -130,6 +407,9 @@ enum PaymentImportService {
                     subtitle: subtitle,
                     body: body,
                     source: source,
+                    latitude: latitude,
+                    longitude: longitude,
+                    accuracy: accuracy,
                     context: context
                 )
             }
@@ -238,11 +518,30 @@ enum PaymentImportService {
                 event.processingNote = "Linked to an earlier import."
 
                 message = "This notification was already recorded."
+            } else if parsedCardPayment != nil,
+                      CampusMerchantAliases.isRefundedHold(
+                          merchant: payment.merchant,
+                          amountInCents: payment.amountInCents
+                      ) {
+                event.status = "ignored"
+                event.parserID = payment.parserID
+                event.processingNote = "Refundable card deposit; no charge recorded."
+
+                message = "Card deposit that is refunded later. No expense recorded."
             } else {
+                // Recognised card merchants are logged straight away.
+                let known = parsedCardPayment == nil
+                    ? nil
+                    : CampusMerchantAliases.autoClassification(for: payment.merchant)
+
                 let expense = CentreExpense(
                     amountInCents: payment.amountInCents,
-                    merchant: payment.merchant,
-                    category: payment.category,
+                    merchant: known?.merchant ?? payment.merchant,
+                    category: parsedCardPayment == nil
+                        ? payment.category
+                        : (known?.category
+                            ?? GroceryMerchantCategory.category(for: payment.merchant)
+                            ?? payment.category),
                     paymentMethod: payment.paymentMethod,
                     date: payment.date
                 )
@@ -282,6 +581,9 @@ enum PaymentImportService {
         subtitle: String,
         body: String,
         source: String,
+        latitude: Double?,
+        longitude: Double?,
+        accuracy: Double?,
         context: ModelContext
     ) throws -> String {
         do {
@@ -353,6 +655,10 @@ enum PaymentImportService {
                     previous.parsedMerchant = nil
                     previous.parsedCategory = nil
                     previous.parsedPaymentMethod = nil
+                    previous.parsedLatitude = nil
+                    previous.parsedLongitude = nil
+                    previous.parsedLocationAccuracy = nil
+                    previous.parsedLocationCapturedAt = nil
 
                     previous.rawTitle = nil
                     previous.rawSubtitle = nil
@@ -384,6 +690,12 @@ enum PaymentImportService {
             event.parsedMerchant = payment.merchant
             event.parsedCategory = payment.category
             event.parsedPaymentMethod = payment.paymentMethod
+            if let latitude, let longitude {
+                event.parsedLatitude = latitude
+                event.parsedLongitude = longitude
+                event.parsedLocationAccuracy = accuracy
+                event.parsedLocationCapturedAt = Date()
+            }
 
             event.rawTitle = nil
             event.rawSubtitle = nil
@@ -411,6 +723,7 @@ enum PaymentImportService {
                     sourceID: settings.id,
                     label: settings.notificationLabel
                 )
+                CaptureLogRecorder.discoveryNotificationRequested = true
             }
 
             return """

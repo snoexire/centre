@@ -28,6 +28,7 @@ struct ContentView: View {
         CentreNotificationRouter.shared
 
     @State private var notificationExpense: CentreExpense?
+    @State private var cardApprovalSourceID: String?
 
     @StateObject private var purchaseLocationTester =
         CentreLocationTester()
@@ -123,13 +124,28 @@ struct ContentView: View {
                 }
             }
             .sheet(isPresented: $showingLocationTest) {
-                LocationTestView(
-                    purchaseLocationTester: purchaseLocationTester,
-                    createTestPurchase: {
-                        createTestPurchase()
-                    }
+                NavigationStack {
+                    ControlPanelView(
+                        purchaseLocationTester: purchaseLocationTester,
+                        createTestPurchase: {
+                            createTestPurchase()
+                        }
+                    )
+                }
+            }
+            .sheet(
+                isPresented: Binding(
+                    get: { cardApprovalSourceID != nil },
+                    set: { if !$0 { cardApprovalSourceID = nil } }
                 )
-            }            .sheet(item: $notificationExpense) { expense in
+            ) {
+                NavigationStack {
+                    PaymentSourcesView(
+                        initialApprovalSourceID: cardApprovalSourceID
+                    )
+                }
+            }
+            .sheet(item: $notificationExpense) { expense in
                 NavigationStack {
                     ExpenseDetailView(expense: expense)
                         .toolbar {
@@ -148,6 +164,15 @@ struct ContentView: View {
                 initial: true
             ) {
                 openNotificationExpense()
+            }
+            .onChange(
+                of: notificationRouter.pendingCardSourceID,
+                initial: true
+            ) {
+                _, sourceID in
+                guard let sourceID else { return }
+                cardApprovalSourceID = sourceID
+                notificationRouter.pendingCardSourceID = nil
             }
             .onChange(of: expenses.count) {
                 openNotificationExpense()
@@ -205,7 +230,7 @@ struct ContentView: View {
             } message: {
                 if let expense = expensePendingDeletion {
                     Text(
-                        "\(expense.merchant) — "
+                        "\(ExpensePlaceAnnotation.displayText(in: expense.merchant)) — "
                         + "\(hkd(expense.amountInCents))\n\n"
                         + "This cannot be undone. Its amount will "
                         + "also be removed from your spending total."

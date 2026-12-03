@@ -19,8 +19,9 @@ enum CardDiscoveryNotifications {
         content.title = "New payment label detected"
         content.body =
             "Centre detected “\(label)”. "
-            + "Review it in Control panel → Cards to record."
+            + "Tap to review the detected payment."
         content.sound = .default
+        content.userInfo["cardSourceID"] = sourceID
 
         let request = UNNotificationRequest(
             identifier: identifier(for: sourceID),

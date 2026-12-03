@@ -37,7 +37,7 @@ struct ExpenseDetailView: View {
     }
 
     private let generalCategories = [
-        "Food", "Shopping", "Transport", "Other"
+        "Food", "Groceries", "Shopping", "Transport", "Other"
     ]
 
     // MARK: - Names shown to the user
@@ -100,6 +100,10 @@ struct ExpenseDetailView: View {
         )
     }
 
+    private var hasSavedCoordinates: Bool {
+        expense.latitude != nil && expense.longitude != nil
+    }
+
     // Already sorted closest first.
     private var nearbyMatches: [CentrePlaceMatcher.Match] {
         CentrePlaceMatcher.matches(
@@ -144,16 +148,15 @@ struct ExpenseDetailView: View {
         return alias.isTentative && selectedGroup == alias.group
     }
 
-    // Octopus uses location only. Cards use the merchant alias.
-    // The nearest group, plus any other group whose closest pin
-    // is within 10 m of the nearest pin.
+    // A known card merchant alias wins. Otherwise, for Octopus and
+    // cards alike, use the saved location: the nearest group, plus any
+    // other group whose closest pin is within 10 m of the nearest pin.
     private var nearbyGroups: [CentrePlaceGroup] {
         if let alias = aliasSuggestion {
             return [alias.group]
         }
 
-        guard isOctopus,
-              let nearest = nearbyMatches.first else {
+        guard let nearest = nearbyMatches.first else {
             return []
         }
 
@@ -167,7 +170,12 @@ struct ExpenseDetailView: View {
     }
 
     private var visibleGroups: [CentrePlaceGroup] {
-        nearbyGroups
+        guard let selectedGroup,
+              !nearbyGroups.contains(selectedGroup) else {
+            return nearbyGroups
+        }
+
+        return [selectedGroup] + nearbyGroups
     }
 
     private var hasCollegeSuggestion: Bool {
@@ -302,9 +310,12 @@ struct ExpenseDetailView: View {
                 } else {
                     generalSection
                 }
+            } else if hasCollegeSuggestion || hasSavedCoordinates {
+                locationSection
             }
 
             detailsSection
+
             actionsSection
         }
         .onAppear {
@@ -313,13 +324,17 @@ struct ExpenseDetailView: View {
         .onChange(of: nearbyMatches.map(\.id)) {
             suggestInitialLocation()
         }
+        .onChange(of: ExpensePlaceAnnotation.place(in: expense.merchant)) {
+            selectedGroup = ExpensePlaceAnnotation.group(in: expense.merchant)
+            choosingLocation = false
+        }
         .task {
             await lookupDistrict()
         }
         .navigationTitle("Transaction")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingEdit) {
-            ExpenseEditor(expense: expense)
+            ExpenseEditor(expenseID: expense.notificationID)
         }
         .alert(
             "Permanently delete this transaction?",
@@ -361,7 +376,7 @@ struct ExpenseDetailView: View {
     private var summarySection: some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
-                Text(expense.merchant)
+                Text(ExpensePlaceAnnotation.displayText(in: expense.merchant))
                     .font(.headline)
 
                 Text(hkd(expense.amountInCents))
@@ -478,7 +493,7 @@ struct ExpenseDetailView: View {
                 }
 
                 // Second-last action while changing location.
-                Button("Somewhere else / enter details") {
+                Button("Somewhere else / enter a place or details") {
                     showingEdit = true
                 }
 
@@ -549,7 +564,7 @@ struct ExpenseDetailView: View {
             }
 
             // Second-last action.
-            Button("Somewhere else / enter details") {
+            Button("Somewhere else / enter a place or details") {
                 showingEdit = true
             }
         } header: {
@@ -557,9 +572,9 @@ struct ExpenseDetailView: View {
         } footer: {
             Text(
                 isOctopus
-                    ? "Octopus does not show a merchant. "
+                    ? "Octopus does not identify who you paid. "
                         + "The area is only a hint."
-                    : "The merchant name from your card is kept."
+                    : "Paid to keeps the recipient name from your card."
             )
         }
     }
@@ -607,10 +622,16 @@ struct ExpenseDetailView: View {
 
     private func suggestInitialLocation() {
         guard selectedGroup == nil,
-              !choosingLocation,
-              let nearestGroup = nearbyGroups.first else {
+              !choosingLocation else {
             return
         }
+
+        if let savedGroup = ExpensePlaceAnnotation.group(in: expense.merchant) {
+            selectedGroup = savedGroup
+            return
+        }
+
+        guard let nearestGroup = nearbyGroups.first else { return }
 
         selectedGroup = nearestGroup
         showingAllServices = false
@@ -622,6 +643,10 @@ struct ExpenseDetailView: View {
         selectedGroup = group
         showingAllServices = false
         choosingLocation = false
+
+        if !needsDetails {
+            savePlaceSelection(group)
+        }
     }
 
     // MARK: - District lookup (Octopus, off campus)
@@ -669,9 +694,11 @@ struct ExpenseDetailView: View {
             return
         }
 
-        expense.merchant =
-            "\(displayName(for: selectedGroup))"
-            + " — \(choice.service.rawValue)"
+        expense.merchant = ExpensePlaceAnnotation.applying(
+            group: selectedGroup,
+            service: choice.service.rawValue,
+            preserving: expense.merchant
+        )
 
         expense.category = choice.service.category
 
@@ -690,12 +717,6 @@ struct ExpenseDetailView: View {
     private func classifyGeneral(
         _ category: String
     ) {
-        // Card payments keep their merchant name.
-        if isOctopus {
-            expense.merchant =
-                "\(districtName ?? "Octopus") — \(category)"
-        }
-
         expense.category = category
 
         do {
@@ -704,6 +725,20 @@ struct ExpenseDetailView: View {
             removePurchaseNotifications(
                 expenseIDs: [expense.notificationID]
             )
+        } catch {
+            context.rollback()
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func savePlaceSelection(_ group: CentrePlaceGroup) {
+        expense.merchant = ExpensePlaceAnnotation.applying(
+            group: group,
+            preserving: expense.merchant
+        )
+
+        do {
+            try context.save()
         } catch {
             context.rollback()
             errorMessage = error.localizedDescription

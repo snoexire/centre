@@ -32,6 +32,10 @@ final class PaymentImportEvent {
     var parsedMerchant: String?
     var parsedCategory: String?
     var parsedPaymentMethod: String?
+    var parsedLatitude: Double?
+    var parsedLongitude: Double?
+    var parsedLocationAccuracy: Double?
+    var parsedLocationCapturedAt: Date?
 
     init(
         fingerprint: String,

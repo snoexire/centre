@@ -15,6 +15,8 @@ func categorySymbol(_ category: String) -> String {
     switch category {
     case "Food":
         return "fork.knife"
+    case "Groceries":
+        return "basket.fill"
     case "Transport":
         return "tram.fill"
     case "Shopping":

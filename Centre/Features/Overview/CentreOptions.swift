@@ -9,6 +9,7 @@ import UserNotifications
 enum CentreOptions {
     static let categories = [
         "Food",
+        "Groceries",
         "Transport",
         "Shopping",
         "Entertainment",
@@ -16,6 +17,10 @@ enum CentreOptions {
         "Health",
         "Other"
     ]
+
+    static func categoryChoices(including current: String) -> [String] {
+        categories.contains(current) ? categories : [current] + categories
+    }
 
     static let paymentMethods = [
         "Octopus",

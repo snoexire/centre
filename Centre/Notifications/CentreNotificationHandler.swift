@@ -9,6 +9,7 @@ final class CentreNotificationRouter: ObservableObject {
     static let shared = CentreNotificationRouter()
 
     @Published var pendingExpenseID: String?
+    @Published var pendingCardSourceID: String?
 
     private init() {}
 }
@@ -52,9 +53,27 @@ final class CentreAppDelegate: NSObject,
             return
         }
 
-        guard let expenseID =
-            response.notification.request.content
-                .userInfo["expenseID"] as? String else {
+        let userInfo = response.notification.request.content.userInfo
+        let identifier = response.notification.request.identifier
+
+        let cardSourceID: String?
+        if let sourceID = userInfo["cardSourceID"] as? String {
+            cardSourceID = sourceID
+        } else if identifier.hasPrefix("card-discovery-") {
+            cardSourceID = String(identifier.dropFirst("card-discovery-".count))
+        } else {
+            cardSourceID = nil
+        }
+
+        if let sourceID = cardSourceID {
+            Task { @MainActor in
+                CentreNotificationRouter.shared.pendingCardSourceID = sourceID
+                completionHandler()
+            }
+            return
+        }
+
+        guard let expenseID = userInfo["expenseID"] as? String else {
             completionHandler()
             return
         }

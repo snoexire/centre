@@ -1,0 +1,332 @@
+HISTORICAL ONLY — FIREBASE/CAMPUS CLOUD ABANDONED FOR BETA 1
+The owner directed local-only restoration on 2026-11-24. Cloud implementation, dependencies, bundled config, routes and emulator tooling have been removed from the active working tree. This file preserves historical investigation/results; its activation procedures and rerun commands are NOT current release instructions or authorization. No live Firebase resources were changed or deleted.
+Current state: CODEX_HANDOFF_LOCAL_ONLY_BETA_1.txt and the current top section of BETA_1_RELEASE_CHECKLIST.md. Recoverable pre-removal snapshot: /tmp/Centre-before-local-only-20261124-235052.
+
+--- HISTORICAL FIREBASE CHECKPOINTS BELOW ---
+CENTRE FIREBASE BETA 1 — NATIVE EMULATOR CHECKPOINT — 2026-11-24, HONG KONG
+
+CURRENT FINAL LOCAL EVIDENCE REVIEW — OWNER SUCCESSFUL NATIVE RUN
+Documentation-only review; no builds/tests rerun, no source/signing/bundle/pin/store/Shortcut or external-state changes. Earlier failures and commands below are HISTORY, not current instructions to rerun. Current evidence closes the native integration execution blocker; cloud activation/device/distribution blockers below remain.
+
+VERIFIED OWNER RESULT (INDEPENDENTLY READ, NOT REEXECUTED)
+Log /tmp/CentreFirebase-native-host-fix-75185y7u.log,904 lines, ends TEST EXECUTE SUCCEEDED / Native test exit status0; emulators shut down cleanly. Result /tmp/CentreFirebase-native-emulators-20261124-232624-204548.xcresult: Passed;91 definitions across11 suites;142 device-level executions;failed0,skipped0,expectedFailures0;runtimeWarnings[];testFailures[]. Reconciliation91-11+62=142:11 parameterized definitions produced62 runs, NOT142 distinct definitions. The nativeSDKRoundTrip node is explicitly Passed,3.847659s; log prints its pass and full run91 tests/11 suites passed. No crash/relaunch message in this successful run. The earlier71-test resumed subset is not used as evidence for this pass.
+Source path was cross-checked: exercise() has no early successful return or conditional skip around later assertions, and required failures would throw out of the test. Thus its final PASS verifies all of:
+- no-consent zero calls; missing policy and out-of-coverage policy before anonymous authentication;
+- validated synthetic consented submission through REAL native Auth+Firestore SDK to demo-centre-beta, exact minimized eight-field server document;
+- own/other pending reads and own listing denied, update denied, deterministic duplicate transport attempt and full duplicate transaction denied, original document unchanged;
+- approved catalog pointer/version SDK retrieval, strict rejection of unknown extra field, last-good temporary cache unchanged;
+- SDK disableNetwork failure reported honestly, server-source catalog failure preserves cache, bundled fallback available, existing synthetic in-memory expense unchanged and local editing succeeds;
+- production canSubmit/canDownload still false at end.
+Expected SDK rule-denial messages for missing policy/pending reads are negative-test evidence, not failures. An SDK 'overriding previously-set host' message is informational; xcresult runtimeWarnings is empty. Loopback plaintext settings are now exercised successfully. This does NOT prove production TLS/auth/configuration, actual network outage/timeouts or an on-disk failure/migration pass.
+
+SAFE LOCAL RELEASE REVIEW COMPLETED USING EXISTING EVIDENCE
+- Existing valid builds retained: /tmp/centre-native-final-build-for-testing.log TEST BUILD SUCCEEDED; /tmp/centre-native-normal-build.log BUILD SUCCEEDED; /tmp/centre-native-release-build.log BUILD SUCCEEDED. Later edits were test-only host/SSL fixes; /tmp/centre-native-host-order-build-for-testing.log passed and successful owner harness also built current tests. No unchanged successful build/test repeated.
+- Independent rules evidence remains49 passed,0 failed,0 skipped in /tmp/centre-native-rules-regression.log. Rules unchanged hash dbf8f06c0b67cdcddd349688642eaab4083bdb1f1f990219632e37c3197bb6a1. Not deployed. Native integration adds complementary real iOS SDK evidence, not production verification.
+- Read-only inspection of existing Debug/Release bundles: Centre /1.0/2 /com.anvaykemkarpersonalteam.Centre, project centre-beta/BUNDLE_ID match; all FOUR flags false and parsed values match source. Raw plist bytes differ because built resources may be serialized differently; parsed properties match, no flag mismatch. Firebase13.2.0 revision efad2b784dfae43404dc1fcfdf272981b235e71f preserved.
+- Existing Release signing remains development, teamDKJMDP2NZU/get-task-allow=true. DEBUG-only admin route/declarations remain guarded; prior Release binary label/symbol checks remain valid because those app files were unchanged. GUI package graph reload/build is still UNVERIFIED; owner CLI success does not fix that GUI issue. File>Packages>Resolve Package Versions, then close/reopen ONLY this Centre project if needed; no cache reset or dependency upgrade requested.
+- Existing disposable-simulator disabled-cloud/local-save/Terms/Privacy checks below remain valid within their documented scope. No new physical-device/Release rendering, real Shortcut/notification/cold-launch/permission test was performed. One transient sheet dismissal remains unreproduced. Existing-store migration has no tested isolated backup clone; real on-disk save-failure isolation lacks a validated fault fixture. In-memory native test is not that evidence. Existing annotation delimiter ambiguity remains. These checks cannot be marked passed from source/unit/emulator results.
+- Shortcut artifact preserved SHA256 c3336c8c146e5e706b705ab22680c1c25ba24c09bb8ec0b65fcaf0c49658169a. No new archive or distribution; prior local-only development archive remains historical.
+
+SMALLEST PAYMENT-LOCATION PROVENANCE CHANGE NEXT — ANALYSIS ONLY
+Inspected current RecordPaymentIntent, PaymentImportService, PaymentImportEvent, CentreExpense and detail gating. App Intent receives CLPlacemark whose CLLocation exposes a fix timestamp, but currently passes only lat/lon/accuracy; normal and awaiting-approval paths assign Date() as capture metadata. Original fix timestamp, reliable acquisition source and relation to payment time are not retained. Current Location in the preserved Shortcut is automation-time location. A fresh timestamp alone cannot prove historical payment-time coordinates, and notification timestamp may itself differ from the payment event.
+Smallest safe next engineering slice is additive evidence plumbing, not a true/false switch or replacement location capture: retain the ORIGINAL supplied CLLocation timestamp separately from existing import-time capture metadata, plus an explicit acquisition-source/contract-version discriminator, through import, waiting-payment/approval and saved expense. Missing fields and old records remain unverified; do not backfill from Date(), expense date, receivedAt or existing locationCapturedAt. Preserve intent type/parameter identities, raw payment strings/date, fingerprints, duplicate/retry semantics and optional-location behavior; no Shortcut rewrite needed merely to retain already supplied metadata. Skill consulted: app-intents-specialist SKILL.md at /Users/anvaykemkar/Library/Developer/Xcode/CodingAssistant/codex/skills/__xcode/app-intents-specialist/SKILL.md, saved identifiers are a public contract.
+That plumbing is NECESSARY BUT NOT SUFFICIENT to turn sharing on. Define an owner-approved acquisition/timing evidence policy and physically verify whether this workflow can satisfy the strict payment-time requirement, including notification/automation delays, original fix age, denied location and accuracy/campus classification. Do not invent a tolerable time window or promote 'near in time' to trusted payment provenance without that decision/evidence. If the workflow cannot establish payment-time evidence, keep its contributions unavailable; do not substitute current GPS or label it verified. Campus classification must remain independently validated against reviewed coverage, not merely a timestamp or blanket isCUHK flag.
+Proposed additive optional storage requires separately authorized migration review, backup-clone migration tests, evidence preservation on both direct-record and new-card approval paths, stale-session/retry tests, and unchanged parser/fingerprint fixtures. No fields, migration, intent parameters, Shortcut actions, thresholds or production validation were changed in this review. Do not upload original fix/payment timestamps; the minimized cloud payload stays unchanged. Existing ExpenseDetailView deliberately supplies hasVerifiedPaymentLocationProvenance=false and remains correct until sufficient evidence exists.
+
+EXACT OWNER ACTIONS BEFORE LIVE FIREBASE — SEPARATE APPROVAL REQUIRED
+1. Approve the provenance slice/evidence standard above, implement and verify it in a separately scoped change; complete relevant physical-device and existing-store/failure checks. Leave CollectionEnabled/PaymentLocationContractVerified false until sufficient evidence exists. No old records are automatically eligible.
+2. Inspect centre-beta console: confirm actual Anonymous provider state, correct (default)/Standard/asia-east2 database and current deny-all rules. Emulator anonymous auth is NOT confirmation of production Auth. Verify app/API-key restrictions permit only intended required services. No console login/probe or account creation was done here.
+3. Approve draft privacy/terms, responsible-owner details as needed, actual retention period and practical UID-linked deletion/contact handling at noauthors@gmail.com. No30-day policy, TTL or automated deletion exists. Resolve abuse/rate-limit/App Check decisions and operational usage/billing controls; anonymous accounts do not prevent spam and alerts are not a hard spending cap. Any newly required protections must be implemented/tested before activation, not declared passed.
+4. Review exact tested rules/hash/schema below. Only AFTER explicit deployment approval, owner deploys ONLY those Firestore rules to centre-beta/(default), without permissive troubleshooting rules. After separate authorization, owner manually creates reviewed campus policy/coverage and immutable approved catalog version, then current pointer, following documented schema/procedure. No pending suggestion auto-publishes. Catalog-only activation can be considered separately from contribution provenance, with owner/security review and explicit approval; it does not establish submission readiness.
+5. Only after applicable gates and separate authorization, produce a build with reviewed feature flags, verify new Release/device behavior, and perform an explicitly approved minimal live end-to-end check. Current build stays fully disabled. No live check, deployment or flag flip is authorized by this evidence review.
+
+EXACT OWNER ACTIONS BEFORE EXTERNAL TESTFLIGHT — SEPARATE TRACK
+Resolve Apple enrollment error and activate paid membership; confirm existing bundle registration/team ownership and App Store Connect app/access. Review signing/provisioning against that registered identifier; existing development build/get-task-allow and old archive are not upload-ready. Any necessary future team/provisioning change needs explicit scope; do not rename bundle ID to work around enrollment. Confirm unused numeric build greater than2 (3 if unused, otherwise next available), required privacy/export/beta review details and external tester review/access. Complete remaining device/data-safety release gates; decide explicitly whether distributing a disabled-cloud candidate is acceptable. Separately authorize distribution signing/archive/export validation, then separately upload/TestFlight submission/distribution. No archive/upload/tag/commit/push was performed or authorized here.
+
+FINAL LOCAL STATUS
+Local build/test and isolated emulator integration evidence complete within scope; no successful checks rerun. GUI reload, physical-device/automation and data-safety fixtures remain unverified. Live cloud activation blocked by provenance plus owner security/legal/configuration/release approval; external TestFlight separately blocked by paid membership/distribution signing and outstanding release checks. Prior failures below are retained only as historical evidence; no further emulator rerun is requested for unchanged code.
+
+--- HISTORICAL HOST/SSL FIX CHECKPOINT ---
+
+LATEST BOUNDED FIX — HOST/SSL ASSIGNMENT ORDER, AFTER 23:04 OWNER RERUN
+Inspected complete /tmp/CentreFirebase-native-tls-rerun-o8i68x3v.log and /tmp/CentreFirebase-native-emulators-20261124-230429-533538.xcresult summary, plus exported diagnostics /tmp/centre-native-second-failure-diagnostics and existing emulator logs (preserved under its emulator-logs-at-inspection). Overall FAILED exit65:90/91 definitions and141/142 executions passed,1 failed,0 skipped. Two runtime warnings recorded (QoS priority inversion and internal XCTest-API guidance). Repeated nativeSDKRoundTrip name is ONE failed definition, not two distinct failures.
+Exact current error: FIRIllegalStateException, "You can't set the 'sslEnabled' setting to false unless you also set a non-default 'host'." Stack identifies EmulatorFixture.init -> FIRFirestore.setSettings -> api::Firestore::set_settings. The previous fix assigned SSL=false while settings still contained the default production host, before useEmulator could change it. This is fixture initialization, BEFORE exercise(), policy read, Auth, submission or catalog/offline checks. No integration requests executed in this rerun. The emulator log shows startup/shutdown only; it does not prove TLS connectivity. Thus TLS settings intent was changed but TLS connectivity is NOT yet verified fixed.
+Log23:05:16 shows uncaught exception/process termination;23:06:01 shows a new Centre PID and "Restarting after unexpected exit, crash, or test timeout". The exception proves crash/relaunch, not a demonstrated timeout. The resumed subset's "71 tests in9 suites passed" is NOT the full suite; consolidated xcresult remains failed with the counts above. Native integration suite's empty resumed 'passed' heading does not mean its failed test reran successfully.
+Smallest correction: ONLY test source CentreTests/CampusEmulatorIntegrationTests.swift, set settings.host="127.0.0.1:8088" on the same settings object before SSL=false and before assigning firestore.settings. Host and plaintext now assigned together; existing useEmulator and required host/SSL assertions retained. No assertion weakened, exception swallowed, forced success or rules/production change. Existing two-minute test bound and short fixture HTTP timeouts remain. Documentation updated; unrelated source/Git/store/signing/package/Shortcut state preserved. No PTY test retries or broader finishing.
+Build affected tests ONCE: PASS exit0, TEST BUILD SUCCEEDED, no warnings/errors found; same explicit Debug build-for-testing command below; /tmp/centre-native-host-order-build-for-testing.log. git diff --check passed. Compilation alone is not runtime validation. No actual test execution this pass; owner full-suite rerun required. Production flags remain false; no deployment/live cloud/archive/commit/push/upload.
+
+ONE OWNER TERMINAL RERUN COMMAND — FRESH COMPLETE LOG/RESULT, FAILURE DETAILS, ORIGINAL EXIT
+This supersedes earlier rerun commands. It invokes the unchanged full-scheme Auth+Firestore demo harness, prints exclusive fresh log and harness result paths, automatically prints/appends xcresult summary (including failure details/warnings) on nonzero exit, and exits with the original harness status. If build fails before a result exists, prints log tail. It never deletes results or retries tests.
+
+python3 - <<'PY'
+import os, pathlib, re, subprocess, sys, tempfile
+fd, log = tempfile.mkstemp(prefix='CentreFirebase-native-host-fix-', suffix='.log', dir='/tmp')
+print('Complete log:', log, flush=True)
+with os.fdopen(fd, 'w') as output:
+    run = subprocess.run(['node', '/tmp/centre-firebase-npm/package/bin/npm-cli.js', 'run', 'test:native'], cwd='/Users/anvaykemkar/Documents/Centre/FirebaseRulesTests', stdout=output, stderr=subprocess.STDOUT)
+text = pathlib.Path(log).read_text(errors='replace')
+paths = re.findall(r'^Result bundle: (.+)$', text, re.MULTILINE)
+print('Result bundle:', paths[-1] if paths else 'not created; see build log', flush=True)
+print('Exit status:', run.returncode, flush=True)
+if run.returncode:
+    if paths:
+        detail = subprocess.run(['xcrun', 'xcresulttool', 'get', 'test-results', 'summary', '--path', paths[-1], '--format', 'json'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        print(detail.stdout, flush=True)
+        with open(log, 'a') as output:
+            output.write('\nAUTOMATIC RESULT SUMMARY\n' + detail.stdout)
+    else:
+        print('\n'.join(text.splitlines()[-100:]), flush=True)
+sys.exit(run.returncode)
+PY
+
+Runtime status: host/SSL ordering cause corrected; native integration and later checks still awaiting owner verification. Do not begin broader finishing or claim full-suite/TLS/catalog/offline success.
+
+--- PREVIOUS TLS FIX CHECKPOINT (SUPERSEDED ABOVE) ---
+
+LATEST BOUNDED FIX — OWNER ASSERTION FAILURE / LOCAL EMULATOR TLS
+Supersedes the previous native checkpoint's 'no tests executed' status for the owner run, not its historical assistant PTY failure. Owner result /tmp/CentreFirebase-native-emulators-20261124-225410-537631.xcresult was independently inspected: 91 definitions,90 passed/1 failed; 142 executions,141 passed/1 failed; skipped0. This was a REAL assertion failure, not PTY. The one failed definition recorded three issues: session.isSubmitted false, backend.events only [read:campusContributionPolicy/current], then required auth.currentUser nil.
+
+DEMONSTRATED CAUSE / FAILURE STAGE
+Exported xcresult diagnostics to /tmp/centre-native-failure-diagnostics. Its nested StandardOutputAndStandardError.txt records at22:54:57–58:
+  FirebaseFirestore13.2.0 WatchStream: Unavailable: failed to connect to all addresses ... ipv4:127.0.0.1:8088: Ssl handshake failed (TSI_PROTOCOL_FAILURE): SSL_ERROR_SSL ... WRONG_VERSION_NUMBER.
+  Session message: The service returned an invalid response. Nothing was changed locally.
+Thus the valid-policy SDK server read failed on transport BEFORE anonymous authentication or submission. The generic invalidResponse comes from existing transport error mapping. This is not evidence of bad policy fields, denied submission rules or Auth configuration failure. Existing emulator logs were inspected and preserved at /tmp/centre-native-failure-diagnostics/emulator-logs-at-inspection; current logs cover a later22:55–56 run and show plaintext endpoint plus /bad-request. Frozen result diagnostics are the primary evidence for the specified owner run.
+Pinned SDK source confirms Firestore/Source/API/FIRFirestore.mm useEmulatorWithHost:port: lines418–430 copies settings and sets host ONLY, without disabling SSL. FIRFirestoreSettings.mm copyWithZone preserves sslEnabled. The fixture had not disabled SSL, so the native client attempted TLS against the plaintext emulator. No package upgrade is needed.
+
+SMALLEST FIX / SCOPE
+Only CentreTests/CampusEmulatorIntegrationTests.swift source changed in this bounded pass: set settings.isSSLEnabled=false on the named, validated demo/loopback Firestore fixture before assigning settings/useEmulator/first request. Added required host127.0.0.1:8088 and !isSSLEnabled checks, plus session status/events in the unchanged success assertion's diagnostic comment. This is test-only plaintext configuration; production TLS/settings, transport semantics, consent/provenance, feature flags and rules are unchanged. No force-success, swallowed error, relaxed assertion or validation bypass. Other changes this pass are this handoff and BETA_1_RELEASE_CHECKLIST.md only; unrelated work preserved.
+
+CHECKS THAT DID / DID NOT RUN IN FAILED OWNER SCENARIO
+No-consent zero-call checks and no-auth observations executed without issues. Missing-policy and outside-coverage sends also failed before auth, but TLS failure means this run does NOT establish their intended policy-rejection causes. After valid-policy attempt, #expect recorded two issues; subsequent #require(auth.currentUser) threw and aborted the scenario. Therefore submission success, native pending get/list/update/duplicate denial, catalog retrieval/strict rejection, SDK-offline cache safety and in-memory expense isolation did NOT run. Independent unit catalog tests passed among the other90 definitions, but are not those native checks.
+
+VERIFICATION OF FIX
+PASS exit0: xcodebuild -project Centre.xcodeproj -scheme Centre -configuration Debug -destination 'platform=iOS Simulator,id=C36D2DB2-ED91-4DFA-B39D-FFC7EBF44815' -clonedSourcePackagesDirPath /tmp/CentreFirebasePackages -derivedDataPath /tmp/CentreFirebaseDerivedData build-for-testing
+Log /tmp/centre-native-tls-fix-build-for-testing.log, TEST BUILD SUCCEEDED; no warnings/errors found. git diff --check for changed test/docs passes. No actual test execution repeated in the known PTY-restricted assistant runner. Rules/source/app code unchanged, so no equivalent rule/build repetitions or broader finishing pass performed. Runtime correction remains UNVERIFIED until owner execution; do not mark integration resolved/passed from compilation.
+
+ONE EXACT OWNER TERMINAL COMMAND — FULL SUITE, FRESH COMPLETE LOG, EXIT PRESERVED
+Paste this single Python heredoc command in normal macOS Terminal. It uses explicit working directory, unchanged emulator harness/project/endpoints/scheme/disposable destination, captures stdout+stderr to an exclusive fresh /tmp log, prints log/result-directory guidance and returns the actual command exit status. The harness prints its unique preserved xcresult path inside the log. Both emulators are started/stopped by existing tooling. No production calls/deployment.
+
+python3 - <<'PY'
+import os, subprocess, sys, tempfile
+fd, log = tempfile.mkstemp(prefix='CentreFirebase-native-tls-rerun-', suffix='.log', dir='/tmp')
+print('Complete log:', log, flush=True)
+with os.fdopen(fd, 'w') as output:
+    result = subprocess.run(['node', '/tmp/centre-firebase-npm/package/bin/npm-cli.js', 'run', 'test:native'], cwd='/Users/anvaykemkar/Documents/Centre/FirebaseRulesTests', stdout=output, stderr=subprocess.STDOUT)
+print('Exit status:', result.returncode)
+print('Preserve this log and the Result bundle path printed inside it:', log)
+sys.exit(result.returncode)
+PY
+
+Production flags remain false. Signing, bundle ID, pins, stores, Shortcut, deployment, archive, commit/push/upload unchanged. GUI and all prior provenance/security/legal/device/distribution blockers remain. Do not start broader finishing until owner result verifies the integration assertions. Current status: demonstrated fixture TLS cause corrected and compiled; native/full-suite rerun pending owner Terminal.
+
+--- PREVIOUS NATIVE CHECKPOINT (SUPERSEDED ABOVE FOR FAILURE / FIX STATUS) ---
+
+LATEST UPDATE — ISOLATED NATIVE SDK TESTS, ~22:49 HKT
+This section supersedes the earlier recovery checkpoint ONLY for changed-code verification. The owner-Terminal 89 definitions / 140 executions PASS below remains valid for the prior candidate; it is not a pass for the new SDK injection/cache seams or integration fixture.
+Collection/catalog flags remain false; production consent/provenance and default lifecycle are unchanged. No signing, bundle ID, dependency pin, existing store, cloud data/resource/billing, deployment, archive, commit/push/upload/distribution changes. No live cloud authentication or catalog publishing. Test fixtures alone contain valid synthetic provenance and enabled demo-client configuration.
+
+CHANGES THIS NATIVE TEST PASS
+- Centre/Location/FirebaseCampusClient.swift: CampusFirebaseSDKBackend can receive already configured Auth/Firestore instances. Default initializer still lazily uses the existing production runtime. Actual submission, policy order, consent/provenance, field contract, transaction and retry behavior are unchanged. No emulator switch or tester admin route in the app.
+- Centre/Location/ApprovedCampusCatalog.swift: optional injected CampusCatalogCache; existing call sites keep their original cache. Integration tests pass a UUID temporary-directory cache and never write the app's catalog cache.
+- CentreTests/CampusEmulatorIntegrationTests.swift: one always-enabled configuration rejection test and one explicitly opt-in real-SDK scenario. Named Firebase app, synthetic demo options (NO production plist), demo project only. Endpoint validation precedes app/SDK construction. Auth.useEmulator(127.0.0.1,9098) and Firestore.useEmulator(127.0.0.1,8088) precede any sign-in/read/listener/write. Memory-only Firestore cache. Unique app name prevents credential sharing with default app; close signs out only that named app, terminates its Firestore and deletes that app instance. No default-app teardown or persistent store reset.
+- FirebaseRulesTests/firebase.json adds local Auth at127.0.0.1:9098 alongside existing Firestore8088. Exact existing firestore.rules unchanged.
+- FirebaseRulesTests/package.json adds test:native, starts auth,firestore with --project demo-centre-beta. Existing rule-test script/pins unchanged; no package installation/upgrade needed.
+- FirebaseRulesTests/run-native-tests.py: requires CLI-provided GCLOUD_PROJECT=demo-centre-beta and both exact loopback emulator hosts; otherwise exits before Xcode. Builds full Centre scheme, copies generated .xctestrun beside original (preserves __TESTROOT__), injects explicit test-only project/endpoints/opt-in environment into CentreTests, runs complete scheme on known disposable simulator, prints fresh timestamped result path/exit status. Temporary run-file copy removed afterwards; repository/shared scheme untouched. Does not forward production configuration or reset an emulator. If ports are occupied, emulator startup must fail rather than reuse/reset an unknown instance.
+- FirebaseRulesTests/.gitignore adds __pycache__/ for local Python validation; this handoff and release checklist updated. Tools may auto-stage new files; no explicit Git staging/reset commands issued and unrelated changes preserved.
+
+WHAT THE NATIVE SCENARIO ASSERTS (COMPILED; NOT YET EXECUTED)
+1. No consent makes zero SDK backend calls. Missing policy and valid policy outside synthetic coverage fail before auth; named Auth user remains nil. Successful sequence is policy read -> auth -> create.
+2. Synthetic saved-location fixture passes the SAME CampusPaymentLocation and CampusPlaceSuggestion validation; CampusSubmissionSession sends through real SDK transport and anonymous Auth emulator; checks success and exactly eight stored submission fields using emulator-only fixture inspection.
+3. SDK own/other pending get/list denied; transaction update denied; repeat transport submission fails; full-payload duplicate set transaction returns permissionDenied; original stored document unchanged.
+4. Owner-like synthetic approved version/pointer seeded ONLY via guarded emulator REST fixture; retrieval uses native SDK + actual download/strict decoder/temp cache. No authentication during catalog download. Unknown field in approved version2 is rejected without touching good cache.
+5. Deterministic Firestore.disableNetwork() makes server-source submission/catalog requests fail honestly; last-good cache bytes/version remain unchanged; already saved synthetic in-memory expense unchanged and local editing still succeeds. Bundled fallback remains available. This is SDK-disabled-network coverage, not a physical network outage, actual on-disk save-failure test or proof of timeout behavior under all outages.
+Fixture setup/inspection uses literal http://127.0.0.1:8088/v1/projects/demo-centre-beta/... with emulator-only Bearer owner; redirects rejected, short HTTP timeouts. These helpers compile only in CentreTests, never app target. They are not the submission transport and cannot address production. No production rules bypass or synthetic provenance in app UI.
+
+EXACT NATIVE PASS VERIFICATION
+- Xcode BuildProject(buildForTesting:true): FAIL, same unresolved GUI Missing package product errors (Auth/Core/Firestore), 2.749s. BuildProject-Log-20261124-224617.txt under the artifact root below. GUI state remains unresolved.
+- First isolated CLI build-for-testing: FAIL exit65 due missing inner try in #require around throwing repository load. Fixed assertion syntax, no assertion removed. Log /tmp/centre-native-emulator-build-for-testing.log.
+- Native full-suite attempt, working directory /Users/anvaykemkar/Documents/Centre/FirebaseRulesTests:
+    node /tmp/centre-firebase-npm/package/bin/npm-cli.js run test:native
+  Log /tmp/centre-native-emulators-full-suite.log. Both Auth and Firestore emulators started for demo-centre-beta; inner build-for-testing PASSED. Test launch FAILED with known Pseudo Terminal Setup Error / IDEPseudoTerminalDomain7 / EPERM1, inner xcodebuild and wrapper exit65. Both emulators shut down cleanly. No equivalent test-launch retry performed.
+  Result /tmp/CentreFirebase-native-emulators-20261124-224820-157719.xcresult independently read: passedTests0, skippedTests0, failedTests1 (synthetic runner-launch failure only); actual code tests executed0. No native integration assertions ran and no native pass claimed. Prior owner-Terminal pass does not cover this new code.
+- Added explicit duplicate-permission assertion and existing-expense-before-failure check, preserving production unavailable error semantics; final CLI build-for-testing PASS exit0, no warnings/errors found: /tmp/centre-native-final-build-for-testing.log. Same exact CLI build command as recovery (project Centre.xcodeproj, scheme Centre, Debug, explicit disposable UUID, /tmp/CentreFirebasePackages and /tmp/CentreFirebaseDerivedData), action build-for-testing. Final assertions compiled but execution remains pending owner Terminal.
+- Python runner syntax validation PASS: python3 -m py_compile FirebaseRulesTests/run-native-tests.py. Running python3 FirebaseRulesTests/run-native-tests.py without emulator environment correctly exits1 before any Xcode invocation: Refusing native tests: FIREBASE_AUTH_EMULATOR_HOST must equal 127.0.0.1:9098.
+- Existing independent Firestore rule tests rerun PASS: 49 passed,0 failed,0 skipped, exit0; /tmp/centre-native-rules-regression.log. Command node /tmp/centre-firebase-npm/package/bin/npm-cli.js test in FirebaseRulesTests. Rules source/hash unchanged, not deployed. This is JS/emulator evidence, NOT native Swift execution.
+- Final normal Debug build PASS exit0, no warnings/errors found: /tmp/centre-native-normal-build.log. Same recovery Debug CLI arguments, action build. Final generic iOS Release build PASS exit0, no warnings/errors found: /tmp/centre-native-release-build.log; xcodebuild -project Centre.xcodeproj -scheme Centre -configuration Release -destination 'generic/platform=iOS' -clonedSourcePackagesDirPath /tmp/CentreFirebasePackages -derivedDataPath /tmp/CentreFirebaseDerivedData build. Existing signing preserved; no archive. git diff --check passed for this scope.
+- Built Debug flags reverified all four false; bundle com.anvaykemkarpersonalteam.Centre /1.0/2, Firebase13.2.0 revision efad2b784dfae43404dc1fcfdf272981b235e71f unchanged. No new simulator UI pass claimed; prior disabled-cloud UI evidence remains scoped/historical.
+
+SMALLEST NEXT ACTION — OWNER TERMINAL, FULL SCHEME INCLUDING NATIVE SCENARIO
+Run these exact two lines in normal macOS Terminal (known disposable simulator must be available; no personal simulator reset):
+cd /Users/anvaykemkar/Documents/Centre/FirebaseRulesTests
+node /tmp/centre-firebase-npm/package/bin/npm-cli.js run test:native
+
+This uses already installed local dev tooling, no login/deployment. It starts fresh Auth9098 + Firestore8088 for demo-centre-beta, builds for testing, forwards opt-in/emulator config to the test host, and executes the FULL Centre suite including the native scenario. Do not use the earlier plain xcodebuild command for this gate: without explicit harness environment the native scenario is intentionally disabled. Preserve complete output and printed /tmp/CentreFirebase-native-emulators-<timestamp>.xcresult. Read with xcrun xcresulttool get test-results summary --path <printed-path> --format json. Report actual counts and confirm the native scenario itself ran, not skipped. No predicted test count is a pass.
+If temporary npm bootstrap path is gone, with normal Node/npm installed run npm ci then npm run test:native in this directory using unchanged lockfile. Do not change package pins. Do not enable production flags to make the test run. If runtime assertions fail, preserve logs/result and fix locally; do not loosen production rules. No further assistant PTY retries until the execution environment changes.
+All earlier owner/legal, actual payment-location provenance, device/regression, GUI and distribution blockers remain. Production Anonymous-provider status remains unverified; emulator success would not verify it. Paid enrollment is not needed for this local test and has not been changed.
+
+--- EARLIER RECOVERY / OWNER-TERMINAL CHECKPOINT (HISTORICAL FOR CHANGED CODE) ---
+
+CURRENT STATUS / PRECEDENCE
+This is the current Firebase checkpoint. CODEX_HANDOFF_BETA_1.txt describes the earlier local-only candidate; its 122/122 tests and archive are historical, not a pass for the Firebase changes.
+Production collection and catalog downloads remain OFF. No rules, data, catalog, cloud resource or billing changes were deployed. No live authentication/submission was performed. No new archive, signing changes, commit, tag, push, upload or distribution.
+Recovery session changed documentation only: this file and BETA_1_RELEASE_CHECKLIST.md. It preserved all source, dependencies, unrelated staged/unstaged/untracked work and existing stores. No cache deletion or dependency upgrade was performed.
+OWNER TERMINAL UPDATE — 2026-11-24 ~22:36 HKT: full-scheme Swift test execution PASSED for this candidate. Owner reports TEST SUCCEEDED / exit 0 and 89 tests across 10 suites. Recovery independently read /tmp/CentreFirebase-owner-terminal-tests.xcresult with xcresulttool: result Passed, top-level passedTests/totalTestCount 89, device passedTests 140, failed/skipped/expectedFailures 0, runtimeWarnings and testFailures empty. Eleven parameterized definitions produced 62 runs: 89 - 11 + 62 = 140 executions, NOT 140 distinct definitions. This supersedes the execution blocker, not the historical PTY failures or unresolved open-GUI package state. Documentation-only update; cloud flags and all other gates unchanged. No archive authorized.
+
+CANONICAL PROJECT / PACKAGES
+Working directory: /Users/anvaykemkar/Documents/Centre
+Project: Centre.xcodeproj, new JSON project format in Centre.xcodeproj/project.xcproj.
+Embedded workspace: Centre.xcodeproj/project.xcworkspace; contents.xcworkspacedata references self:. No separate top-level workspace is required.
+Shared active scheme: Centre, reported shared by XcodeListSchemes. No standalone shared .xcscheme file is present; the project format exposes the scheme. App target Centre; only test target CentreTests, a hosted unit-test bundle depending on Centre.
+One official Firebase remote package reference, exact 13.2.0. App links only FirebaseCore, FirebaseAuth, FirebaseFirestore, each with package identity firebase-ios-sdk and frameworks build phase. No duplicate Firebase reference. No Analytics product was added.
+Lockfile: Centre.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved, format 3, 13 pins. Firebase revision efad2b784dfae43404dc1fcfdf272981b235e71f / 13.2.0.
+The package graph resolves GoogleAppMeasurement/GoogleAds packages because of the upstream manifest, but app build targets do not include Analytics/AppMeasurement. Do not equate resolved-but-unused packages with linked Analytics. Release binary checks found no exact FirebaseAnalytics/GoogleAppMeasurement strings; build graph and explicit product membership are the primary evidence.
+
+PACKAGE RECOVERY — CLI AND GUI ARE DISTINCT
+PASS exit 0:
+  xcodebuild -resolvePackageDependencies -project Centre.xcodeproj -scheme Centre -clonedSourcePackagesDirPath /tmp/CentreFirebasePackages
+  Log /tmp/centre-recovery-package-resolution.log
+PASS exit 0 with default package directory:
+  xcodebuild -resolvePackageDependencies -project Centre.xcodeproj -scheme Centre
+  Log /tmp/centre-recovery-default-resolution.log
+Both resolve Firebase 13.2.0 without changing pins. Isolated packages /tmp/CentreFirebasePackages and DerivedData /tmp/CentreFirebaseDerivedData are used for the successful builds below.
+GUI NOT FIXED: BuildProject(buildForTesting:true) still failed in 2.471s with Missing package product FirebaseAuth/Core/Firestore. Log:
+  /var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/6D229501-F91E-42DD-8642-8F4974F61BA9/BuildProject/BuildProject-Log-20261124-222744.txt
+That IDE log names the correct /Users/anvaykemkar/Documents/Centre/Centre.xcodeproj and reports retained earlier download collisions for GoogleAppMeasurementIdentitySupport.zip and FirebaseAnalytics.zip under:
+  ~/Library/Developer/Xcode/DerivedData/Centre-bdjwnfmkipsspmbelrwvssrrwenc/SourcePackages/artifacts
+Read-only inspection found no remaining ZIP files there. CLI default resolution now succeeds, but that does not refresh the open IDE model. Evidence supports stale in-memory resolution errors; exact internal IDE cause is not proven. No evidence of a different project open. Global caches were not reset.
+Smallest GUI action: File > Packages > Resolve Package Versions. If the same errors persist, close ONLY the Centre project window and reopen /Users/anvaykemkar/Documents/Centre/Centre.xcodeproj. Select Centre and Centre Beta 1 Disposable 2026-11-24, then Product > Build For > Testing and Product > Test. Do not select an unknown existing device/app. Owner was asked asynchronously; no successful GUI reload/build has yet been recorded in this checkpoint.
+
+EXACT CURRENT BUILD / TEST RESULTS
+All CLI commands below ran directly, with no terminal wrapper/output beautifier, using existing signing. Logs are temporary artifacts.
+1. Build for testing: PASS exit 0, no warnings/errors found in log.
+  xcodebuild -project Centre.xcodeproj -scheme Centre -configuration Debug -destination 'platform=iOS Simulator,id=C36D2DB2-ED91-4DFA-B39D-FFC7EBF44815' -clonedSourcePackagesDirPath /tmp/CentreFirebasePackages -derivedDataPath /tmp/CentreFirebaseDerivedData build-for-testing
+  /tmp/centre-recovery-build-for-testing.log
+2. Historical assistant-runner execution attempt: FAIL exit 65 BEFORE test execution; superseded for the Swift execution gate by the owner-Terminal PASS below.
+  xcodebuild -project Centre.xcodeproj -scheme Centre -configuration Debug -destination 'platform=iOS Simulator,id=C36D2DB2-ED91-4DFA-B39D-FFC7EBF44815' -clonedSourcePackagesDirPath /tmp/CentreFirebasePackages -derivedDataPath /tmp/CentreFirebaseDerivedData -parallel-testing-enabled NO -resultBundlePath /tmp/CentreFirebase-recovery-tests.xcresult test-without-building
+  /tmp/centre-recovery-tests.log
+  /tmp/CentreFirebase-recovery-tests.xcresult
+  Failed to install or launch test runner: IDEPseudoTerminalDomain code 7, NSPOSIX EPERM (1), Pseudo Terminal Setup Error.
+  xcresulttool summary for THIS FAILED ATTEMPT: passedTests 0, skippedTests 0, failedTests 1. The one failure is synthetic 'Centre encountered an error', NOT an executed assertion. Actual code tests executed in this attempt: 0; assertion failures established: 0. Compiled/discovered tests were not counted as passes.
+  Prior identical failure /tmp/centre-firebase-sdk-tests-no-pty.log and /tmp/CentreFirebaseSDK-tests-no-pty.xcresult remains historical evidence.
+  Direct Python os.openpty() also returned PermissionError(1, Operation not permitted), even outside the filesystem sandbox. This corroborates execution-environment PTY restrictions rather than a code failure. Disposable simulator was confirmed booted/available. No tests were weakened. Repeating equivalent commands was stopped.
+3. Normal Debug build: PASS exit 0, no warnings/errors found.
+  Same project/scheme/Debug/destination/package directory/DerivedData as (1), action build.
+  /tmp/centre-recovery-normal-build.log
+4. Generic iOS Release build: PASS exit 0, no warnings/errors found.
+  xcodebuild -project Centre.xcodeproj -scheme Centre -configuration Release -destination 'generic/platform=iOS' -clonedSourcePackagesDirPath /tmp/CentreFirebasePackages -derivedDataPath /tmp/CentreFirebaseDerivedData build
+  /tmp/centre-recovery-release-build.log
+  Earlier pending /tmp/centre-firebase-release-build.log was recovered and also ends BUILD SUCCEEDED; current rerun supersedes it.
+5. No new archive: owner explicitly prohibits archiving during this documentation-only update. The Swift execution gate now passes; remaining GUI, provenance, security/legal, device/regression and distribution gates are unchanged. Prior /tmp/CentreBeta1-1.0-2-final.xcarchive is the older local-only development archive, not this Firebase candidate.
+
+OWNER-TERMINAL FULL-SCHEME TEST — PASS, 2026-11-24 ~22:36 HKT
+Working directory /Users/anvaykemkar/Documents/Centre. Owner ran the exact command below in normal macOS Terminal, on the known disposable destination. Owner supplied execution output reports TEST SUCCEEDED and exit 0. The result path now exists and was independently read during this documentation update; preserve it. Any future rerun must use a new result path, never erase this evidence.
+
+cd /Users/anvaykemkar/Documents/Centre
+xcodebuild -project Centre.xcodeproj -scheme Centre -configuration Debug -destination 'platform=iOS Simulator,id=C36D2DB2-ED91-4DFA-B39D-FFC7EBF44815' -clonedSourcePackagesDirPath /tmp/CentreFirebasePackages -derivedDataPath /tmp/CentreFirebaseDerivedData -parallel-testing-enabled NO -resultBundlePath /tmp/CentreFirebase-owner-terminal-tests.xcresult test
+
+This built and actually ran the complete scheme. Independently verified summary command (exit 0):
+xcrun xcresulttool get test-results summary --path /tmp/CentreFirebase-owner-terminal-tests.xcresult --format json
+Result: Passed; 89 test definitions across 10 suites (suite count from supplied owner execution output), including 11 parameterized tests producing 62 runs; 140 device-level executions (89 - 11 + 62). Top-level passedTests/totalTestCount 89; device passedTests 140; failedTests 0; skippedTests 0; expectedFailures 0; runtimeWarnings []; testFailures []. Do not call these 140 distinct test definitions.
+The owner-Terminal pass confirms the earlier PTY failure was specific to the assistant runner. It does NOT establish that GUI package resolution/build/test is fixed. No equivalent test rerun is required for this documentation-only change.
+
+SIMULATOR EVIDENCE — SCOPED DISABLED-CLOUD CHECKS
+Known disposable iPhone 17 Pro / iOS 27.2, UUID C36D2DB2-ED91-4DFA-B39D-FFC7EBF44815, Centre Beta 1 Disposable 2026-11-24. No personal installation erased or reset. Direct simctl install/launch of /tmp/CentreFirebaseDerivedData/Build/Products/Debug-iphonesimulator/Centre.app succeeded at the prior checkpoint; UI agent report recovered during this session, session closed.
+Verified responsive startup, bundled catalog active, download disabled with honest unavailable/offline text; Terms and Privacy readable and noauthors@gmail.com visible; synthetic HK$1.23 Other/Octopus expense 'SYNTHETIC CAMPUS UI TEST' saved locally; one transaction visible; separate suggestion sheet disclosed fields/exclusions and missing trustworthy saved location; venue/consent/send disabled; bottom says sharing unavailable. Synthetic record remains only on disposable simulator.
+One first sheet presentation disappeared between captures without an explicit dismissal; retry stayed open and scrolled. Single transient observation, not a reproduced defect. Monitor on next device check.
+Evidence directory:
+  /var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/6D229501-F91E-42DD-8642-8F4974F61BA9/DeviceInteractionSynthesize/
+Stems (each screenshot.png and hierarchy.txt):
+  Centre Campus Offline Check-21_38_39_593 (startup)
+  Centre Campus Offline Check-21_38_56_776 (campus settings)
+  Centre Campus Offline Check-21_39_08_425 (Terms/contact)
+  Centre Campus Offline Check-21_39_24_697 (Privacy/cloud)
+  Centre Campus Offline Check-21_39_59_325 (local save)
+  Centre Campus Offline Check-21_40_06_551 (expense detail)
+  Centre Campus Offline Check-21_40_30_964 (suggestion disclosure)
+  Centre Campus Offline Check-21_40_38_932 (disabled consent/send)
+  Centre Campus Offline Check-21_41_24_000 (Privacy/contact)
+No cloud/auth/upload/GPS action or email was triggered. No network instrumentation or airplane-mode test, so screenshots do not prove zero network traffic. No real payment/import/notification/permission/automation or physical-device pass. Tiny final wording changes were compiled subsequently; the earlier screenshot captures are not a claim of pixel verification of every final string.
+
+IMPLEMENTATION INVENTORY FROM FIREBASE PASS (NOT NEW RECOVERY FEATURES)
+- Centre.xcodeproj/project.xcproj + embedded Package.resolved: one SDK package, three products; Info.plist configuration. Signing/identifiers unchanged.
+- Centre/Resources/GoogleService-Info.plist: exact downloaded file from /Users/anvaykemkar/Downloads/GoogleService-Info.plist. Original SHA256 6e40451a1b01890594d4ac6e2b8076f79b16b9f6230b334944ea864f7055ffd6. Bundled properties reverified in Debug and Release: project centre-beta, BUNDLE_ID com.anvaykemkarpersonalteam.Centre. No API key printed in this handoff.
+- Centre/Resources/CampusCloudFeatureFlags.plist: CollectionEnabled, CatalogDownloadsEnabled, OwnerReviewComplete, PaymentLocationContractVerified ALL FALSE, reverified in both bundles. Missing/invalid config/flags fail closed.
+- Centre/Info.plist: FirebaseAppDelegateProxyEnabled=false, FirebaseDataCollectionDefaultEnabled=false, also reverified built. No Analytics. SDK initialized once in existing app delegate via FirebaseCampusRuntime.configureIfAvailable; no separate lifecycle or notification swizzling.
+- Centre/Location/FirebaseCampusClient.swift: actual transport is Firebase SDK, NOT REST. Strict native-value schema bridge; server reads; lazy Firestore with MEMORY cache; public policy validation precedes anonymous auth; only consented submission calls Auth; existing failed identity is not replaced on retry. No service account/admin credentials. Write-only transaction fails offline, no durable background queue. Errors do not call expense persistence.
+- Centre/Location/CampusContribution.swift: consent/location validation, minimized payload, SHA256 per-UID deterministic document ID, frozen explicit retry session. No current GPS fallback. Conservative bundled-pin coverage only, not a verified campus polygon.
+- Centre/Location/ApprovedCampusCatalog.swift and CentrePlaceCatalog.swift: complete strict validation, atomic cache, monotonic version, append approved IDs to unchanged bundled places. Cache frozen per process; downloaded additions activate next launch. No write to expense/recipient/GPS records.
+- Centre/App/CentreApp.swift freezes catalog at startup; existing store/container retained.
+- Centre/Notifications/CentreNotificationHandler.swift initializes Firebase in existing lifecycle; routing retained.
+- Centre/Features/Transactions/CampusContributionView.swift: optional separate sheet and explicit consent; honest disabled/failure/retry status. ControlPanelView.swift adds normal Places settings route, no admin tools.
+- ExpenseDetailView.swift: unknown-place suggestion route. IMPORTANT hasVerifiedPaymentLocationProvenance is FALSE for existing records, deliberately fail-closed. No upload possible from these records even if flags were flipped.
+- CentreContactLink.swift, BetaInformationView.swift, PaymentSetupView.swift: real contact, draft privacy, actual Shortcut link/disclosure. No legal compliance/retention promise.
+- CentreTests/CampusCloudTests.swift: 18 Swift Testing cases for minimization, consent, coordinates/provenance, ID stability/retry, disabled gates, policy-before-auth, auth/network failure, native SDK bridge, strict catalog validation/cache/fallback. Included in the owner-Terminal full-scheme PASS above; existing baseline regressions preserved. Report aggregate definitions/executions using the reconciled counts above, not the earlier historical 122 count.
+- FirebaseRulesTests/*: local-only security tooling/rules/49 tests; node_modules ignored, no app dependency. Shortcuts/*: preserved actual artifact, not changed.
+Existing mixed Git state includes substantial earlier editing/import/approval work. Do not stage/reset/discard it or attribute all git diff to this task. Tools auto-stage some new files: the new Firebase handoff is shown as added in the index. No explicit Git staging/reset commands were issued and unrelated index entries were preserved.
+
+FIREBASE CONFIGURATION / VERIFIED LIMITS
+Owner reports project centre-beta; Firestore Standard, (default), asia-east2 Hong Kong; production-mode initial rules deny all; no scheduled backups. No production console credentials/read tool was available. Server configuration is owner-reported, not remotely verified.
+Anonymous provider status is UNVERIFIED. A request to add it in code is not confirmation it is enabled in Authentication > Sign-in method. Owner should inspect that page without changing it during recovery. Do not probe by creating a live account.
+SDK configuration is verified locally, not operational cloud verification. Before any future activation: owner must confirm correct project/database, Anonymous provider, API-key restrictions compatible with required Auth/Firestore services, reviewed policy/rules, retention/deletion responsibilities, abuse controls and legal approval. Do not enable flags as a workaround.
+
+CRITICAL LOCATION BLOCKER / ACTUAL SHORTCUT INSPECTION
+Shared URL https://www.icloud.com/shortcuts/b0ead694f4de406591671e111412824c was supplied by owner. Prior checkpoint retrieved its API asset; recovery directly decoded the preserved binary plist, rather than inferring actions from the URL.
+Artifact Shortcuts/Record-Payment-in-Centre-original-20261124.shortcut, 2848 bytes, SHA256 c3336c8c146e5e706b705ab22680c1c25ba24c09bb8ec0b65fcaf0c49658169a.
+Actual definition: WFNotificationTrigger, SelectedApps Wallet/com.apple.Passbook, empty condition templates.
+Action 1 is.workflow.actions.getcurrentlocation, Accuracy NearestTenMeters.
+Action 2 com.anvaykemkarpersonalteam.Centre.RecordOctopusNotificationIntent, ShowWhenRun=false; Title/Subtitle/Body/Date bound to original TriggerOutput properties; location {isCurrentLocation:true}, not explicitly wired to action 1's UUID output.
+Original 2 actions; revised 2 actions; ZERO actions changed or simplified. Runtime installability, OS prompts, date coercion, background/locked execution, whether action 1 affects permission/caching, and real import behavior are UNVERIFIED. Do not remove an action merely because it appears redundant.
+Current Location is automation-time location, not proof of payment-time location. Existing import locationCapturedAt is assigned at import, not original CLLocation fix time, and the store lacks trustworthy provenance. Therefore existing records cannot satisfy the user's submission requirement. Safe shipping behavior is disabled collection and normal local editing. A separately reviewed import/provenance/storage contract change plus real-device verification is needed before collection can be enabled; no last-minute schema migration was attempted. Owner-approved bounding policy alone cannot repair missing provenance.
+
+DATA CONTRACT / RETRY LIMITS
+Pending path users/{anonymousUID}/campusSubmissions/{64-lowercase-hex-SHA256}.
+Exactly eight fields:
+  schemaVersion: integer 1
+  placeName: trimmed normalized string, client <=120 UTF16 units /480 UTF8 bytes, no controls or Place annotation markers; rules <=120 string characters
+  latitude, longitude: finite numeric coordinates, world ranges AND reviewed policy coverage
+  accuracy: positive numeric metres <= policy maxAccuracy <=100
+  ownerID: authenticated anonymous UID matching path
+  scopeID: owner policy identifier, lowercase a-z0-9/hyphen, 1..64
+  submittedAt: server timestamp equal to rules request.time, NOT payment timestamp
+No amount, recipient, card, expense ID, full expense or exact payment timestamp is passed. Doc ID hashes UID + zero separator + sorted encoded five-field minimized suggestion, not an expense identifier.
+Client can create only, never get/list/update/delete pending data, even own. Retry keeps exact payload/UID/doc ID; no overwrite can duplicate the document. Permission denied on an already delivered attempt cannot be distinguished from other denial without reads; UI honestly says delivery unconfirmed. No successful upload is simulated. Cross-reinstall/new UID or changed payload can create another document; this is not global abuse-proof deduplication. No persistent retry queue.
+
+EXACT TESTED RULES / SECURITY TESTS (NOT DEPLOYED)
+Review file FirebaseRulesTests/firestore.rules, SHA256 dbf8f06c0b67cdcddd349688642eaab4083bdb1f1f990219632e37c3197bb6a1. It is the exact tested source, not a proposed permissive substitute.
+Rules: own anonymous create only with exact field allowlist/types/bounds/text/server time; deny pending reads/listing/updates/deletion; public get only for valid enabled policy, valid current pointer and approved versioned catalog; deny listing and client publishing/modification; recursive deny all unrelated paths.
+Current rerun: 49 passed, 0 failed, 0 skipped, 0 cancelled; exit 0. Includes write-only transaction, duplicate denial, other/own pending reads and collection-group lists, missing/extra/private fields, malformed types/names/ranges/NaN/Inf, policy absence/disabled/bad bounds, exact timestamp, client catalog publishing and unrelated expenses denied.
+Working directory /Users/anvaykemkar/Documents/Centre/FirebaseRulesTests:
+  node /tmp/centre-firebase-npm/package/bin/npm-cli.js test
+  Log /tmp/centre-recovery-rules-tests.log
+Script executes firebase emulators:exec --only firestore --project demo-centre-beta --config firebase.json 'node --test firestore.rules.test.mjs'. Emulator binds 127.0.0.1:8088; no real project is selected.
+Tooling: Node 24.16.0, Java 21.0.10; npm 12.2.3 downloaded to temporary directory because npm not preinstalled. Dev-only locked packages firebase-tools15.37.0, rules-unit-testing6.0.0, firebase13.4.0. Installation used --ignore-scripts --no-audit --no-fund; transitive deprecation warnings recorded, not app SDK changes. Future machine: install Node/npm and Java, run npm ci then npm test in FirebaseRulesTests. No Firebase login required for demo emulator tests.
+DEPLOYMENT PROCEDURE FOR REVIEW ONLY — NOT AUTHORIZED OR EXECUTED:
+After explicit owner approval and all cloud blockers resolved, use project centre-beta (never infer default CLI alias), review the exact hash/content and select Firestore (default) Rules. Paste the exact tested file and Publish only when separately authorized, OR from FirebaseRulesTests run firebase deploy --only firestore:rules --project centre-beta --config firebase.json. First confirm project/database in console and rerun npm test. Do not deploy all resources or loosen deny rules to troubleshoot. Current production deny-all rules remain in place.
+Practical risks: anonymous identities and deterministic IDs do not prevent determined spam, many UIDs or arbitrary valid coordinates. No App Check enforcement, server per-user rate limit or hard billing cap is implemented. AppCheckInterop transitively linked is NOT App Check protection. Public catalog/policy reads and rejected requests may incur service usage; owner must assess quotas, abuse response, billing alerts and any required attestation before enabling. Budget alerts are not hard spending caps. Rules cannot prove real payment provenance or semantic venue correctness.
+
+OWNER POLICY AND MANUAL CATALOG PUBLISHING SCHEMA
+These are documentation for later owner review, not cloud data created by this task.
+campusContributionPolicy/current exactly:
+  schemaVersion integer1, enabled boolean, scopeID string,
+  minLatitude/maxLatitude/minLongitude/maxLongitude numeric ascending world-range bounds,
+  maxAccuracy numeric >0 <=100.
+Only enabled=true valid policy is client-readable/usable. Owner must supply and verify real coverage; test fixture bounds are NOT a production policy. Bounding rectangle + conservative local bundled pin gate is not a complete campus boundary. No arbitrary sample coordinates are approved by this handoff.
+campusCatalogMetadata/current exactly {schemaVersion: integer1, version: positive integer <=2147483647}.
+approvedCampusCatalog/{decimal version} exactly {schemaVersion: integer1, version: same integer, approved: true, venues: array <=100}.
+Each venue map exactly id/name/group/latitude/longitude/matchingRadius/services.
+id stable 'approved-' plus 1..64 lowercase a-z0-9/hyphens, unique and not a bundled ID; name uses submission validation; group one of MC,SHHO,CC,CWC,LWS,WYS,UC,NA,SHAW,CUHK; numeric finite world coordinates; matchingRadius5..40 metres; services nonempty unique array from Canteen,Café,Air conditioning,Laundry,Vending machine,Bookstore. Do not invent new enums/services.
+Manual Console procedure after authorization: review pending suggestion through trusted owner console, verify venue/geography and avoid private information; copy only approved public venue fields into a complete immutable new version document, never copy UID/server time/pending metadata; locally validate against client schema and compare stable IDs; set approved=true only after review; THEN update current pointer to that version. Clients cannot publish and pending records never auto-promote. Never amend an already published version; publish a larger version. Correct/revoke bad data via a newer full snapshot. Last known-good cached snapshots do not support immediate remote revocation; next successful explicit download + relaunch required. Empty venues array can represent a reviewed version with no additions. Catalog is an additions snapshot alongside bundled entries, not a replacement of bundled data.
+Client validates full snapshot before atomic cache replacement, rejects rollback/equal versions and corrupt data; bundled fallback remains offline. Network errors leave cache unchanged. Cache is Application Support/ApprovedCampusCatalog/centre-beta-v1.json, separate from SwiftData. No download authenticates a user. Disabled flags also ignore previously cached additions.
+
+LEGAL / PRIVACY / DISTRIBUTION BLOCKERS
+Real feedback/privacy/deletion contact noauthors@gmail.com is used consistently. Draft offline legal screens cover prerelease nature and verified local fields, location, notifications, MapKit/OS behavior, optional Firebase collection/SDK identifiers/metadata, exclusions, cache and limited deletion scope. They do not claim anonymity, encryption guarantees, legal compliance or consent by launch.
+Owner/legal must approve draft, responsible-owner details as appropriate, retention period, how to identify/review/delete a contributor's cloud data and handle Auth account deletion, contact response process, abuse handling and public catalog retention. No 30-day policy is approved; NO automatic deletion/TTL is implemented/tested; local expense deletion does not remove cloud submissions or import history. Scheduled backups are owner-reported off; this is not a complete provider-retention guarantee.
+Version unchanged: Centre Beta1 display, marketing1.0/build2 from bundle, Release bundle ID com.anvaykemkarpersonalteam.Centre, team DKJMDP2NZU. Next upload needs an unused build number greater than2: 3 if unused, otherwise next available; App Store Connect upload history is not known. Do not assume build2 was uploaded or reset/decrement.
+Paid Apple Developer enrollment is currently blocked by owner-reported Apple error. External TestFlight blocked until membership activation, App Store Connect app/access, proper distribution provisioning/signing/export validation, current required privacy/compliance details and external beta review. Existing Release build is Apple Development signed with get-task-allow=true. It and the older local archive are NOT distribution-signed/upload-ready. Do not change signing automatically or promise tester access.
+Release checks: no -D DEBUG found in current Release log; Admin Tools/Demo Purchases exact labels absent from Release binary; existing compile-time guards retained. No new tester admin route. AlipayHK/mainland Alipay remain Beta2; no cloud expense sync, analytics or payment automation changes.
+Preserve outstanding baseline checks: literal ' · Place: '/ 'Place: ' annotation ambiguity; actual on-disk save-failure isolation not proven by in-memory tests; existing-store optional-location-field migration not tested on isolated backup clone; actual Shortcut/lock/background/permission/notification taps/cold launch/exact card approval on device; physical-device/Release layout and real offline network checks. Do not describe source inspection or emulator rules as those passes.
+
+SMALLEST NEXT ACTION
+Reload GUI package state as above and verify a GUI build on the disposable simulator; do not infer it is fixed from the owner-Terminal pass. Full-scheme execution is already verified and need not be repeated for this documentation-only change. Keep all cloud gates false. Cloud activation additionally requires a separately reviewed trustworthy payment-location contract and owner security/legal/configuration approval; distribution additionally requires paid membership resolution and distribution signing. Remaining device/regression gates are unchanged. No archive authorized in this update.
+
+Verification blocked by: unresolved open-Xcode GUI package state; Swift execution now PASSES in owner Terminal. Cloud provenance/security/legal activation, remaining device/regression checks and external TestFlight membership/signing remain blocked.

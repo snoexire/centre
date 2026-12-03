@@ -1,0 +1,113 @@
+CENTRE BETA 1 PREPARATION — 2026-11-24
+Current release-preparation handoff. Older handoffs retain historical results.
+
+STATUS
+App changes and a local archive are prepared. Tester distribution remains blocked by the owner/device checks below. No upload, distribution, Git commit/tag/push, data reset, dependency, Firebase, contribution upload or remote catalog work was performed.
+
+BASELINE CONFIRMED
+- Read the expense-editing and card-approval handoffs (latest sections take precedence), payment-flow audit and architecture review; inspected actual source and repository file inventory. No existing Terms/Privacy screen, release guide, Shortcut artifact, reproducible Shortcut definition or installation URL was found.
+- Amount-first Add expense, once-only add focus, keyboard Done, optional typed Place, separate Paid at CUHK, shared eight-category tiles (4 columns normally, 2 from xxLarge, 1 at accessibility sizes), grocery inference and explicit ownership are present. No editor business rules, matcher, catalog, parser, import, approval or persistence behavior was changed in this preparation. One presentation-only grid refresh fix followed rendered verification.
+- Baseline latest evidence was 120 passing tests before the compact-grid adjustment and a normal build after it; rendered UI was unverified. Current verification below replaces those build/test counts.
+
+CHANGES MADE THIS PASS (repository-relative)
+- Centre/Features/Overview/BetaInformationView.swift: new offline BetaTermsView and CentrePrivacyView; small bundle-metadata version formatter.
+- Centre/Features/Overview/ControlPanelView.swift: About section with Centre Beta 1, numeric version/build and separate Beta Terms/Privacy links. Existing Payments structure retained.
+- Centre/Features/PaymentSetup/PaymentSetupView.swift: verified input formats, installation-before-automation order, explicit missing-guide limitation, safe record checking, exact approval/Not now/toggle behavior, manual physical Octopus, missing-alert/unsupported-input/denied-location guidance. Removed unverified iOS notification-automation assertion. Disclosed existing MapKit lookup and stored coordinates.
+- Centre/Features/PaymentSetup/PaymentSourcesView.swift: concise card-management guidance points setup questions to Payment Setup; clarified toggles do not approve a waiting payment. Corrected empty-state suggestion that another payment was needed after dismissing an alert.
+- Centre/Admin/LocationTestView.swift: #if DEBUG around the admin view, preserving the shared CentreLocationTester used by the normal picker.
+- Centre/Admin/AdminTransactionCleanupView.swift: #if DEBUG around the destructive developer cleanup view.
+- Centre/Features/Transactions/ExpenseCategoryTiles.swift: after disposable-simulator checks found a blank selected Other tile on live accessibility-size change, added grid identity keyed to dynamicTypeSize to invalidate cached lazy row layout. Category data/selection/ownership are unchanged. Final rerun evidence follows below.
+- CentreTests/CentreTests.swift: 2 focused Swift Testing cases for metadata formatting/fallback, in addition to existing regressions.
+- Centre.xcodeproj/project.xcproj: Xcode-managed addition of the new screen file and CURRENT_PROJECT_VERSION 1 -> 2. MARKETING_VERSION remains 1.0. No signing/team/bundle identifier/store changes.
+- CODEX_HANDOFF_EXPENSE_EDITING_TESTS.txt: newest pointer to this release report.
+- BETA_1_RELEASE_CHECKLIST.md and this file: release evidence and outstanding gates.
+
+LEGAL/PRIVACY DRAFT COVERAGE
+Terms: prerelease bugs, user checking records/categories/location suggestions, independent records, expense aid rather than bank/adviser, changing beta availability/features, draft review status and no acceptance-by-launch claim. No contact mechanism was invented.
+Privacy: expense/payment fields, place annotation, optional coordinates/accuracy/capture time, card settings/approval state, import fingerprints/status/raw text, local SwiftData and budget preferences, external Shortcut transfer, explicit Nearby permission, local alerts/card-label visibility, bundled catalog, Apple MapKit address lookup, system console errors, OS backups/diagnostics distinction, and the limited scope of transaction/card/budget deletion. No encryption/anonymity/iCloud/never-leaves-device promises.
+Important verified details:
+- Ordinary import events can retain raw title/subtitle/body. rawTextExpiresAt is metadata only; no expiry cleanup exists. Waiting-card capture clears raw fields, but this is not a general retention guarantee.
+- Removing a card soft-removes settings and discards its waiting payment from review; retained event metadata can include coordinates. Deleting an expense does not delete its import event/fingerprint. There is no tester-facing erase-all history control.
+- ExpenseDetailView.lookupDistrict() uses MKReverseGeocodingRequest with usable stored coordinates for unresolved off-campus Octopus details. This can use Apple services/network. No custom server, analytics SDK, cloud expense sync or crowd-contribution implementation was found. No new lookup was added.
+- CentreDataStore uses the default SwiftData container. No explicit iCloud entitlement was configured; archive entitlements had no iCloud container list. This is not a promise about OS backup behavior or future settings.
+Owner/legal review required before shipping: approve the actual draft text, identify the responsible owner/legal details as appropriate, supply a real issue-reporting channel and decide whether retained import/raw/location data and absence of erase-all controls are acceptable for this beta. No legal-compliance claim is made. No privacy URL, entity, jurisdiction or retention promise was fabricated.
+
+SHORTCUT INSPECTION / PROPOSAL ONLY
+Artifact unavailable. Original and revised action counts UNKNOWN. Zero Shortcut actions changed; no simplification claimed; no recoverable artifact copy could be made. No parser/App Intent change or new contract fixture was needed because the contract was left untouched. Existing import regression tests passed.
+Verified contract: RecordOctopusNotificationIntent, displayed as Record Payment in Centre, accepts notificationTitle: String, notificationSubtitle: String, notificationBody: String, notificationDate: Date, location: CLPlacemark?. It passes original text/date plus optional coordinates/accuracy to PaymentImportService.record(source: "unknown") and returns the service dialog. Location capture time is assigned when retained/recorded; it is not the original CLLocation timestamp. Do not change this semantic in a Shortcut cleanup.
+Proposed minimal sequence, to compare action-by-action with the real artifact (not executable instructions):
+1. Receive the intended supported notification from the verified automation trigger. Preserve its complete payload and original timestamp.
+2. Obtain its original Title string without constructing a bank/card label.
+3. Obtain its original Subtitle string without rewriting merchant or Octopus amount/type text.
+4. Obtain its original Body string, even for Octopus where parsing does not read it: fingerprinting does.
+5. Obtain the original notification Date as a Date, not Current Date or a reformatted text date. Steps 2–5 may be direct variable bindings rather than separate actions if the real input exposes them; verify rather than assume.
+6. Call Record Payment in Centre once with those four values. Preserve any already supplied optional Location mapping and its execution/permission behavior; do not introduce location capture. Do not add parsing, rounding, approval, fingerprint or retry logic outside Centre.
+7. Preserve the result/error path required by the actual automation. Remove prompts/intermediate formatting only after showing their removal preserves inputs, completion, locked/background execution and retry behavior on device.
+Owner must supply/export the actual Shortcut, keep a recoverable original, confirm OS/device/trigger support and exact prompt labels/execution options, inspect every existing action and mapping, compare raw payload/date/optional-location behavior, then test Octopus purchase/train/in-progress, generic HKD cards, new approval, duplicate/retry and error outcomes. Confirm a safe receipt-backed verification with no extra purchase. No real automation test occurred.
+Supported parser shapes are not a verified bank list: generic cards require title label, nonempty subtitle recipient and positive whole-body HK$ amount with two decimals; Octopus English title/subtitle purchase/train shapes are separate. Manual physical Octopus saves directly and needs none of this setup.
+
+NAVIGATION / ADMIN / CONSOLIDATION
+- Control panel's existing Admin Tools link was already DEBUG-only. Both actual admin view declarations are now DEBUG-only too; shared normal location manager remains compiled.
+- Checked all LocationTestView/AdminTransactionCleanupView callers and notification router/ContentView/PaymentSourcesView routes. No Release route to developer tools found. Normal Cards to record, Payment Setup and notification-directed approval were preserved.
+- No genuinely duplicated setup destination remained in the current baseline. The historical admin Cards to record link had already been removed before this task; do not count it again. No route was deleted this pass. Setup instructions remain in Payment Setup; card screen text was reduced to its distinct review/toggle responsibilities. No routing behavior changed, so no new routing mock tests were introduced.
+
+VERSION / RELEASE CONFIGURATION
+- Public name Centre; marketing version 1.0, build 2 (was 1 in both inspected configurations). About display reads bundle metadata; Beta 1 is not put in numeric fields.
+- Debug and Release exist; shared scheme Centre. Xcode GetTargetBuildSettings used for target settings/update. CLI fallback used only for Release configuration/build/archive because BuildProject exposes no configuration argument.
+- Generic iOS Release compilation has no -D DEBUG; admin labels absent from the built binary. Both view bodies are excluded by source guards. Demangled symbols in the Release build contain zero Centre.LocationTestView or Centre.AdminTransactionCleanupView references and retain the shared Centre.CentreLocationTester. Retained LocationTestView.swift filename strings refer to that manager, not a release admin route.
+- Local archive Info.plist confirms Centre / 1.0 / 2 and original bundle identifier. Signing remains Apple Development with the existing team provisioning profile; get-task-allow is true. This is a local development-signed archive, not a validated TestFlight export. Owner must confirm distribution signing and accepted build-number availability in App Store Connect separately; no credentials or provisioning were changed.
+
+EXACT VERIFICATION BEFORE THE FINAL LIVE-TEXT-SIZE GRID FIX
+Xcode artifact root:
+/var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/6D229501-F91E-42DD-8642-8F4974F61BA9
+1. Incremental build-for-testing after first coherent screen/admin changes: PASSED, 7.609 s; BuildProject/BuildProject-Log-20261124-204144.txt.
+2. Final BuildProject(buildForTesting: true): PASSED, 5.639 s, no build errors; BuildProject/BuildProject-Log-20261124-204259.txt.
+3. Full RunAllTests, Centre plan: 122 total, 122 passed, 0 failed/skipped/expected failures/not run. RunAllTests/26942DC3-1DFD-4AD8-959B-C537FDEA962C.txt. Includes prior editing/grocery/Octopus/import/approval cases and 2 version cases. In-memory/unit evidence, not a device automation pass.
+4. Final normal BuildProject: PASSED, 0.901 s, no build errors; BuildProject/BuildProject-Log-20261124-204329.txt.
+5. Generic iOS Release build: PASSED, exit 0; /tmp/centre-beta1-release-build-retry.log. Command: xcodebuild -project Centre.xcodeproj -scheme Centre -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/CentreBeta1DerivedData build. No signing override; no warnings found in final log.
+6. Local Release archive: PASSED, exit 0; /tmp/centre-beta1-archive.log. Same project/scheme/configuration/destination/derived data, with -archivePath /tmp/CentreBeta1-1.0-2.xcarchive archive. No warnings found. No export/upload/distribution. Temporary-path artifact; preserve separately if desired before cleanup.
+7. Final bundle metadata inspected in both Release app and archive. Admin Tools/Demo Purchases strings absent. Archive is signed with existing development entitlements, including get-task-allow; no iCloud container entitlement found.
+Intermediate Release attempts are failures, not passes: initial sandboxed CLI build failed with sandbox_apply Operation not permitted / macro plugin malformed responses (/tmp/centre-beta1-release-build.log). The first unrestricted retry collided with that still-finishing build's database (/tmp/centre-beta1-release-build-unrestricted.log). Both ended with exit 65; the sequential retry above passed. No source workaround or signing bypass was applied.
+
+FINAL VERIFICATION AFTER THE LIVE-TEXT-SIZE GRID FIX
++- XcodeRefreshCodeIssuesInFile: 0 diagnostics in ExpenseCategoryTiles.swift.
++- Two BuildProject(buildForTesting: true) wrapper attempts returned missing BuildProject-Log-20261124-205518.txt / 205530.txt artifact errors, without compiler diagnostics. These are not claimed as successful builds.
++- CLI fallback build-for-testing on the explicit disposable UUID C36D2DB2-ED91-4DFA-B39D-FFC7EBF44815: PASSED, exit 0, TEST BUILD SUCCEEDED; /tmp/centre-beta1-final-build-for-testing.log. Same project/scheme, Debug configuration, /tmp/CentreBeta1DerivedData. No warnings found.
++- CLI test-without-building attempt failed to launch with Pseudo Terminal Setup Error (IDEPseudoTerminalDomain 7 / NSPOSIX EPERM), exit 65; /tmp/centre-beta1-final-tests.log and /tmp/CentreBeta1-final-tests.xcresult. This did not establish a test pass or a code test failure.
++- Full Xcode RunAllTests rerun then PASSED: 122/122, 0 failed/skipped/expected failures/not run, Centre plan. Final summary under the Xcode artifact root: RunAllTests/2521C0C7-FA4F-48E8-A246-3410E80BAF8A.txt; result bundle RunAllTests/Test-Centre-2026.11.24_20-58-52-+0800.xcresult.
++- Final normal Xcode BuildProject: PASSED, 1.018 s, no build errors; BuildProject/BuildProject-Log-20261124-205909.txt.
++- Final generic iOS Release rebuild after the grid fix: PASSED, exit 0; /tmp/centre-beta1-final-release-build.log. Same Release build command above; no warnings found.
+- Final local Release archive after the grid fix: PASSED, exit 0; /tmp/centre-beta1-final-archive.log. Artifact: /tmp/CentreBeta1-1.0-2-final.xcarchive. Same archive command above with the new archivePath; the earlier pre-fix archive was preserved and is historical. This final archive is the relevant local artifact.
+- Final archive metadata rechecked: Centre, marketing version 1.0, build 2, unchanged bundle identifier. No admin labels, no Release -D DEBUG, no archive warnings. Existing development signing/get-task-allow true and no iCloud container entitlement remain unchanged. No export/upload/distribution.
++
++REMAINING RUNTIME / DATA-SAFETY CHECKS
+Sandboxed CoreSimulator discovery reported connection refused/unavailable runtimes. A later read-only discovery outside the sandbox succeeded. Device-interaction verification created a NEW isolated iPhone 17 Pro / iOS 27.2 simulator named Centre Beta 1 Disposable 2026-11-24, UUID C36D2DB2-ED91-4DFA-B39D-FFC7EBF44815. Only that disposable destination was used for UI verification; sessions were closed successfully. No unknown existing Centre installation was launched, and no existing app store was deleted/reinstalled/reset. Xcode unit test execution does not establish a rendered pass.
+PASSED scoped Debug rendered checks on that fresh iPhone 17 Pro/iOS 27.2 installation: Control panel Centre Beta 1 / 1.0 (2), distinct payment/card/legal entries; readable Terms and Privacy scrolled to end; Payment Setup scrolled through setup/approval/location/missing-payment sections; fresh Add Amount autofocus and decimal keypad; Done dismisses only keyboard and leaves unsaved editor; standard 4-column/2-row grid; all 8 categories in a single column at accessibility-medium. Cancel left 0 transactions. No startup permission dialog was shown or answered.
+A real presentation issue was found: LIVE standard -> accessibility-medium changes initially left selected Other blank; reopening restored it. Added .id(dynamicTypeSize) to invalidate lazy grid layout. Focused InstallAndRun rerun built/launched successfully and the same live transition now retained all 8 tiles including Other. No records were saved/deleted. This is a layout fix, not a category-data/business-rule change.
+Artifacts directory:
+/var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/6D229501-F91E-42DD-8642-8F4974F61BA9/DeviceInteractionSynthesize/
+Every following stem has -screenshot.png and -hierarchy.txt:
+- Centre Beta 1 Disposable Verification-20_51_53_548: control/version.
+- Centre Beta 1 Disposable Verification-20_52_01_457: Terms.
+- Centre Beta 1 Disposable Verification-20_52_10_412 / 20_52_19_724 / 20_52_27_345: Privacy top/middle/bottom (repeat full prefix for each timestamp).
+- Centre Beta 1 Disposable Verification-20_52_40_191 / 20_52_52_029 / 20_53_12_533: Setup top/steps/bottom (repeat full prefix).
+- Centre Beta 1 Disposable Verification-20_54_26_724: original live-size blank Other defect.
+- Centre Beta 1 Grid Recheck-20_56_36_442: final autofocus/keypad.
+- Centre Beta 1 Grid Recheck-20_56_46_189: final Done/compact grid.
+- Centre Beta 1 Grid Recheck-20_56_53_472 / 20_57_02_720 / 20_57_16_322: final live larger-text top/Other/Food+Groceries (repeat full prefix).
+- Centre Beta 1 Grid Recheck-20_57_17_916: final 0 transactions after Cancel.
+Still unverified: physical-device/other-device and other text-size layouts; Release runtime (binary/configuration checked separately); offline-mode runtime (legal text is bundled by source); once-only focus lifecycle through picker/sheet reopen and edit-mode keyboard; actual Shortcut execution and locked/background assumptions; system permission prompts/denial recovery; alert delivery, notification taps and cold-launch routing; actual approval/Not now/stale reconfirmation with live payments and totals/list redraw.
+Existing limitations retained:
+- Literal annotation delimiter " · Place: " and standalone "Place: " prefix can be ambiguous in user-entered text; no schema/escaping rewrite.
+- Actual on-disk save-failure isolation is not experimentally proven. Retry tests use an operation double; model tests use in-memory stores.
+- Existing-store migration with four optional pending-event location fields is untested against a pre-change store. Validate a complete backup in an isolated clone, preserving original store and sidecars. Never reset/reinstall the sole existing store to make migration pass.
+- Container-open failure still fatalErrors; no general recovery/export flow. Unsupported imports have no user-facing general review screen. Discovery alerts attempt once. Initial card/event query ordering can briefly show future-only Add card; service comparison forces reconfirmation rather than silent approval.
+- Catalog coverage/coordinates and real bank formats remain preliminary; no expansion/tuning performed.
+
+GIT / SNAPSHOT SAFETY
+Substantial mixed staged/unstaged/untracked work existed at entry, including an AD handoff copy inside Centre.xcodeproj. It was preserved. No explicit Git index/ref mutations were run. File-creation tooling automatically staged the new BetaInformationView.swift and BETA_1_RELEASE_CHECKLIST.md; later edits remain unstaged. The pre-existing staged files are not a release snapshot and must not be committed blindly. No index cleanup/reset/stash/discard was performed.
+
+DISTRIBUTION GATES
+Do not distribute automatic capture as self-service until the real Shortcut and device-specific guide are supplied and tested. Obtain owner/legal approval of draft legal/privacy content, an actual reporting mechanism, safe rendered/device checks, existing-store migration verification and an explicit assessment of the unverified on-disk failure behavior. Review retained raw/location data and deletion scope. Confirm distribution signing/export/build number separately. The working tree is not a clean reviewed release snapshot.
+
+Beta 1 preparation blocked by: missing verified Shortcut/setup artifact and guide, pending owner/legal and reporting-channel decisions, and outstanding real-automation/notification and migration checks.

@@ -27,6 +27,11 @@ struct RecordOctopusNotificationIntent: AppIntent {
     @Parameter(title: "Location")
     var location: CLPlacemark?
 
+    // Optional, so existing Shortcuts keep working. A Shortcut copy can set
+    // this to label entries in the beta Capture Log.
+    @Parameter(title: "Capture Source")
+    var captureSource: CaptureSourceOption?
+
     @MainActor
     func perform() async throws
         -> some IntentResult & ProvidesDialog {
@@ -34,21 +39,71 @@ struct RecordOctopusNotificationIntent: AppIntent {
         let lon = location?.location?.coordinate.longitude
         let accuracy = location?.location?.horizontalAccuracy
 
-        let message = try PaymentImportService.record(
-            title: notificationTitle,
-            subtitle: notificationSubtitle,
-            body: notificationBody,
-            date: notificationDate,
-            source: "unknown",
-            latitude: lat,
-            longitude: lon,
-            accuracy: accuracy
-        )
+        CaptureLogRecorder.discoveryNotificationRequested = false
+        let message: String
+        do {
+            message = try PaymentImportService.record(
+                title: notificationTitle,
+                subtitle: notificationSubtitle,
+                body: notificationBody,
+                date: notificationDate,
+                source: "unknown",
+                latitude: lat,
+                longitude: lon,
+                accuracy: accuracy
+            )
+        } catch {
+            ShortcutReceiptStatus.recordReceipt(
+                result: "Import failed: \(error.localizedDescription)"
+            )
+            logCapture(message: nil, error: error)
+            throw error
+        }
+        ShortcutReceiptStatus.recordReceipt(result: message)
+        logCapture(message: message, error: nil)
 
         return .result(
             dialog: IntentDialog(
                 stringLiteral: message
             )
         )
+    }
+
+    @MainActor
+    private func logCapture(message: String?, error: (any Error)?) {
+        guard CaptureLogFeature.isEnabled else { return }
+        CaptureLogRecorder.log(
+            CaptureLogRecorder.paymentEntry(
+                title: notificationTitle,
+                subtitle: notificationSubtitle,
+                body: notificationBody,
+                notificationDate: notificationDate,
+                source: captureSource?.logSource ?? .shortcutInput,
+                suppliedLocation: location?.location,
+                importMessage: message,
+                importError: error,
+                notificationRequested: CaptureLogRecorder.discoveryNotificationRequested,
+                authorization: .current()
+            )
+        )
+    }
+}
+
+enum CaptureSourceOption: String, AppEnum {
+    case walletTransaction
+    case shortcutInput
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Capture Source"
+
+    static var caseDisplayRepresentations: [CaptureSourceOption: DisplayRepresentation] = [
+        .walletTransaction: "Wallet Transaction",
+        .shortcutInput: "Shortcut input"
+    ]
+
+    var logSource: CaptureLogEntry.Source {
+        switch self {
+        case .walletTransaction: .walletTransaction
+        case .shortcutInput: .shortcutInput
+        }
     }
 }

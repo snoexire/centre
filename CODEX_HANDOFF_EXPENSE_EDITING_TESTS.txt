@@ -1,0 +1,407 @@
+BETA 1 PREPARATION FOLLOW-UP — 2026-11-24
+- Current release state is documented in CODEX_HANDOFF_BETA_1.txt and BETA_1_RELEASE_CHECKLIST.md.
+- Added scoped offline legal/privacy drafts, setup copy, DEBUG admin view guards and bundle-derived Beta 1 version presentation (1.0 build 2). A rendered live-text-size grid defect was fixed by refreshing lazy grid identity; category/editing/import/approval business behavior is unchanged.
+- Build-for-testing, 122/122 tests, normal build, generic iOS Release build and local archive results are recorded precisely in the release handoff, including final reruns after the grid fix. Scoped Debug UI checks passed on a NEW disposable simulator: legal/setup scrolling, version, Amount autofocus/Done and standard/live accessibility grid. Real Shortcut, permission/notification routing, existing-store migration and actual on-disk save-failure isolation remain unverified.
+- Shortcut artifact/verified automation guide and real reporting channel remain missing; owner/legal review is required. No distribution occurred. See the release handoff for exact logs, signing limitations and distribution blockers.
+
+PREVIOUS EXPENSE EDITING BASELINE (historical verification below)
+
+COMPACT CATEGORY TILES FOLLOW-UP — 2026-11-24
+- ExpenseCategoryTiles.swift now shows the eight canonical categories in four columns/two rows at standard text sizes. Reduced tile padding, spacing, icon/label sizes and minimum height (100 to 76 points).
+- Larger text uses two columns from xxLarge and one column at accessibility sizes; labels still wrap. Category order, checkmarks, selected traits and ownership actions are unchanged.
+- Xcode normal BuildProject: passed, no build errors (BuildProject-Log-20261124-194458.txt). Unit tests were not rerun for this presentation-only adjustment; the previous 120/120 result below is historical. Rendered layout remains unverified because safe CoreSimulator setup was unavailable.
+
+PREVIOUS TILE ITERATION (historical results below)
+
+AMOUNT-FIRST ADD EXPENSE AND CATEGORY TILES UPDATE — 2026-11-24
+
+Implemented:
+- A fresh Add expense form requests Amount focus once, retaining the existing decimalPad keyboard, amount parsing, formatting and validation. The request is consumed before yielding and is guarded against edit mode, cancellation, another focused field and an open venue picker. Reappearing after a picker/sheet does not retry Amount focus or reload an active draft.
+- Amount, Paid to and Place share a FocusState. The keyboard-toolbar Done button only clears focus; it does not save/submit. Form scrolling retains the keyboard so all lower fields/tiles stay reachable, with Save in the existing navigation toolbar. Amount remains the first section, above Details and the grid.
+- Add and edit share ExpenseCategoryTiles: every canonical category (including Groceries) is inline in the existing stable order. Unknown saved categories remain visible. Removed the editor's collapsed category list and Other category… navigation. Explicit catalog relevance only adds Suggested captions; it never hides/reorders categories or chooses one.
+- Adaptive-width grid columns become one flexible column at accessibility text sizes. Tiles use existing categorySymbol icons and indigo styling, multiline text, flexible height, checkmarks and a selected border. Each button has a category accessibility label and selected trait; the grid identifies itself as a choose-one category group. Explicit actions call the existing setCategory even for the selected tile, preserving user ownership and grocery-rule precedence.
+- Optional typed Place, Paid at CUHK/picker behavior, recipient/annotation ownership and all payment/persistence implementations remain unchanged. No aliases, mappings, stored categories, schema, dependencies or unrelated organization changes.
+
+Changed files (repository-relative):
+- Centre/Features/Transactions/ExpenseEditor.swift — guarded add-only initial focus, field focus bindings, keyboard Done/scroll behavior and inline tile section; removed old category list views.
+- Centre/Features/Transactions/ExpenseCategoryTiles.swift — new shared native grid/tile component and testable full-category source.
+- CentreTests/CentreTests.swift — focused tile-data/category-state tests reusing existing in-memory fixtures.
+- CODEX_HANDOFF_EXPENSE_EDITING_TESTS.txt — this current result above historical sections.
+
+Actual final verification (in requested order):
+- Xcode BuildProject(buildForTesting: true): passed, no build errors. Log: /var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/86583004-6D2F-4885-AE31-D7C1E6D6DDCA/BuildProject/BuildProject-Log-20261124-175245.txt
+- Full Xcode RunAllTests, Centre plan: 120 total, 120 passed, 0 failed, 0 skipped, 0 expected failures, 0 not run. Summary: /var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/86583004-6D2F-4885-AE31-D7C1E6D6DDCA/RunAllTests/286B1FD4-60F3-4FF2-A000-FF5059DA89CA.txt
+- Final normal Xcode BuildProject(buildForTesting: false): passed, no build errors. Log: /var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/86583004-6D2F-4885-AE31-D7C1E6D6DDCA/BuildProject/BuildProject-Log-20261124-175250.txt
+- New unit cases verify the actual tile data source exposes all canonical categories in order regardless of selection/suggestions, retains an unknown saved category, explicit selection/same-value ownership, grocery non-overwrite, venue changes preserving all tiles/user choices, and saved category preservation. Existing editing, place, grocery, Octopus/import and approval regressions also pass. These tests exercise data/model behavior, not taps, focus, keyboard or rendered layout.
+
+UI checks / remaining limitations:
+- No rendered checks or screenshots were performed. Read-only simctl runtime discovery still fails with CoreSimulatorService connection refused; no safe disposable simulator could be established. No unknown existing installation was used, deleted or reinstalled, and no app data was reset.
+- Fresh-add keypad presentation and once-only focus, edit-mode absence of autofocus, Done dismissing without saving, field/picker focus retention, keyboard-visible scrolling/Save reachability, small-screen/larger-text layout, and live accessibility announcements remain unverified. Build/unit results do not establish a visual or keyboard pass. Existing annotation delimiter, catalog and runtime limitations below remain unchanged.
+
+PREVIOUS PLACE/CATEGORY ITERATION (historical behavior/results below)
+
+OPTIONAL PLACE, GROCERIES AND CATEGORY OWNERSHIP UPDATE — 2026-11-24
+
+Current implemented behavior:
+- Place is a directly editable, persistently labelled optional field (e.g. Mong Kok), separate from Paid at CUHK. Editing whitespace is retained for typing; the annotation receives trimmed text and whitespace-only Place is unset. Paid to is still required, independently of Place. Selecting a venue updates Place; editing/clearing its source removes catalog identity and clears only an untouched generated recipient. User-owned recipients and all unrelated fields survive. Picker browsing/search/cancel/dismiss do not commit parent changes; Nearby remains the sole location-request action.
+- Groceries is in the shared full category list, detail quick choices and categorySymbol (basket.fill). Existing arbitrary-string persistence, dynamic breakdown grouping/category filters, all-expense totals and monthly budget already include it. Existing indigo visual styling is retained. No export feature or separate category-specific colour/chart whitelist was found. No schema change, migration or historical recategorization.
+- Explicit catalog selection exposes primary categories derived only from that record's services, with Other category… opening every category including Groceries. Current category remains visible outside the primary list. CC canteen offers Food. The shared MC air-conditioning/laundry record offers Bills, the existing canonical category for both services; the service names remain visible. YIA offers Food/Shopping. College navigation, nearby suggestions, typed/unknown Place and saved annotation text do not establish catalog identity or change category relevance. Venue relevance does not select a category.
+- ExpenseEditingDraft.categorySource is editor-only: empty drafts start defaultValue/Other; a grocery match becomes groceryRule/Groceries; removal of a match resets only that generated choice to defaultValue/Other. setCategory always records userEntered, including a tap on the already displayed category. Once user-owned, recipient/venue changes cannot overwrite it. Loaded drafts default to userEntered without running inference. Recipient ownership remains independent and unchanged.
+
+Shared exact grocery rule (Models/GroceryMerchantCategory.swift):
+- Curated normalized aliases: fusion; kmart / k mart / k-mart; 7/11 / 7-11 / 7-eleven / 7 eleven / 7eleven; circle k / circle-k / circlek; parknshop / parknshops / park n shop / park n shops / park'nshop / park'n'shop / park n' shop / park n' shops.
+- Case and whitespace are normalized; spaces around slash/hyphen are accepted. Supported Unicode hyphen forms (‐, ‑, –, —) normalize to hyphen and right curly apostrophe normalizes to ASCII apostrophe. Matching is whole-name equality, never substring matching. No bank/transaction prefixes, branch identifiers or numeric suffixes are stripped; those formats are unverified. Fusion-vendor ParknShop maps only to the category, never to a campus branch or coordinates.
+- Manual inference runs only after explicit recipient/venue actions and only while category is default/generated. Typed Place is never a recipient/classification input. There is no Fusion catalog record, so no Fusion venue or service was invented; entering its recipient name still applies the rule.
+
+Automatic-payment integration:
+- PaymentImportService.approveWithinTransaction applies the helper only at new CentreExpense creation, after snapshot/stale-confirmation and duplicate checks. WaitingCardPayment and stored parsed category remain unchanged for comparison/reconfirmation.
+- The already-enabled card recording path applies the same helper at its new CentreExpense creation boundary, only when parsedCardPayment exists. Nonmatching categories and all Octopus categories retain the existing values. No explicit user-category override path exists in the inspected pre-recording card pipeline. Existing saved-expense categories are never rewritten by replay/duplicate handling.
+- The original record entry signature and production container path remain intact. A narrow explicit-ModelContext overload exercises the same body in isolated tests. Parser output/raw events, recording decisions, fingerprints, pending selection, approval transaction/retry/idempotency, source toggles and removed-card restoration were not changed. Manual physical Octopus still saves directly through the editor.
+
+Changed files this iteration (repository-relative):
+- Centre/Features/Transactions/ExpenseEditor.swift — typed Place, Paid at CUHK, relevant/full category choices and explicit category actions.
+- Centre/Models/ExpenseEditingDraft.swift — category provenance and manual rule application.
+- Centre/Location/ExpensePlaceSelection.swift — raw editing input plus normalized place and verified-service category relevance.
+- Centre/Models/GroceryMerchantCategory.swift — new shared pure alias helper.
+- Centre/Features/Overview/CentreOptions.swift and CentreFormatting.swift — Groceries choices/icon; preserves unknown saved category choices.
+- Centre/Features/Transactions/ExpenseDetailView.swift — Groceries quick classification choice.
+- Centre/Payments/Import/PaymentImportService.swift — two expense-creation category boundaries and isolated-context recording seam.
+- CentreTests/CentreTests.swift — grouped typed-place, category/rule/ownership and card-recording regression tests using existing in-memory fixtures.
+- CODEX_HANDOFF_EXPENSE_EDITING_TESTS.txt — this current update above history. No broad organization pass; Control Panel, Cards to record, Payment Setup and Debug Admin Tools organization are unchanged.
+
+Verification actually run:
+- Typed-Place slice: build-for-testing succeeded; 63/63 tests passed. Manual-category slice: build-for-testing succeeded; 104/104 passed.
+- Final Xcode BuildProject(buildForTesting: true): succeeded, no build errors. Log: /var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/86583004-6D2F-4885-AE31-D7C1E6D6DDCA/BuildProject/BuildProject-Log-20261124-173758.txt
+- Final full Xcode RunAllTests, Centre plan: 114 total, 114 passed, 0 failed, 0 skipped, 0 expected failures, 0 not run. Summary: /var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/86583004-6D2F-4885-AE31-D7C1E6D6DDCA/RunAllTests/0C5F76B6-0F32-468F-8833-15FBCF926457.txt
+- Final normal Xcode BuildProject(buildForTesting: false): succeeded, no build errors. Log: /var/folders/gw/g1m_s1455kqgxytqt9c42jp40000gn/T/ActionArtifacts/86583004-6D2F-4885-AE31-D7C1E6D6DDCA/BuildProject/BuildProject-Log-20261124-173902.txt
+- Tests cover trimmed optional Place/Mong Kok persistence without GPS, required recipient, removal of catalog identity, cancellation and existing annotation/display behavior; canonical full/primary categories and Groceries persistence/filterability; alias variants/nonmatches, explicit same-value category ownership, reset of generated categories and no inference on load. Synthetic parser-shaped card notifications test both enabled recording and pending approval, ParknShop/Fusion and other requested families, nonmatches, unchanged parser snapshots, replays preserving a later explicit category, stale confirmation, legacy duplicate linkage and unchanged Octopus purchase/train/ignored-journey behavior. Existing editing/approval tests pass. These are isolated unit/in-memory tests, not real bank-format verification.
+
+UI verification and remaining limits:
+- No rendered UI checks were performed. Read-only simctl runtime discovery still fails with CoreSimulatorService connection refused, preventing safe disposable-simulator setup. No unknown installation was used or changed. Keyboard behaviour, navigation/cancellation, Other category…, grocery overrides, larger text and absence of unexpected permission prompts remain unverified on screen. Missing/denied-location unit tests do not exercise an OS permission dialog.
+- The catalog still lacks Fusion, a dedicated laundry record and records for several declared colleges. The existing shared MC record is not split, coordinates/matcher are untouched, and no venues/services/physical branches were inferred. Existing distinct vending pins retain their coordinate-based labels.
+- Existing annotation persistence reserves the literal delimiter “ · Place: ” and standalone “Place: ” prefix; user text containing those markers can be ambiguous. No escaping/schema redesign was attempted. Existing on-disk save-failure/migration and notification-delivery limitations below remain. No production data, backend, dependency, reverse geocoder, recents or favourites work.
+
+PREVIOUS COLLEGE/AREA ITERATION (historical behavior/results below)
+
+COLLEGE/AREA BROWSING AND PAID TO UPDATE — 2026-11-24
+
+Implemented:
+- ExpenseEditor now has a persistent Paid to label, recipient accessibility wording, and a native multiline input for long names. The picker is titled Where did you pay? Related detail/payment copy uses recipient/Paid to wording; internal merchant names and import contracts remain unchanged. No description field added.
+- Browse uses existing CentrePlace.group metadata: MC, SHHO, CC, and CUHK campus buildings. A college/area opens its catalog records without selecting anything; choosing an actual catalog record completes selection. Search remains available, including existing aliases and explicit trimmed Use ‘text’ custom-place entry. Somewhere else / Enter details returns to the recipient input; it does not silently discard an existing place. Option lists put this action immediately before Cancel.
+- Selecting a catalog venue fills empty Paid to. ExpenseEditingDraft.recipientSource explicitly tracks userEntered versus pickerVenue(id:) in memory. Changing a venue replaces only generated text. Every recipient edit transfers ownership to the user, even if the text remains identical. Clearing/changing to a custom area removes only an unedited generated recipient; custom recipient text and all other fields survive. Save requires Paid to; custom area text alone is not a recipient. Existing standalone place annotations remain readable.
+- Saved recipients always reopen as user-owned: ownership is not reconstructed from text equality or saved place names. Selecting a new venue while editing a saved nonempty recipient preserves it. Picker browsing/search/cancellation never mutates the parent draft or saved expense.
+- Nearby on campus is still the only location-request action. A fix obtained in this editor is reusable when reopening the picker. Nearby suggestions are labelled separately from full browsing and open the same group-to-venue hierarchy. MC stays first at 22.41853, 114.21031; SHHO remains available through expanded suggestions. Unknown/off-campus/no-candidate fixes never fill or clear purchase information, and all manual paths remain available.
+- Existing annotations still carry place separately from recipient. Shared displayText(in:) suppresses an identical repeated recipient/place name in list/detail/delete-confirmation text; the editor uses Change venue instead of showing that name twice. This is presentation deduplication, never an ownership inference.
+- Manual physical Octopus remains on the direct expense-save path. No schema, parser, App Intent, automatic import, fingerprint, duplicate-protection, matcher, or approval behavior changed. Control Panel, Cards to record, Payment Setup and Debug-only Admin Tools stay in place. No broad organization pass or new files.
+
+Verification actually run:
+- Xcode BuildProject(buildForTesting: true): passed, no build errors.
+- Full Xcode RunAllTests: 57/57 passed, 0 failed, 0 skipped, 0 not run. Existing editing/approval tests passed alongside the new tests. Fixtures use isolated in-memory data.
+- Final normal Xcode BuildProject(buildForTesting: false): passed, no build errors.
+- New/updated tests cover catalog-backed browsing and search without coordinates, stable distinct venue pins, empty-recipient autofill, generated replacement/clearing, custom recipient preservation, explicit ownership after edits (including unchanged text), Uniqlo/Central independent of GPS, cancellation, missing/denied-fix manual paths, accepted MC/SHHO ordering, and saved/reopened presentation deduplication with conservative recipient ownership. OS permission denial itself is not exercised; unit tests represent it as a missing fix.
+
+Rendered UI verification:
+- Not performed. Read-only simctl runtime/device discovery still fails with CoreSimulatorService connection refused; Xcode tools cannot create a disposable simulator. No unknown existing installation was used, no app installed/launched for UI checks, and no screenshots or touch checks were performed. Browsing/back navigation, keyboard focus, larger text layout, autofill on screen and permission prompts remain unverified UI behavior.
+
+Catalog / implementation limits:
+- Only groups represented by existing records are browsable. CWC, LWS, WYS, UC, NA and SHAW have no catalog records; no venues were invented for them.
+- Two Morningside vending pins share a name and lack verified floor/building labels. Their existing catalog coordinates distinguish their names. The Morningside College shared air-conditioning/laundry location remains one catalog record with its listed services; it is not split into invented venues. YIA remains a campus building, not a college.
+- Catalog coordinates/venue accuracy were not independently verified. Manual selection does not populate persisted GPS/accuracy fields. No off-campus lookup or reverse geocoding added.
+- Recipient provenance is intentionally editor-only; after saving/reopening, the app preserves the saved recipient rather than assuming it was autofilled. Existing string annotation delimiter limitations and earlier on-disk save-failure/migration limitations remain. Optional recents/favourites remain deferred.
+
+PREVIOUS PICKER ITERATION (historical behavior/results below)
+
+MANUAL EXPENSE PLACE PICKER UPDATE — 2026-11-24
+
+Implemented:
+- Optional Place / Add place row opens a search-first picker. Search uses existing CUHK catalog names, group abbreviations and the existing FOTD alias without coordinates; duplicate venue names are collapsed and empty search has no unfiltered catalog list.
+- Explicit Use ‘entered text’ trims and rejects blank custom entries. Choices and clearing stay local until Done; Cancel or swipe dismissal leaves the editor's selection and other fields intact. Editor load is guarded against reloading an active draft.
+- Nearby on campus is secondary and is the only location-request action. It reuses CentreLocationTester and the unchanged matcher, initially shows MC at 22.41853, 114.21031, and retains SHHO among expanded suggestions. Missing/denied location and no candidates leave manual selection available with a nonblocking message. Nothing is preselected or saved from GPS.
+- Place annotations replace/clear without losing merchant text. The existing standalone Place: venue form now reloads correctly, so a selected venue can satisfy description validation without repeated merchant entry (including whitespace-only input). List/detail keep displaying the saved annotation; detail clears stale college-selection state after an edit.
+- Payment method remains independent. Manual Octopus saves directly as an expense, without card approval/import records or attached coordinates. No schema, catalog, alias rule, matcher, parser, App Intent, import, fingerprint, duplicate-protection or approval implementation changes.
+
+Organization actually done after the functional build and full test pass:
+- Extracted Features/Transactions/ExpensePlacePicker.swift from ExpenseEditor.swift.
+- Kept the testable picker value state and selection/validation logic in Location/ExpensePlaceSelection.swift, and annotation parsing in the existing ExpensePlaceAnnotation.swift.
+- Grouped existing and new place tests into ManualExpensePlaceSelectionTests in CentreTests.swift, reusing existing in-memory fixtures. No test-file split or unrelated feature moves.
+
+Verification actually run:
+- Functional Xcode BuildProject(buildForTesting: true) and RunAllTests: passed, 42/42.
+- After organization: build-for-testing and all 42 tests passed again. A final whitespace-only merchant regression case was added; final build-for-testing and RunAllTests passed, 43/43 (0 failures, skips or not run).
+- Final normal Xcode BuildProject(buildForTesting: false): passed, no build errors.
+- Tests cover coordinate-free name/alias search, deduplication, custom/blank entry, select/replace/clear field preservation, discarded picker edits and editor cancellation, missing-location/no-candidate fallback, MC/SHHO ordering with no auto-selection, place-only saving/reloading, no-place saving, and manual Octopus annotation-only persistence. Denial is represented by a missing fix in unit tests; the OS permission dialog was not exercised. Existing editing and approval tests also passed. Test data uses isolated in-memory containers.
+- An initial test build failed because Swift Testing #expect expanded a mutating value-type call through an immutable argument; the calls were evaluated before assertions and all subsequent builds passed.
+
+Unverified rendered UI:
+- No app installation, launch, screenshots or UI interactions were performed. Shell simctl could not connect to CoreSimulatorService, and Xcode device tools expose no disposable-simulator creation operation. An unknown existing installation was deliberately not used.
+- CUHK selection without a location prompt, Central custom entry, no-place saving, changing/clearing, and cancellation preserving form inputs therefore remain unverified on screen. Source inspection and unit tests are not a visual pass.
+
+Deferred / limitations:
+- Optional recents omitted to keep this picker change bounded. Saved annotations were inspected, but no recent-extraction implementation or reliability guarantee is claimed; arbitrary merchant names are not used as recents.
+- Existing annotation strings reserve their Place: delimiter; no structured place ID/provenance schema or coordinates for manual choices were introduced. No favourites, venue lookup or reverse geocoding added.
+- Earlier on-disk save-failure/migration and automatic-payment runtime limitations below remain unchanged. Control Panel, Cards to record, Payment Setup and Debug-only Admin Tools remain in their existing locations.
+
+PRIOR EXPENSE-EDITING HANDOFF (historical results below)
+
+GOAL
+Add focused tests for the existing local expense-editing repository and editor behavior, without migrating payment imports.
+
+PLAIN-ENGLISH SUMMARY
+- Expense editing already had a local repository boundary. These changes add a focused CentreTests target and cover its contract.
+- The adapter uses a fresh in-memory SwiftData container in tests, and the app's existing production container in production.
+- ExpenseEditor now delegates edit-session save/validation/error decisions to ExpenseEditingSession, a small main-actor object that edits a value draft.
+- Tests cover draft loading, in-place updates, identity and record count, untouched location fields, missing IDs, cancel, save failure, and retry.
+- The tests also reopened an expense through the same long-lived repository after another context changed and deleted it. Both changes were visible; no stale result was observed.
+- No visible controls or persisted schema were changed. No production data was changed by these tests.
+- A SwiftData save failure was not forced, so the adapter's rollback/isolation after an actual save error remains unverified.
+
+FILES
+Files added or edited in the focused test and wiring work:
+- Centre.xcodeproj/project.xcproj — exact Xcode project metadata path. Adds the CentreTests unit-test target, product, and target membership; Xcode also updated the last-swift-update metadata from 27.0 to 27.2.
+- Centre/Features/Transactions/ExpenseEditor.swift — retains the repository-backed edit path and wires its draft through ExpenseEditingSession. Add-expense remains on its existing ModelContext path.
+- Centre/Features/Transactions/ExpenseEditingSession.swift — minimal @MainActor session that owns the edit draft, validation/save outcome, error text, and cancel completion so those behaviors can be tested without SwiftUI.
+- Centre/Persistence/ExpenseEditingRepository.swift — adds Equatable to ExpenseEditingRepositoryError so the test can assert the missing-record case; the repository adapter itself was exercised without further changes in this test-focused turn.
+- CentreTests/CentreTests.swift — replaces generated test boilerplate with nine focused Swift Testing tests and isolated in-memory fixtures.
+- CODEX_HANDOFF_EXPENSE_EDITING_TESTS.txt — this repository-root handoff file.
+
+Earlier expense-editing migration files, present before this test-focused work and not edited in that work:
+- Centre/Models/ExpenseEditingDraft.swift — plain editor value with stable notificationID and integer amountInCents.
+- Centre/Features/Transactions/ExpenseEditingEnvironment.swift — typed environment entry for repository injection.
+- Centre/Persistence/ExpenseEditingRepository.swift — repository boundary and LocalExpenseEditingRepository implementation (the Equatable conformance above is the only test-focused edit).
+- Centre/Features/Transactions/ExpenseEditor.swift — repository-backed edit path (the session wiring above is the test-focused edit).
+- Centre/App/CentreApp.swift — constructs LocalExpenseEditingRepository with CentreDataStore.container and injects it; not edited in this test-focused work.
+- Centre/Features/Transactions/ExpenseDetailView.swift — passes expense identity to ExpenseEditor; not edited in this test-focused work.
+
+PROJECT-FILE AND GIT-STATUS CLARIFICATION
+The actual changed Xcode project file is Centre.xcodeproj/project.xcproj. The Xcode tool added the CentreTests target there. It did not change the production app's model schema.
+
+The earlier reported accidental file is still present in Git status as AD Centre.xcodeproj/CODEX_HANDOFF_EXPENSE_EDITING_TESTS.txt. In short-status notation, A means Git's index has a staged addition and D means the file is deleted from the current working tree. Inspection showed the staged blob is the same handoff content (259 lines) that was first written inside Centre.xcodeproj; that worktree copy was then moved to the repository-root path required by the request. The real, non-empty handoff is CODEX_HANDOFF_EXPENSE_EDITING_TESTS.txt at the repository root. The extra staged path is not the test target configuration and is not listed as a project target resource. Git state was not reset, discarded, staged, or otherwise modified while preparing this clarification; the AD entry remains outstanding for the repository owner to resolve if desired.
+
+FINAL EDITING FLOW
+Before this test-focused change, the earlier migration had already replaced direct model editing in the edit path with ExpenseEditingDraft and ExpenseEditingRepository. The editor's save/error coordination lived in ExpenseEditor.
+
+After:
+1. CentreApp.init constructs LocalExpenseEditingRepository(container: CentreDataStore.container) and injects it with EnvironmentValues.expenseEditingRepository.
+2. ExpenseEditor.loadDraftIfNeeded() calls repository.loadExpense(id:), assigns the returned ExpenseEditingDraft, and constructs ExpenseEditingSession(draft:repository:).
+3. The existing form edits ExpenseEditingDraft.
+4. On edit Save, ExpenseEditor.saveExpense() copies the current form value into the session using replaceDraft(_:) and calls save().
+5. ExpenseEditingSession.save() preserves the current validation rules, normalizes the merchant/amount as before, and calls ExpenseEditingRepository.updateExpense(_:). On success it reports completion and the view dismisses. On thrown repository error it retains the value draft, exposes errorMessage, and the editor stays open.
+6. Cancel calls ExpenseEditingSession.cancel() and dismisses without calling updateExpense(_:).
+7. Adding a new expense remains on the previous direct ModelContext path; this slice changes only existing-expense editing.
+
+TECHNICAL EXCERPTS
+These excerpts are complete declarations/methods from the implementation, not complete source files.
+
+Plain editing value, from Centre/Models/ExpenseEditingDraft.swift:
+    struct ExpenseEditingDraft: Equatable, Sendable {
+        let notificationID: String
+        var amountInCents: Int
+        var amountInput: String
+        var merchant: String
+        var category: String
+        var paymentMethod: String
+        var date: Date
+
+        static func empty() -> ExpenseEditingDraft {
+            ExpenseEditingDraft(
+                notificationID: UUID().uuidString,
+                amountInCents: 0,
+                amountInput: "",
+                merchant: "",
+                category: "Other",
+                paymentMethod: "Octopus",
+                date: Date()
+            )
+        }
+
+        static func formattedAmount(_ amountInCents: Int) -> String {
+            String(format: "%.2f", Double(amountInCents) / 100)
+        }
+    }
+
+Repository interface, from Centre/Persistence/ExpenseEditingRepository.swift:
+    @MainActor
+    protocol ExpenseEditingRepository {
+        func loadExpense(id: String) throws -> ExpenseEditingDraft?
+        func updateExpense(_ draft: ExpenseEditingDraft) throws
+    }
+
+The protocol exposes neither ModelContext nor a SwiftData model. Both interface and implementation are @MainActor isolated, matching SwiftUI editor and ModelContext use in this app. The local implementation owns a private ModelContext created from the existing ModelContainer; autosave is disabled. This is a simple actor-isolation choice, not a background/C++ boundary.
+
+Adapter's key operations, from Centre/Persistence/ExpenseEditingRepository.swift:
+    func loadExpense(id: String) throws -> ExpenseEditingDraft? {
+        var descriptor = FetchDescriptor<CentreExpense>(
+            predicate: #Predicate { expense in
+                expense.notificationID == id
+            }
+        )
+        descriptor.fetchLimit = 1
+
+        guard let expense = try context.fetch(descriptor).first else {
+            return nil
+        }
+
+        return ExpenseEditingDraft(
+            notificationID: expense.notificationID,
+            amountInCents: expense.amountInCents,
+            amountInput: ExpenseEditingDraft.formattedAmount(expense.amountInCents),
+            merchant: expense.merchant,
+            category: expense.category,
+            paymentMethod: expense.paymentMethod,
+            date: expense.date
+        )
+    }
+
+    func updateExpense(_ draft: ExpenseEditingDraft) throws {
+        let expenseID = draft.notificationID
+        var descriptor = FetchDescriptor<CentreExpense>(
+            predicate: #Predicate { expense in
+                expense.notificationID == expenseID
+            }
+        )
+        descriptor.fetchLimit = 1
+
+        guard let expense = try context.fetch(descriptor).first else {
+            throw ExpenseEditingRepositoryError.expenseNotFound
+        }
+
+        expense.amountInCents = draft.amountInCents
+        expense.merchant = draft.merchant
+        expense.category = draft.category
+        expense.paymentMethod = draft.paymentMethod
+        expense.date = draft.date
+
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+The adapter fetches and mutates the existing CentreExpense, never inserts a replacement. notificationID (the expense's editing identity) therefore remains stable; the test verifies that ID and record count do not change. Only the five editor-supported persisted properties are assigned. Location and other unedited persisted properties stay on that existing model. A missing identity throws before insert. Save errors propagate; rollback is scoped to the repository-owned private context, but an actual SwiftData save error was not induced in this test run.
+
+Composition, from Centre/App/CentreApp.swift:
+    init() {
+        expenseEditingRepository = LocalExpenseEditingRepository(
+            container: CentreDataStore.container
+        )
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environment(
+                    \.expenseEditingRepository,
+                    expenseEditingRepository
+                )
+                // Existing app setup continues here.
+        }
+        .modelContainer(CentreDataStore.container)
+    }
+
+This reuses CentreDataStore.container as both the injected app ModelContainer and the store used to make the private repository context. It does not introduce a second production container or change the store URL.
+
+Editor load/save and failure handling, from Centre/Features/Transactions/ExpenseEditor.swift:
+    guard let loadedDraft = try repository.loadExpense(id: expenseID) else {
+        errorMessage = "This expense could not be found."
+        isLoading = false
+        return
+    }
+
+    draft = loadedDraft
+    editingSession = ExpenseEditingSession(
+        draft: loadedDraft,
+        repository: repository
+    )
+
+On the edit branch, ExpenseEditor.saveExpense() uses:
+    guard let editingSession else {
+        errorMessage = "Expense editing is unavailable."
+        return
+    }
+
+    editingSession.replaceDraft(draft)
+    if editingSession.save() {
+        draft = editingSession.draft
+        dismiss()
+    } else {
+        draft = editingSession.draft
+        errorMessage = editingSession.errorMessage
+    }
+
+Cancel button calls editingSession?.cancel() then dismiss(). The session's cancel method makes no repository call.
+
+ExpenseEditingSession.save() behavior:
+    func save() -> Bool {
+        guard let amountInCents = Self.amountInCents(from: draft.amountInput) else {
+            return false
+        }
+
+        let merchant = draft.merchant.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !merchant.isEmpty else {
+            return false
+        }
+
+        draft.amountInCents = amountInCents
+        draft.merchant = merchant
+
+        do {
+            try repository.updateExpense(draft)
+            errorMessage = nil
+            shouldDismiss = true
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            shouldDismiss = false
+            return false
+        }
+    }
+
+The adapter's context is private and long lived for the repository instance. Cross-context freshness was tested against another ModelContext over an in-memory container; see Verification. Existing SwiftData @Query list/dashboard screens were not modified. The adapter test does not exercise their SwiftUI redraw behavior directly.
+
+TESTS ADDED
+CentreTests uses Swift Testing and a RepositoryFixture that creates a separate in-memory ModelContainer for CentreExpense, PaymentImportEvent, and PaymentSourceSettings; it does not touch the production container or disk. Tests:
+1. Loading an existing expense returns its editing draft — checks identity, integer cents, formatted text, merchant/category/payment method/date.
+2. Updating preserves expense identity and record count — checks edit mutates the existing row and count remains one.
+3. Updating editable fields preserves unrelated persisted fields — checks location latitude, longitude, accuracy, and capture date after changing all editor-supported values.
+4. Loading an unknown expense returns nil.
+5. Updating an unknown expense throws without inserting — checks the specific expenseNotFound error and unchanged row count.
+6. A long-lived repository sees app-context changes and deletions — repository loads once, another context edits and saves the row, then repository reopens it and sees new values; another-context deletion is then visible as nil.
+7. Cancel completes without updating the repository — a controllable repository double records zero update attempts after session.cancel().
+8. Save failure retains the draft and does not finish editing — double throws once; session retains the draft, exposes the error, does not mark itself to dismiss, and records the attempted value.
+9. Retry sends the current draft after an earlier failure — after the forced first attempt fails, the changed draft is passed on retry and succeeds.
+
+The controllable double is ControlledExpenseEditingRepository. It can fail a chosen number of updates and records each attempted ExpenseEditingDraft. These failure tests verify editor/session handling; they do not prove SwiftData persistence rollback/isolation.
+
+VERIFICATION
+Tools and results actually run:
+- Xcode BuildProject(buildForTesting: true): passed, no build errors (test-target build).
+- Xcode RunAllTests on scheme Centre: 9 tests total, 9 passed, 0 failed, 0 skipped, 0 not run.
+- Xcode BuildProject(buildForTesting: false): passed, no build errors (normal project build).
+- During iteration, one build-for-testing attempt failed because throwing expressions inside Testing #require were missing try. The test source was corrected; the final build and full test run passed.
+
+Cross-context freshness/deletion: verified by the in-memory test named above; the long-lived repository observed a saved update and then observed deletion. No stale-data issue was reproduced, so no adapter refresh design change was made.
+
+Failed-save isolation: not verified for the SwiftData adapter. A controllable repository throwing from update tests session error handling only. No deterministic SwiftData store-save failure was forced, and no assertion is made that rollback behavior was proven.
+
+Not verified: actual simulator UI interaction, real production store data, forced persistence failure, or visible SwiftUI @Query refresh/redraw on screen. The in-memory SwiftData tests verified persistence operations only.
+
+Short manual Xcode checklist:
+- Open the Centre scheme, build, and run CentreTests; confirm all nine focused tests pass.
+- Open an existing expense, edit amount/merchant/category/payment method/date, tap Save, and confirm the editor closes.
+- Confirm the transaction list and dashboard reflect the saved values; reopen the expense to confirm they persisted.
+- Edit an existing expense and tap Cancel; reopen it and confirm the draft was discarded.
+- Open Add expense and confirm its existing controls and validation still work; save a new expense and confirm it is created once. This add flow intentionally remains on the existing direct ModelContext path.
+- A real SwiftData save-failure trigger is unavailable in this test setup, so the adapter's failed-save isolation cannot be manually checked with the current test double; the fake verifies the editor/session's error and retry behavior only.
+
+SCOPE AND REMAINING WORK
+- PaymentImportService, payment notification parsers, Octopus shortcut/import behavior, matching/merchant aliases, budget logic, and currency semantics were not changed by this test-focused turn.
+- The test fixture names PaymentImportEvent and PaymentSourceSettings only to create a container compatible with the production model set. It does not exercise or modify import behavior.
+- No production schema, stored data, production container construction, persistence URL, or dependencies were changed.
+- No C++/sync/remote database work was added.
+- No deviation from requested expense-editing/test scope is known.
+- Remaining limitations: failed-save rollback is not experimentally covered; UI redraw and simulator flow are not automated here; all repository/editor session test cases run on MainActor because the current persistence boundary is MainActor-isolated.
+- Next smallest task (not implemented): add one focused SwiftData failure-isolation test if a reliable injectable failing persistence mechanism can be established without changing production behavior or sharing unrelated context changes.
