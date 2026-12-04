@@ -11,27 +11,25 @@ struct SplitHomeView: View {
         NavigationStack {
             List {
                 if store.sortedGroups.isEmpty {
-                    VStack(spacing: 16) {
-                        SplitRibbons()
-                            .frame(height: 200)
-                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        Text("Split with friends")
-                            .font(.title.bold())
+                    ContentUnavailableView {
+                        Label {
+                            Text("Split with friends")
+                        } icon: {
+                            Image("SplitGlyph")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 56, height: 56)
+                        }
+                    } description: {
                         Text("Share a dinner, taxi or trip. No account, no ads, no daily limits.")
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
+                    } actions: {
                         Button("New Group") { creatingGroup = true }
-                            .buttonStyle(SplitButtonStyle())
+                            .buttonStyle(.borderedProminent)
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.large)
                     }
-                    .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
                 } else {
-                    SplitRibbons()
-                        .frame(height: 120)
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
                     ForEach(store.sortedGroups, id: \.group?.id) { ledger in
                         if let group = ledger.group {
                             NavigationLink {
@@ -87,7 +85,7 @@ struct BalanceText: View {
                     .foregroundStyle(.secondary)
                 Text(hkd(abs(cents)))
                     .font(.headline.monospacedDigit())
-                    .foregroundStyle(cents > 0 ? Color.splitBlue : Color.splitRose)
+                    .foregroundStyle(cents > 0 ? Color.accentColor : Color.orange)
             }
         }
     }

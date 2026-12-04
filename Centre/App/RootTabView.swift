@@ -7,7 +7,7 @@ struct RootTabView: View {
             Tab("Spending", image: "CentreGlyph") {
                 ContentView().tint(.accentColor)
             }
-            Tab("Split", systemImage: "arrow.triangle.branch") {
+            Tab("Split", image: "SplitGlyph") {
                 SplitHomeView().tint(.accentColor)
             }
         }
