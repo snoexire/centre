@@ -76,7 +76,6 @@ struct CaptureLogView: View {
         .onChange(of: tester.status) {
             logTestCaptureIfFinished()
         }
-        .tint(.indigo)
     }
 
     private func logTestCaptureIfFinished() {
@@ -251,14 +250,14 @@ private struct CaptureLogMap: View {
 
             if location.horizontalAccuracy > 0 {
                 MapCircle(center: coordinate, radius: location.horizontalAccuracy)
-                    .foregroundStyle(.indigo.opacity(0.15))
-                    .stroke(.indigo, lineWidth: 1)
+                    .foregroundStyle(Color.accentColor.opacity(0.15))
+                    .stroke(Color.accentColor, lineWidth: 1)
             }
 
             Annotation("Captured point", coordinate: coordinate) {
                 Image(systemName: "location.circle.fill")
                     .font(.title2)
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(.tint)
                     .background(.background, in: Circle())
             }
         }

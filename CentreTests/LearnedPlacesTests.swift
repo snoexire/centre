@@ -9,7 +9,9 @@ struct LearnedPlacesTests {
     // New Asia has no bundled vending machine pin.
     private let newAsia = (latitude: 22.42060, longitude: 114.20900)
 
-    init() {
+    // Called first in every test: the stores are shared statics, and a
+    // synchronous test body on the main actor runs without interleaving.
+    private func reset() {
         LearnedVendingMachines.defaults = UserDefaults(suiteName: "LearnedPlacesTests")!
         LearnedVendingMachines.forgetAll()
         UserDefaults.standard.removeObject(forKey: HomeCollege.key)
@@ -17,6 +19,7 @@ struct LearnedPlacesTests {
 
     @Test("A precise vending machine payment is learned and then matched")
     func learnsPreciseLocation() {
+        reset()
         #expect(LearnedVendingMachines.learn(
             group: .na, latitude: newAsia.latitude, longitude: newAsia.longitude, accuracy: 10
         ))
@@ -30,6 +33,7 @@ struct LearnedPlacesTests {
 
     @Test("Vague, invalid or duplicate locations are not learned")
     func skipsUnusableLocations() {
+        reset()
         #expect(!LearnedVendingMachines.learn(
             group: .na, latitude: newAsia.latitude, longitude: newAsia.longitude, accuracy: 100
         ))
@@ -50,6 +54,7 @@ struct LearnedPlacesTests {
 
     @Test("Laundry and air-con are offered only in the home college")
     func residentialOnlyInHomeCollege() {
+        reset()
         #expect(!CentrePlaceCatalog.places.contains { $0.id == "mc-residential-services" })
         #expect(CentrePlaceCatalog.generalPlace(in: .mc).services == [.vendingMachine])
 

@@ -34,31 +34,34 @@ struct CentrePrivacyView: View {
     var body: some View {
         Form {
             Section("Records on this device") {
-                Text("Centre stores expense amounts, recipients, categories, payment methods and dates in its local SwiftData database. Place text is stored with recipient details. When supplied, payment coordinates, location accuracy and a capture time are also stored.")
-                Text("Card settings store notification labels, recording preferences and approval state. Import history stores notification dates, duplicate-detection fingerprints, processing results and payment details. Import events can also retain raw notification titles, subtitles and bodies, including unsupported notifications.")
-                Text("Raw-text expiry metadata does not currently trigger automatic deletion. There is no automatic retention cleanup in this build. Your monthly budget is stored in local app preferences.")
+                Text("Centre stores expense amounts, recipients, places, categories, payment methods and dates in its local database. When supplied, payment coordinates, location accuracy and a capture time are stored with the expense.")
+                Text("Card settings store notification labels, recording preferences and approval state. Import history stores notification dates, duplicate-detection fingerprints and processing results. A card payment waiting for approval keeps its parsed details and location until it is approved, replaced or discarded; they are then cleared.")
+                Text("Raw notification text is not stored. Copies kept by earlier builds are cleared when Centre opens. Your monthly budget and college are stored in local app preferences.")
+            }
+            Section("Places Centre learns") {
+                Text("When you place a card payment yourself, Centre remembers the shop name with its college and place type, and the spot of a vending machine you mark. These are kept in app preferences on this iPhone and used only to suggest places.")
+                Text("Nothing is sent automatically. If you choose Share new places, Centre opens your mail app with a list of shop names, colleges, place types and vending machine spots addressed to \(CentreContact.email). No amounts, dates, cards or personal details are included, and you decide whether to send it.")
             }
             Section("Shortcuts and permissions") {
-                Text("The external Shortcut passes notification title, subtitle, body and date into Record Payment in Centre. Optional location can also be passed. Centre parses these fields to record supported payments or retain a payment for review; it does not independently read Wallet notifications.")
-                Text("Choosing Nearby in the CUHK place picker requests location access for nearby suggestions. You can type a place or browse without it. Imported coordinates can be saved with the payment and used for area suggestions. Location suggestions may be inaccurate.")
-                Text("Centre requests notification permission for local alerts, including new-card review alerts. Card labels may appear in those alerts. You can manage alerts in system Settings; detected cards remain available in Cards to record.")
+                Text("The external Shortcut passes notification title, subtitle, body and date into Record Payment in Centre, optionally with location. Centre rejects oversized text, future dates and invalid coordinates. It does not read Wallet notifications itself.")
+                Text("Choosing Nearby in the CUHK place picker requests location access for nearby suggestions. You can type a place or browse without it. Location suggestions may be inaccurate.")
+                Text("Centre requests notification permission for new-card review alerts. Card labels may appear in those alerts. Detected cards remain available in Cards to record.")
             }
             Section("Services and device backups") {
-                Text("Expense records and payment imports are stored locally. Campus place suggestions use the catalog bundled with Centre. This build has no cloud expense sync, place-submission service, remote catalog downloads or analytics SDK.")
-                Text("For an Octopus payment needing details with usable coordinates and no nearby campus match, opening transaction details can request an address hint through Apple MapKit using those coordinates. Notification scheduling errors may be written to the system console.")
-                Text("Local app storage is separate from operating-system backup and diagnostic services. Centre does not configure or control your device backups or system diagnostic sharing. Review those settings with your device provider.")
+                Text("This build has no cloud sync, account, analytics or remote catalog. Campus places come from the catalog bundled with Centre (© OpenStreetMap contributors).")
+                Text("For an Octopus payment with usable coordinates and no nearby campus match, opening its details can request an address hint from Apple MapKit using those coordinates.")
+                Text("When the beta Capture Log is on, it keeps up to 200 recent diagnostic entries, including notification text and locations, on this iPhone. It is excluded from device backups and can be cleared from the Capture Log.")
             }
             Section("Deletion controls") {
-                Text("Delete transactions from the transaction list or detail screen to remove those expense records. This does not erase import history or card settings.")
-                Text("Deleting a card stops future recording for that label and discards its waiting payment from review. The card setting and import event are retained; some event metadata, including supplied coordinates, can remain. Existing expenses remain. Removing a budget clears the budget preference, not your transactions.")
-                Text("This build has no tester-facing control to erase all import history or all app data. Deleting an expense does not clear its import fingerprint, so replaying the same notification may still be treated as a duplicate.")
+                Text("Delete transactions from the transaction list or detail screen. Forget learned places in the Control panel. Removing a card stops future recording for that label and discards its waiting payment.")
+                Text("Deleting an expense does not clear its import fingerprint, so replaying the same notification may still be treated as a duplicate.")
             }
             Section("Privacy and deletion enquiries") {
-                Text("Contact the beta owner for privacy questions or deletion enquiries. Review the deletion controls and retained import-history limitations above. No automatic deletion or retention period is promised.")
+                Text("Contact the beta owner for privacy questions or deletion enquiries.")
                 CentreContactLink()
             }
             Section("Draft information") {
-                Text("This Privacy information describes the inspected Beta 1 implementation and is a draft pending owner and legal review.")
+                Text("This Privacy information describes the current beta and is a draft pending owner and legal review.")
             }
         }
         .navigationTitle("Privacy")

@@ -13,6 +13,14 @@ enum LearnedMerchants {
         let name: String
         let group: String
         let service: String
+        // Set once the user has shared it; a changed choice is shared again.
+        var sharedAt: Date?
+    }
+
+    struct Learned: Equatable {
+        let name: String
+        let group: CentrePlaceGroup
+        let service: CentrePlaceService
     }
 
     // "KPayHKG*SOCIAL CORNER, Ma Liu Shui, Sha Tin" → "SOCIAL CORNER":
@@ -50,7 +58,32 @@ enum LearnedMerchants {
         guard let name = normalizedName(merchant) else { return }
         var entries = loadEntries().filter { $0.name != name }
         entries.append(Entry(name: name, group: group.rawValue, service: service.rawValue))
-        entries = Array(entries.suffix(maximumCount))
+        save(Array(entries.suffix(maximumCount)))
+    }
+
+    static var unshared: [Learned] {
+        loadEntries().compactMap { entry in
+            guard entry.sharedAt == nil,
+                  let group = CentrePlaceGroup(rawValue: entry.group),
+                  let service = CentrePlaceService(rawValue: entry.service) else {
+                return nil
+            }
+            return Learned(name: entry.name, group: group, service: service)
+        }
+    }
+
+    static func markShared(_ shared: [Learned], at date: Date = Date()) {
+        let names = Set(shared.map(\.name))
+        save(loadEntries().map { entry in
+            var entry = entry
+            if names.contains(entry.name), entry.sharedAt == nil {
+                entry.sharedAt = date
+            }
+            return entry
+        })
+    }
+
+    private static func save(_ entries: [Entry]) {
         if let data = try? JSONEncoder().encode(entries) {
             defaults.set(data, forKey: key)
         }

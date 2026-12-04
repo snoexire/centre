@@ -23,6 +23,10 @@ struct ContentView: View {
         CentreNotificationRouter.shared
 
     @State private var cardApprovalSourceID: String?
+
+    @AppStorage(OnboardingView.completedKey)
+    private var onboardingCompleted = false
+    @State private var showingOnboarding = false
     @State private var arrivingExpenseID: String?
 
     @State private var expensePendingDeletion: CentreExpense?
@@ -102,6 +106,14 @@ struct ContentView: View {
                 ) { newBudgetInCents in
                     monthlyBudgetInCents = newBudgetInCents
                 }
+            }
+            .fullScreenCover(isPresented: $showingOnboarding) {
+                OnboardingView()
+            }
+            .onAppear(perform: startOnboardingIfNeeded)
+            .onChange(of: onboardingCompleted) { _, completed in
+                // "Run Setup Again" in the Control panel resets this.
+                if !completed { showingOnboarding = true }
             }
             .sheet(isPresented: $showingControlPanel) {
                 NavigationStack {
@@ -190,7 +202,6 @@ struct ContentView: View {
                 }
             }
         }
-        .tint(.indigo)
     }
     
     // MARK: Month selector
@@ -278,7 +289,7 @@ struct ContentView: View {
                             .font(.caption2.weight(.semibold))
                     }
                     .font(.caption)
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(.tint)
                 }
                 .buttonStyle(.plain)
             }
@@ -344,7 +355,7 @@ struct ContentView: View {
                         )
                     }
                     .font(.subheadline)
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(.tint)
                 }
             }
             .textCase(nil)
@@ -377,6 +388,19 @@ struct ContentView: View {
             Color(.secondarySystemGroupedBackground),
             in: RoundedRectangle(cornerRadius: 20)
         )
+    }
+
+    // MARK: Startup flow
+
+    // New installs see the startup flow; existing testers skip it.
+    private func startOnboardingIfNeeded() {
+        guard !onboardingCompleted else { return }
+        let hasCards = ((try? context.fetchCount(FetchDescriptor<PaymentSourceSettings>())) ?? 0) > 0
+        if OnboardingView.isExistingUser(hasExpenses: !expenses.isEmpty, hasCards: hasCards) {
+            onboardingCompleted = true
+        } else {
+            showingOnboarding = true
+        }
     }
 
     // MARK: Deletion

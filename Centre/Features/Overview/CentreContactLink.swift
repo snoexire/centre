@@ -1,12 +1,16 @@
 import SwiftUI
-import Foundation
+
+enum CentreContact {
+    // Change Centre's contact address here only.
+    static let email = "centreinfo@nonauthors.com"
+}
 
 struct CentreContactLink: View {
     var body: some View {
-        if let url = URL(string: "mailto:noauthors@gmail.com") {
-            Link("noauthors@gmail.com", destination: url)
+        if let url = URL(string: "mailto:\(CentreContact.email)") {
+            Link(CentreContact.email, destination: url)
         } else {
-            Text("noauthors@gmail.com")
+            Text(CentreContact.email)
         }
     }
 }

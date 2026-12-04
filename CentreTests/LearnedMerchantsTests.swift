@@ -5,7 +5,9 @@ import Testing
 @Suite("Learned card merchants", .serialized)
 @MainActor
 struct LearnedMerchantsTests {
-    init() {
+    // Called first in every test: the stores are shared statics, and a
+    // synchronous test body on the main actor runs without interleaving.
+    private func reset() {
         LearnedMerchants.defaults = UserDefaults(suiteName: "LearnedMerchantsTests")!
         LearnedMerchants.forgetAll()
     }
@@ -22,6 +24,7 @@ struct LearnedMerchantsTests {
 
     @Test("Too-short names are never learned")
     func shortNames() {
+        reset()
         #expect(LearnedMerchants.normalizedName("A*B") == nil)
         LearnedMerchants.remember(merchant: "AB", group: .na, service: .canteen)
         #expect(LearnedMerchants.place(for: "AB") == nil)
@@ -29,6 +32,7 @@ struct LearnedMerchantsTests {
 
     @Test("A placed merchant is logged there next time, under any processor prefix")
     func learnedMerchantIsAutoClassified() throws {
+        reset()
         #expect(CampusMerchantAliases.autoClassification(for: "KPay*NOODLE HOUSE, Sha Tin") == nil)
 
         LearnedMerchants.remember(merchant: "KPay*NOODLE HOUSE, Sha Tin", group: .na, service: .canteen)
@@ -43,6 +47,7 @@ struct LearnedMerchantsTests {
 
     @Test("A later choice replaces the earlier one")
     func laterChoiceWins() {
+        reset()
         LearnedMerchants.remember(merchant: "NOODLE HOUSE", group: .na, service: .canteen)
         LearnedMerchants.remember(merchant: "NOODLE HOUSE", group: .uc, service: .cafe)
         #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.group == .uc)
@@ -51,6 +56,7 @@ struct LearnedMerchantsTests {
 
     @Test("Built-in rules still win over learned merchants")
     func builtInRulesWin() {
+        reset()
         LearnedMerchants.remember(merchant: "FOTD", group: .na, service: .canteen)
         #expect(CampusMerchantAliases.group(for: "FOTD") == .mc)
     }

@@ -72,15 +72,15 @@ private struct ExpenseCategoryTile: View {
             }
             .padding(8)
             .frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
-            .foregroundStyle(.indigo)
+            .foregroundStyle(.tint)
             .background(
-                Color.indigo.opacity(isSelected ? 0.15 : 0.05),
+                Color.accentColor.opacity(isSelected ? 0.15 : 0.05),
                 in: RoundedRectangle(cornerRadius: 12)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 12)
                     .strokeBorder(
-                        isSelected ? Color.indigo : Color.secondary.opacity(0.25),
+                        isSelected ? Color.accentColor : Color.secondary.opacity(0.25),
                         lineWidth: isSelected ? 2 : 1
                     )
             }

@@ -27,7 +27,7 @@ struct ExpenseRow: View {
             .background {
                 RoundedRectangle(cornerRadius: 12)
                     .fill(
-                        Color.blue.opacity(
+                        Color.accentColor.opacity(
                             showingArrivalHighlight ? 0.12 : 0
                         )
                     )
@@ -126,7 +126,7 @@ struct ExpenseRow: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(
                     needsDetails
-                        ? Color.blue
+                        ? Color.accentColor
                         : Color.secondary.opacity(0.5)
                 )
                 .accessibilityHidden(true)
@@ -137,16 +137,16 @@ struct ExpenseRow: View {
         Image(
             systemName: categorySymbol(expense.category)
         )
-        .foregroundStyle(.indigo)
+        .foregroundStyle(.tint)
         .frame(width: 40, height: 40)
         .background(
-            Color.indigo.opacity(0.1),
+            Color.accentColor.opacity(0.1),
             in: RoundedRectangle(cornerRadius: 12)
         )
         .overlay(alignment: .topLeading) {
             if needsDetails {
                 Circle()
-                    .fill(Color.blue)
+                    .fill(Color.accentColor)
                     .frame(width: 14, height: 14)
                     .overlay {
                         Circle()

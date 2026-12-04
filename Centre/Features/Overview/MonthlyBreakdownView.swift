@@ -167,7 +167,6 @@ struct MonthlyBreakdownView: View {
                 value: Double(group.amountInCents),
                 total: Double(max(total, 1))
             )
-            .tint(.indigo)
 
             HStack {
                 Text("\(group.count) transactions")

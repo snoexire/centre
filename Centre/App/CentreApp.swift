@@ -9,6 +9,8 @@ struct CentreApp: App {
 
     private let expenseEditingRepository: any ExpenseEditingRepository
 
+    @State private var supporterStore = SupporterStore()
+
     init() {
         expenseEditingRepository = LocalExpenseEditingRepository(
             container: CentreDataStore.container
@@ -25,6 +27,8 @@ struct CentreApp: App {
                     \.expenseEditingRepository,
                     expenseEditingRepository
                 )
+                .environment(supporterStore)
+                .task { await supporterStore.load() }
         }
         .modelContainer(CentreDataStore.container)
     }

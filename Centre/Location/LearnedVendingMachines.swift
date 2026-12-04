@@ -22,6 +22,7 @@ enum LearnedVendingMachines {
         let group: String
         let latitude: Double
         let longitude: Double
+        var sharedAt: Date?
     }
 
     static var places: [CentrePlace] {
@@ -76,6 +77,27 @@ enum LearnedVendingMachines {
         // Oldest pins go first once the limit is reached.
         pins = Array(pins.suffix(maximumCount))
 
+        return save(pins)
+    }
+
+    static var unshared: [CentrePlace] {
+        let ids = Set(loadPins().filter { $0.sharedAt == nil }.map(\.id))
+        return places.filter { ids.contains($0.id) }
+    }
+
+    static func markShared(_ shared: [CentrePlace], at date: Date = Date()) {
+        let ids = Set(shared.map(\.id))
+        save(loadPins().map { pin in
+            var pin = pin
+            if ids.contains(pin.id), pin.sharedAt == nil {
+                pin.sharedAt = date
+            }
+            return pin
+        })
+    }
+
+    @discardableResult
+    private static func save(_ pins: [Pin]) -> Bool {
         guard let data = try? JSONEncoder().encode(pins) else { return false }
         defaults.set(data, forKey: key)
         return true

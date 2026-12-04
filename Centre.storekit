@@ -1,0 +1,64 @@
+{
+  "identifier": "B225CCBE",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "15",
+      "familyShareable": false,
+      "internalID": "1954788541",
+      "localizations": [
+        {
+          "description": "Support Centre once and unlock the supporter extras.",
+          "displayName": "A milk tea",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "centre.support.milktea",
+      "referenceName": "Support Centre: A milk tea",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "38",
+      "familyShareable": false,
+      "internalID": "2491021416",
+      "localizations": [
+        {
+          "description": "Support Centre once and unlock the supporter extras.",
+          "displayName": "A lunch set",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "centre.support.lunch",
+      "referenceName": "Support Centre: A lunch set",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "78",
+      "familyShareable": false,
+      "internalID": "6944673367",
+      "localizations": [
+        {
+          "description": "Support Centre once and unlock the supporter extras.",
+          "displayName": "Dinner out",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "centre.support.dinner",
+      "referenceName": "Support Centre: Dinner out",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_applicationInternalID": "",
+    "_developerTeamID": "",
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "HKG",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

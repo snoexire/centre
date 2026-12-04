@@ -21,6 +21,8 @@ struct ExpenseDetailView: View {
     @State private var choosingLocation = false
     @State private var showingAllServices = false
     @State private var districtName: String?
+    @State private var askingToShare = false
+    @State private var sharingPlaces = false
 
     private struct ServiceChoice: Identifiable {
         let service: CentrePlaceService
@@ -309,6 +311,24 @@ struct ExpenseDetailView: View {
         .sheet(isPresented: $showingEdit) {
             ExpenseEditor(expenseID: expense.notificationID)
         }
+        .sheet(isPresented: $sharingPlaces) {
+            NavigationStack {
+                SharePlacesView()
+            }
+        }
+        .alert(
+            "You found \(PlaceSharing.count) places Centre didn't know",
+            isPresented: $askingToShare
+        ) {
+            Button("Review & share") {
+                sharingPlaces = true
+            }
+            Button("Not now", role: .cancel) {
+                PlaceSharing.snooze()
+            }
+        } message: {
+            Text("Share them so Centre can recognise them for other students.")
+        }
         .alert(
             "Permanently delete this transaction?",
             isPresented: $showingDelete
@@ -459,7 +479,7 @@ struct ExpenseDetailView: View {
                                         : "chevron.right"
                                 )
                                 .font(.subheadline)
-                                .foregroundStyle(.indigo)
+                                .foregroundStyle(.tint)
                                 .accessibilityHidden(true)
                             }
                             .frame(
@@ -702,6 +722,8 @@ struct ExpenseDetailView: View {
                 service: choice.service
             )
         }
+
+        askingToShare = PlaceSharing.shouldAsk
     }
 
     private func classifyGeneral(

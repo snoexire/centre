@@ -7,6 +7,12 @@ struct ControlPanelView: View {
     @AppStorage(HomeCollege.key)
     private var homeCollege = ""
 
+    @AppStorage(PlaceSharing.askKey)
+    private var askToShare = true
+
+    @AppStorage(OnboardingView.completedKey)
+    private var onboardingCompleted = true
+
     var body: some View {
         List {
             Section("Payments") {
@@ -21,6 +27,13 @@ struct ControlPanelView: View {
                 } label: {
                     Label("Payment Setup", systemImage: "questionmark.circle")
                 }
+
+                Button {
+                    dismiss()
+                    onboardingCompleted = false
+                } label: {
+                    Label("Run Setup Again", systemImage: "arrow.counterclockwise")
+                }
             }
 
             Section {
@@ -34,6 +47,23 @@ struct ControlPanelView: View {
                 Text("Laundry and air-con are only offered for payments in your college.")
             }
 
+            Section {
+                NavigationLink {
+                    SharePlacesView()
+                } label: {
+                    LabeledContent("Share new places") {
+                        Text("\(PlaceSharing.count)")
+                    }
+                }
+                Toggle("Ask me to share new places", isOn: $askToShare)
+                Button("Forget learned places", role: .destructive) {
+                    LearnedMerchants.forgetAll()
+                    LearnedVendingMachines.forgetAll()
+                }
+            } footer: {
+                Text("Places you teach Centre stay on this iPhone unless you choose to share them.")
+            }
+
             if CaptureLogFeature.isEnabled {
                 Section("Beta diagnostics") {
                     NavigationLink {
@@ -42,6 +72,16 @@ struct ControlPanelView: View {
                         Label("Capture Log", systemImage: "list.bullet.rectangle")
                     }
                 }
+            }
+
+            Section {
+                NavigationLink {
+                    SupportCentreView()
+                } label: {
+                    Label("Support Centre", systemImage: "heart")
+                }
+            } footer: {
+                Text("Centre is free. Supporters chip in once and get a few extras.")
             }
 
             Section {
@@ -80,6 +120,5 @@ struct ControlPanelView: View {
                 }
             }
         }
-        .tint(.indigo)
     }
 }

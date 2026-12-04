@@ -247,7 +247,6 @@ struct PaymentSimulatorView: View {
         }
         .navigationTitle("Payment Simulator")
         .navigationBarTitleDisplayMode(.inline)
-        .tint(.indigo)
     }
 
     // MARK: - Form helpers

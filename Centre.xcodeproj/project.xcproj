@@ -11,6 +11,7 @@
     ],
   },
   "files": [
+    { "path": "Centre.storekit" },
     { "kind": "folder", "path": "Centre", "target-membership": [ "Centre" ] },
     { "path": "ARCHITECTURE_REVIEW.md", "target-membership": [ "Centre/resources" ] },
     { "kind": "folder", "path": "CentreTests", "target-membership": [ "CentreTests" ] },

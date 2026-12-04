@@ -97,7 +97,6 @@ struct ExpenseEditor: View {
                 Text(errorMessage ?? "")
             }
         }
-        .tint(.indigo)
         .task {
             loadDraftIfNeeded()
         }

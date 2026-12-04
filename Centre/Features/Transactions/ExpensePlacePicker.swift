@@ -121,7 +121,6 @@ struct ExpensePlacePicker: View {
                 refreshNearby()
             }
         }
-        .tint(.indigo)
     }
 
     private func selectVenue(_ venue: CentrePlace) {

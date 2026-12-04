@@ -28,17 +28,6 @@ struct LocationTestView: View {
 
                 AdminTransactionCleanupView()
 
-                Section {
-                    Button("Forget learned vending machines", role: .destructive) {
-                        LearnedVendingMachines.forgetAll()
-                    }
-                    Button("Forget learned merchants", role: .destructive) {
-                        LearnedMerchants.forgetAll()
-                    }
-                } footer: {
-                    Text("What Centre learned when you placed payments yourself.")
-                }
-
                 Section("Location") {
                     Button {
                         tester.requestLocation()
@@ -112,7 +101,6 @@ struct LocationTestView: View {
             }
         .navigationTitle("Admin Tools")
         .navigationBarTitleDisplayMode(.inline)
-        .tint(.indigo)
     }
 
     private func locationMap(
@@ -137,7 +125,7 @@ struct LocationTestView: View {
                     systemName: "location.circle.fill"
                 )
                 .font(.title)
-                .foregroundStyle(.indigo)
+                .foregroundStyle(.tint)
                 .padding(6)
                 .background(
                     .background,
@@ -150,7 +138,7 @@ struct LocationTestView: View {
                 radius: location.horizontalAccuracy
             )
             .foregroundStyle(
-                .indigo.opacity(0.15)
+                Color.accentColor.opacity(0.15)
             )
         }
         .frame(height: 250)
