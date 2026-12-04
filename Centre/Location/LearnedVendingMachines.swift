@@ -22,7 +22,8 @@ enum LearnedVendingMachines {
         let group: String
         let latitude: Double
         let longitude: Double
-        var sharedAt: Date?
+        // Set once sent to Centre.
+        var sentAt: Date?
     }
 
     static var places: [CentrePlace] {
@@ -80,18 +81,16 @@ enum LearnedVendingMachines {
         return save(pins)
     }
 
-    static var unshared: [CentrePlace] {
-        let ids = Set(loadPins().filter { $0.sharedAt == nil }.map(\.id))
+    static var unsent: [CentrePlace] {
+        let ids = Set(loadPins().filter { $0.sentAt == nil }.map(\.id))
         return places.filter { ids.contains($0.id) }
     }
 
-    static func markShared(_ shared: [CentrePlace], at date: Date = Date()) {
-        let ids = Set(shared.map(\.id))
+    static func markSent(_ sent: [CentrePlace], at date: Date = Date()) {
+        let ids = Set(sent.map(\.id))
         save(loadPins().map { pin in
             var pin = pin
-            if ids.contains(pin.id), pin.sharedAt == nil {
-                pin.sharedAt = date
-            }
+            if ids.contains(pin.id), pin.sentAt == nil { pin.sentAt = date }
             return pin
         })
     }

@@ -1489,7 +1489,7 @@ private final class CardApprovalFixture {
     let locationCapturedAt = Date(timeIntervalSince1970: 1_700_000_025)
 
     init(includeEvent: Bool = true, removed: Bool = false) throws {
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         container = try ModelContainer(
             for: CentreExpense.self,
             PaymentImportEvent.self,
@@ -1622,7 +1622,7 @@ private final class RepositoryFixture {
     let locationCapturedAt = Date(timeIntervalSince1970: 1_700_000_100)
 
     init() throws {
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         container = try ModelContainer(
             for: CentreExpense.self,
             PaymentImportEvent.self,

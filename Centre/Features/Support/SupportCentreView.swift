@@ -203,7 +203,7 @@ private struct RingToHeart: View {
         ZStack {
             Circle()
                 .trim(from: 0, to: ringProgress)
-                .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                .stroke(Color.centreGreen, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                 .rotationEffect(.degrees(20))
                 .opacity(showHeart ? 0 : 1)
                 .scaleEffect(showHeart ? 0.6 : 1)

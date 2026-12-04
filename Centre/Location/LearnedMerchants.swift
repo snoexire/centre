@@ -13,8 +13,8 @@ enum LearnedMerchants {
         let name: String
         let group: String
         let service: String
-        // Set once the user has shared it; a changed choice is shared again.
-        var sharedAt: Date?
+        // Set once sent to Centre; a changed choice is sent again.
+        var sentAt: Date?
     }
 
     struct Learned: Equatable {
@@ -61,9 +61,9 @@ enum LearnedMerchants {
         save(Array(entries.suffix(maximumCount)))
     }
 
-    static var unshared: [Learned] {
+    static var unsent: [Learned] {
         loadEntries().compactMap { entry in
-            guard entry.sharedAt == nil,
+            guard entry.sentAt == nil,
                   let group = CentrePlaceGroup(rawValue: entry.group),
                   let service = CentrePlaceService(rawValue: entry.service) else {
                 return nil
@@ -72,13 +72,11 @@ enum LearnedMerchants {
         }
     }
 
-    static func markShared(_ shared: [Learned], at date: Date = Date()) {
-        let names = Set(shared.map(\.name))
+    static func markSent(_ sent: [Learned], at date: Date = Date()) {
+        let names = Set(sent.map(\.name))
         save(loadEntries().map { entry in
             var entry = entry
-            if names.contains(entry.name), entry.sharedAt == nil {
-                entry.sharedAt = date
-            }
+            if names.contains(entry.name), entry.sentAt == nil { entry.sentAt = date }
             return entry
         })
     }

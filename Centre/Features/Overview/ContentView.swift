@@ -289,7 +289,7 @@ struct ContentView: View {
                             .font(.caption2.weight(.semibold))
                     }
                     .font(.caption)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Color.centreGreen)
                 }
                 .buttonStyle(.plain)
             }
@@ -355,7 +355,7 @@ struct ContentView: View {
                         )
                     }
                     .font(.subheadline)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Color.centreGreen)
                 }
             }
             .textCase(nil)

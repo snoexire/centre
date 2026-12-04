@@ -90,7 +90,7 @@ struct CampusMerchantRulesTests {
                 for: CentreExpense.self,
                 PaymentImportEvent.self,
                 PaymentSourceSettings.self,
-                configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+                configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
             )
             context = ModelContext(container)
             let source = PaymentSourceSettings(

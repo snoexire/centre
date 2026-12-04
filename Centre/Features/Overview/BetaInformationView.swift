@@ -39,8 +39,8 @@ struct CentrePrivacyView: View {
                 Text("Raw notification text is not stored. Copies kept by earlier builds are cleared when Centre opens. Your monthly budget and college are stored in local app preferences.")
             }
             Section("Places Centre learns") {
-                Text("When you place a card payment yourself, Centre remembers the shop name with its college and place type, and the spot of a vending machine you mark. These are kept in app preferences on this iPhone and used only to suggest places.")
-                Text("Nothing is sent automatically. If you choose Share new places, Centre opens your mail app with a list of shop names, colleges, place types and vending machine spots addressed to \(CentreContact.email). No amounts, dates, cards or personal details are included, and you decide whether to send it.")
+                Text("When you place a card payment yourself, Centre remembers the shop name with its college and place type, and the spot of a vending machine you mark. These are kept in app preferences on this iPhone and used to suggest places.")
+                Text("With Help improve places on (the default), Centre also sends each newly learned place to Centre's public iCloud database: the shop name with its college and place type, or a vending machine's college and spot. Apple attaches an iCloud identifier unique to Centre, which doesn't reveal your name or Apple Account. Amounts, dates, cards and payments are never sent. Switch it off any time in the Control panel.")
             }
             Section("Shortcuts and permissions") {
                 Text("The external Shortcut passes notification title, subtitle, body and date into Record Payment in Centre, optionally with location. Centre rejects oversized text, future dates and invalid coordinates. It does not read Wallet notifications itself.")

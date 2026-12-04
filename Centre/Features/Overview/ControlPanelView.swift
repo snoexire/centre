@@ -7,11 +7,13 @@ struct ControlPanelView: View {
     @AppStorage(HomeCollege.key)
     private var homeCollege = ""
 
-    @AppStorage(PlaceSharing.askKey)
-    private var askToShare = true
-
     @AppStorage(OnboardingView.completedKey)
     private var onboardingCompleted = true
+
+    @State private var permissions = OnboardingPermissions()
+
+    @AppStorage(PlaceReporter.enabledKey)
+    private var sendLearnedPlaces = true
 
     @AppStorage(SplitStore.myNameKey)
     private var splitName = ""
@@ -21,6 +23,8 @@ struct ControlPanelView: View {
 
     var body: some View {
         List {
+            PermissionWarnings(permissions: permissions)
+
             Section("Payments") {
                 NavigationLink {
                     PaymentSourcesView()
@@ -65,20 +69,13 @@ struct ControlPanelView: View {
             }
 
             Section {
-                NavigationLink {
-                    SharePlacesView()
-                } label: {
-                    LabeledContent("Share new places") {
-                        Text("\(PlaceSharing.count)")
-                    }
-                }
-                Toggle("Ask me to share new places", isOn: $askToShare)
+                Toggle("Help improve places", isOn: $sendLearnedPlaces)
                 Button("Forget learned places", role: .destructive) {
                     LearnedMerchants.forgetAll()
                     LearnedVendingMachines.forgetAll()
                 }
             } footer: {
-                Text("Places you teach Centre stay on this iPhone unless you choose to share them.")
+                Text("Shops and vending machines you teach Centre are recognised next time. With Help improve places on, they're also sent to Centre so they can be added for everyone: shop name, college and place type, or a vending machine's spot. Never amounts, dates, cards or payments.")
             }
 
             if CaptureLogFeature.isEnabled {
@@ -128,6 +125,7 @@ struct ControlPanelView: View {
             #endif
         }
         .listStyle(.insetGrouped)
+        .modifier(RefreshPermissions(permissions: permissions))
         .navigationTitle("Control panel")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

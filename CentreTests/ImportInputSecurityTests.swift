@@ -86,7 +86,7 @@ struct ImportInputSecurityTests {
             for: CentreExpense.self,
             PaymentImportEvent.self,
             PaymentSourceSettings.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         return ModelContext(container)
     }

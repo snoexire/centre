@@ -30,7 +30,10 @@ struct CentreApp: App {
                 )
                 .environment(supporterStore)
                 .environment(splitStore)
-                .task { await supporterStore.load() }
+                .task {
+                    await supporterStore.load()
+                    await PlaceReporter.sendPending()
+                }
         }
         .modelContainer(CentreDataStore.container)
     }

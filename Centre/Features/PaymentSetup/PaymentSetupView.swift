@@ -37,6 +37,8 @@ struct PaymentSetupView: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    @State private var permissions = OnboardingPermissions()
+
     @State private var notificationPermission =
         PaymentNotificationPermissionState.checking
     @State private var permissionError: String?
@@ -54,6 +56,8 @@ struct PaymentSetupView: View {
 
     var body: some View {
         Form {
+            PermissionWarnings(permissions: permissions)
+
             Section("Shortcut") {
                 Text(
                     "Centre provides one payment action, Record Payment in Centre. "
@@ -188,6 +192,7 @@ struct PaymentSetupView: View {
             }
 
         }
+        .modifier(RefreshPermissions(permissions: permissions))
         .navigationTitle("Payment setup")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

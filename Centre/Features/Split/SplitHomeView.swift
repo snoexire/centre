@@ -11,16 +11,27 @@ struct SplitHomeView: View {
         NavigationStack {
             List {
                 if store.sortedGroups.isEmpty {
-                    ContentUnavailableView {
-                        Label("Split with friends", systemImage: "person.2")
-                    } description: {
+                    VStack(spacing: 16) {
+                        SplitRibbons()
+                            .frame(height: 200)
+                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        Text("Split with friends")
+                            .font(.title.bold())
                         Text("Share a dinner, taxi or trip. No account, no ads, no daily limits.")
-                    } actions: {
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
                         Button("New Group") { creatingGroup = true }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(SplitButtonStyle())
                     }
+                    .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 } else {
+                    SplitRibbons()
+                        .frame(height: 120)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                     ForEach(store.sortedGroups, id: \.group?.id) { ledger in
                         if let group = ledger.group {
                             NavigationLink {
@@ -76,7 +87,7 @@ struct BalanceText: View {
                     .foregroundStyle(.secondary)
                 Text(hkd(abs(cents)))
                     .font(.headline.monospacedDigit())
-                    .foregroundStyle(cents > 0 ? Color.accentColor : Color.orange)
+                    .foregroundStyle(cents > 0 ? Color.splitBlue : Color.splitRose)
             }
         }
     }
