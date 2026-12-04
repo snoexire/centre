@@ -13,6 +13,12 @@ struct ControlPanelView: View {
     @AppStorage(OnboardingView.completedKey)
     private var onboardingCompleted = true
 
+    @AppStorage(SplitStore.myNameKey)
+    private var splitName = ""
+
+    @AppStorage(SplitStore.fpsKey)
+    private var fps = ""
+
     var body: some View {
         List {
             Section("Payments") {
@@ -34,6 +40,17 @@ struct ControlPanelView: View {
                 } label: {
                     Label("Run Setup Again", systemImage: "arrow.counterclockwise")
                 }
+            }
+
+            Section {
+                TextField("Your name", text: $splitName)
+                    .textContentType(.givenName)
+                TextField("FPS ID or phone", text: $fps)
+                    .keyboardType(.numbersAndPunctuation)
+            } header: {
+                Text("Split")
+            } footer: {
+                Text("Your FPS details are added to reminders you send, so friends can pay you back.")
             }
 
             Section {

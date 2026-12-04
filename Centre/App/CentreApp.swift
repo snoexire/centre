@@ -10,6 +10,7 @@ struct CentreApp: App {
     private let expenseEditingRepository: any ExpenseEditingRepository
 
     @State private var supporterStore = SupporterStore()
+    @State private var splitStore = SplitStore()
 
     init() {
         expenseEditingRepository = LocalExpenseEditingRepository(
@@ -22,12 +23,13 @@ struct CentreApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootTabView()
                 .environment(
                     \.expenseEditingRepository,
                     expenseEditingRepository
                 )
                 .environment(supporterStore)
+                .environment(splitStore)
                 .task { await supporterStore.load() }
         }
         .modelContainer(CentreDataStore.container)

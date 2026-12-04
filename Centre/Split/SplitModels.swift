@@ -1,0 +1,109 @@
+import Foundation
+
+// Centre Split data model (see the Centre Split project plan).
+// Rules that keep a later move to a server cheap:
+// - Centre's own UUIDs everywhere, never Apple or server IDs.
+// - Money is whole cents in an Int, with the currency code beside it.
+// - Changes are append-only; deletes are flags so they sync.
+// - Balances are never stored: they are rebuilt from the change log.
+// Personal Wallet payments never enter this model.
+// nonisolated: plain values and maths, usable from sync code off the main actor.
+
+nonisolated struct SplitGroup: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name: String
+    var currency = "HKD"
+    var createdAt = Date()
+    var archived = false
+}
+
+nonisolated struct SplitMember: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var displayName: String
+    // A guest has no Centre app; they can claim this member when they join.
+    var isGuest: Bool
+    // Filled in by sync once a Centre user claims the member.
+    var participantID: String?
+}
+
+nonisolated enum SplitType: String, Codable, CaseIterable {
+    case equal, exact, percentage, shares
+}
+
+// What each included member's part is, by split type:
+// equal: ignored · exact: cents · percentage: basis points (5000 = 50%)
+// shares: a weight (2 : 1 : 1).
+nonisolated struct SplitShare: Codable, Equatable {
+    var memberID: UUID
+    var value: Int
+}
+
+nonisolated struct SplitExpense: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var title: String
+    var amountCents: Int
+    var paidBy: UUID
+    var splitType: SplitType
+    var shares: [SplitShare]
+    var date = Date()
+    var note: String?
+    var editedAt = Date()
+    var deleted = false
+}
+
+// Recorded when someone settles up: `from` paid `to`.
+nonisolated struct SplitPayment: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var from: UUID
+    var to: UUID
+    var amountCents: Int
+    var date = Date()
+    var deleted = false
+}
+
+// One entry in a group's change log. Every phone syncs and replays it.
+nonisolated struct SplitChange: Codable, Identifiable, Equatable {
+    static let schemaVersion = 1
+
+    enum Kind: String, Codable {
+        case groupCreated, groupRenamed, groupArchived
+        case memberAdded, memberClaimed
+        case expenseAdded, expenseEdited, expenseDeleted
+        case paymentRecorded, paymentDeleted
+    }
+
+    var id = UUID()
+    var groupID: UUID
+    // Kept as text so an older app can skip kinds it doesn't know.
+    var kind: String
+    var authorMemberID: UUID?
+    var createdAt = Date()
+    var schemaVersion = SplitChange.schemaVersion
+
+    var group: SplitGroup?
+    var member: SplitMember?
+    var expense: SplitExpense?
+    var payment: SplitPayment?
+
+    var knownKind: Kind? { Kind(rawValue: kind) }
+
+    init(
+        groupID: UUID,
+        kind: Kind,
+        author: UUID? = nil,
+        at date: Date = Date(),
+        group: SplitGroup? = nil,
+        member: SplitMember? = nil,
+        expense: SplitExpense? = nil,
+        payment: SplitPayment? = nil
+    ) {
+        self.groupID = groupID
+        self.kind = kind.rawValue
+        self.authorMemberID = author
+        self.createdAt = date
+        self.group = group
+        self.member = member
+        self.expense = expense
+        self.payment = payment
+    }
+}
