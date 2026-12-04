@@ -20,11 +20,6 @@ struct ExpensePlaceSelection: Equatable {
         venueID = venue.id
     }
 
-    mutating func selectSuggestion(_ suggestion: String) {
-        venueID = nil
-        input = suggestion
-    }
-
     mutating func enterManualPlace(_ manualPlace: String) {
         venueID = nil
         input = manualPlace
@@ -142,14 +137,9 @@ struct ExpensePlacePickerState {
 
 
 extension CentrePlaceGroup {
+    // "MC · Morningside"
     var manualSelectionTitle: String {
-        switch self {
-        case .mc: return "MC · Morningside"
-        case .cc: return "CC · Chung Chi"
-        case .shho: return "SHHO · S.H. Ho"
-        case .cuhk: return "CUHK · Campus buildings"
-        default: return rawValue
-        }
+        "\(rawValue) · \(shortName)"
     }
 }
 

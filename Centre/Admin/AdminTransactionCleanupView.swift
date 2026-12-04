@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import UserNotifications
 
 #if DEBUG
 struct AdminTransactionCleanupView: View {
@@ -49,8 +48,7 @@ struct AdminTransactionCleanupView: View {
             }
         } message: {
             Text(
-                "This permanently deletes every saved transaction "
-                + "and removes their purchase notifications. "
+                "This permanently deletes every saved transaction. "
                 + "This cannot be undone."
             )
         }
@@ -85,7 +83,6 @@ struct AdminTransactionCleanupView: View {
                 FetchDescriptor<CentreExpense>()
             )
 
-            let expenseIDs = expenses.map(\.notificationID)
             let count = expenses.count
 
             for expense in expenses {
@@ -93,27 +90,6 @@ struct AdminTransactionCleanupView: View {
             }
 
             try context.save()
-
-            let requestIDs = expenseIDs.map {
-                "centre.purchase.\($0)"
-            }
-
-            let center = UNUserNotificationCenter.current()
-
-            center.removePendingNotificationRequests(
-                withIdentifiers: requestIDs
-            )
-
-            center.removeDeliveredNotifications(
-                withIdentifiers: requestIDs
-            )
-
-            let router = CentreNotificationRouter.shared
-
-            if let pendingID = router.pendingExpenseID,
-               expenseIDs.contains(pendingID) {
-                router.pendingExpenseID = nil
-            }
 
             resultMessage = count == 1
                 ? "Deleted 1 transaction."

@@ -2,6 +2,8 @@ import Foundation
 import UserNotifications
 
 enum CardDiscoveryNotifications {
+    nonisolated static let sourceIDKey = "cardSourceID"
+
     static func identifier(for sourceID: String) -> String {
         "card-discovery-\(sourceID)"
     }
@@ -21,7 +23,7 @@ enum CardDiscoveryNotifications {
             "Centre detected “\(label)”. "
             + "Tap to review the detected payment."
         content.sound = .default
-        content.userInfo["cardSourceID"] = sourceID
+        content.userInfo[sourceIDKey] = sourceID
 
         let request = UNNotificationRequest(
             identifier: identifier(for: sourceID),
@@ -38,14 +40,8 @@ enum CardDiscoveryNotifications {
                 return
             }
 
-            center.add(request) { error in
-                if let error {
-                    print(
-                        "Card discovery notification failed: "
-                        + error.localizedDescription
-                    )
-                }
-            }
+            // Best effort: the card still appears in Cards to record.
+            center.add(request)
         }
     }
 

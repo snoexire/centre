@@ -40,35 +40,6 @@ struct ExpenseDetailView: View {
         "Food", "Groceries", "Shopping", "Transport", "Other"
     ]
 
-    // MARK: - Names shown to the user
-
-    private func displayName(
-        for group: CentrePlaceGroup
-    ) -> String {
-        switch group {
-        case .mc:
-            return "Morningside College"
-        case .shho:
-            return "SHHO"
-        case .cc:
-            return "Chung Chi College"
-        case .cwc:
-            return "CWC"
-        case .lws:
-            return "Lee Woo Sing College"
-        case .wys:
-            return "Wu Yee Sun College"
-        case .uc:
-            return "United College"
-        case .na:
-            return "New Asia College"
-        case .shaw:
-            return "Shaw College"
-        case .cuhk:
-            return "YIA - CUHK"
-        }
-    }
-
     // MARK: - Suggestions
 
     private var needsDetails: Bool {
@@ -138,14 +109,6 @@ struct ExpenseDetailView: View {
         }
 
         return AliasSuggestion(group: group, isTentative: true)
-    }
-
-    private var isTentativeSuggestion: Bool {
-        guard let alias = aliasSuggestion else {
-            return false
-        }
-
-        return alias.isTentative && selectedGroup == alias.group
     }
 
     // A known card merchant alias wins. Otherwise, for Octopus and
@@ -219,7 +182,8 @@ struct ExpenseDetailView: View {
         return nearby + remaining
     }
 
-    private func serviceChoices(
+    // Services from catalog pins: nearby pins only, or all pins in the group.
+    private func pinServiceChoices(
         in group: CentrePlaceGroup,
         includeAll: Bool
     ) -> [ServiceChoice] {
@@ -251,7 +215,7 @@ struct ExpenseDetailView: View {
         for group: CentrePlaceGroup
     ) -> Bool {
         showingAllServices
-            || serviceChoices(
+            || pinServiceChoices(
                 in: group,
                 includeAll: false
             ).isEmpty
@@ -262,10 +226,19 @@ struct ExpenseDetailView: View {
             return []
         }
 
-        return serviceChoices(
+        var choices = pinServiceChoices(
             in: selectedGroup,
             includeAll: effectiveIncludeAll(for: selectedGroup)
         )
+
+        // Vending machines (and laundry and air-con in your college) are
+        // always offered, even without a pin nearby.
+        let general = CentrePlaceCatalog.generalPlace(in: selectedGroup)
+        for service in general.services
+        where !choices.contains(where: { $0.service == service }) {
+            choices.append(ServiceChoice(service: service, place: general))
+        }
+        return choices
     }
 
     private var hasMoreServices: Bool {
@@ -275,7 +248,7 @@ struct ExpenseDetailView: View {
         }
 
         let nearbyIDs = Set(
-            serviceChoices(
+            pinServiceChoices(
                 in: selectedGroup,
                 includeAll: false
             )
@@ -283,7 +256,7 @@ struct ExpenseDetailView: View {
         )
 
         let allIDs = Set(
-            serviceChoices(
+            pinServiceChoices(
                 in: selectedGroup,
                 includeAll: true
             )
@@ -412,10 +385,18 @@ struct ExpenseDetailView: View {
             return "Change location"
         }
 
-        if isTentativeSuggestion {
-            return "\(expense.merchant) is usually at…"
+        // The place is already saved, or the merchant is known:
+        // state it rather than guess.
+        if ExpensePlaceAnnotation.group(in: expense.merchant) != nil {
+            return "Place"
         }
 
+        if let alias = aliasSuggestion, selectedGroup == alias.group {
+            let merchant = ExpensePlaceAnnotation.merchant(in: expense.merchant)
+            return alias.isTentative ? "\(merchant) is usually at…" : "Place"
+        }
+
+        // Only a location-based guess (for example Octopus) is phrased as one.
         if hasCollegeSuggestion {
             return "Looks like you made a purchase at…"
         }
@@ -431,7 +412,7 @@ struct ExpenseDetailView: View {
                     choosingLocation = true
                 } label: {
                     HStack {
-                        Text(displayName(for: group))
+                        Text(group.name)
                             .font(.headline)
                             .foregroundStyle(.primary)
 
@@ -450,7 +431,7 @@ struct ExpenseDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(
-                    "\(displayName(for: group)), change location"
+                    "\(group.name), change location"
                 )
 
                 Text("Not here? Tap the location to change it.")
@@ -466,7 +447,7 @@ struct ExpenseDetailView: View {
                             selectGroup(group)
                         } label: {
                             HStack {
-                                Text(displayName(for: group))
+                                Text(group.name)
                                     .font(.headline)
                                     .foregroundStyle(.primary)
 
@@ -702,15 +683,24 @@ struct ExpenseDetailView: View {
 
         expense.category = choice.service.category
 
-        do {
-            try context.save()
+        guard save() else { return }
 
-            removePurchaseNotifications(
-                expenseIDs: [expense.notificationID]
+        if choice.service == .vendingMachine {
+            LearnedVendingMachines.learn(
+                group: selectedGroup,
+                latitude: expense.latitude,
+                longitude: expense.longitude,
+                accuracy: expense.locationAccuracy
             )
-        } catch {
-            context.rollback()
-            errorMessage = error.localizedDescription
+        }
+
+        // Card notifications name the merchant; Octopus ones never do.
+        if !isOctopus {
+            LearnedMerchants.remember(
+                merchant: ExpensePlaceAnnotation.merchant(in: expense.merchant),
+                group: selectedGroup,
+                service: choice.service
+            )
         }
     }
 
@@ -718,17 +708,7 @@ struct ExpenseDetailView: View {
         _ category: String
     ) {
         expense.category = category
-
-        do {
-            try context.save()
-
-            removePurchaseNotifications(
-                expenseIDs: [expense.notificationID]
-            )
-        } catch {
-            context.rollback()
-            errorMessage = error.localizedDescription
-        }
+        save()
     }
 
     private func savePlaceSelection(_ group: CentrePlaceGroup) {
@@ -736,33 +716,25 @@ struct ExpenseDetailView: View {
             group: group,
             preserving: expense.merchant
         )
+        save()
+    }
 
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            errorMessage = error.localizedDescription
+    private func deleteExpense() {
+        context.delete(expense)
+        if save() {
+            dismiss()
         }
     }
 
-    // MARK: - Delete expense
-
-    private func deleteExpense() {
-        let expenseID = expense.notificationID
-
-        context.delete(expense)
-
+    @discardableResult
+    private func save() -> Bool {
         do {
             try context.save()
-
-            removePurchaseNotifications(
-                expenseIDs: [expenseID]
-            )
-
-            dismiss()
+            return true
         } catch {
             context.rollback()
             errorMessage = error.localizedDescription
+            return false
         }
     }
 }

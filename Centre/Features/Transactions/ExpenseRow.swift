@@ -1,8 +1,5 @@
 import SwiftUI
-import SwiftData
 import Foundation
-import CoreLocation
-import UserNotifications
 
 // MARK: - Transaction row
 

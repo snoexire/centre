@@ -93,7 +93,7 @@ struct ManualExpensePlaceSelectionTests {
         var selection = ExpensePlaceSelection()
         #expect(selection.place == nil)
 
-        selection.selectSuggestion("MC")
+        selection.enterManualPlace("MC")
         let updatedDraft = selection.applying(to: draft)
 
         #expect(selection.place == "MC")
@@ -124,7 +124,7 @@ struct ManualExpensePlaceSelectionTests {
             place: ExpensePlaceAnnotation.place(in: persistedMerchant)
         )
 
-        selection.selectSuggestion("SHHO")
+        selection.enterManualPlace("SHHO")
         draft = selection.applying(to: draft)
 
         #expect(draft.merchant == "FOTD · Place: SHHO")
@@ -214,7 +214,7 @@ struct ManualExpensePlaceSelectionTests {
         draft.paymentMethod = "Cash"
         let original = draft
         var selection = ExpensePlaceSelection()
-        selection.selectSuggestion("Morningside Café")
+        selection.enterManualPlace("Morningside Café")
         draft = selection.applying(to: draft)
         var expected = original
         expected.merchant = "My own merchant text · Place: Morningside Café"
@@ -385,11 +385,11 @@ struct ManualExpensePlaceSelectionTests {
     @Test("College and area browsing uses catalog membership without coordinates")
     func campusBrowsingWithoutCoordinates() {
         let picker = ExpensePlacePickerState(selection: ExpensePlaceSelection())
-        #expect(picker.campusGroups == [.mc, .shho, .cc, .cuhk])
-        #expect(picker.venues(in: .cc).map(\.id) == ["cc-canteen"])
-        #expect(picker.venues(in: .cuhk).map(\.id) == ["cuhk-yia"])
+        #expect(picker.campusGroups == CentrePlaceGroup.allCases)
+        #expect(picker.venues(in: .cc).first?.id == "cc-canteen")
+        #expect(picker.venues(in: .cuhk).first?.id == "cuhk-yia")
         #expect(picker.venues(in: .mc).allSatisfy { $0.group == .mc })
-        #expect(picker.venues(in: .cwc).isEmpty)
+        #expect(picker.venues(in: .wys).allSatisfy { $0.group == .wys })
         // Merely opening a group's venues leaves the purchase unselected.
         #expect(picker.selection.place == nil)
         #expect(picker.selection.venueID == nil)
@@ -571,7 +571,7 @@ struct ManualExpensePlaceSelectionTests {
         reopened.acceptPlaceSelection(selection)
         #expect(reopened.merchant == "Morningside Canteen")
         #expect(ExpensePlaceAnnotation.displayText(in: selection.applying(to: reopened).merchant)
-                == "Morningside Canteen · Place: SHHO Café")
+                == "Morningside Canteen · SHHO Café")
     }
 
     @Test("Switching an unedited generated recipient to a custom area clears only that recipient")
@@ -592,10 +592,10 @@ struct ManualExpensePlaceSelectionTests {
 
     @Test("Display deduplication preserves distinct custom recipients and annotations")
     func recipientAndPlaceDisplay() {
-        #expect(ExpensePlaceAnnotation.displayText(in: "Uniqlo · Place: Central") == "Uniqlo · Place: Central")
+        #expect(ExpensePlaceAnnotation.displayText(in: "Uniqlo · Place: Central") == "Uniqlo · Central")
         #expect(ExpensePlaceAnnotation.displayText(in: "Place: Central") == "Central")
         #expect(ExpensePlaceAnnotation.displayText(in: "Uniqlo") == "Uniqlo")
-        #expect(ExpensePlaceAnnotation.displayText(in: "FOTD · Place: MC — Canteen") == "FOTD · Place: MC — Canteen")
+        #expect(ExpensePlaceAnnotation.displayText(in: "FOTD · Place: MC — Canteen") == "FOTD · Morningside Canteen")
     }
 }
 
@@ -804,7 +804,7 @@ struct GroceryCategoryTests {
     func venueCategories() {
         var selection = ExpensePlaceSelection()
         #expect(selection.primaryCategories.isEmpty)
-        selection.selectSuggestion("MC")
+        selection.enterManualPlace("MC")
         #expect(selection.primaryCategories.isEmpty)
         selection.selectVenue(id: "cc-canteen")
         #expect(selection.primaryCategories == ["Food"])
@@ -1567,10 +1567,7 @@ private final class CardApprovalFixture {
         let event = PaymentImportEvent(
             fingerprint: fingerprint,
             notificationDate: paymentDate,
-            source: "walletAutomation",
-            title: "",
-            subtitle: "",
-            body: ""
+            source: "walletAutomation"
         )
         event.id = id
         event.status = "awaitingSourceApproval"

@@ -13,6 +13,9 @@ struct CentreApp: App {
         expenseEditingRepository = LocalExpenseEditingRepository(
             container: CentreDataStore.container
         )
+        PaymentImportService.clearStoredNotificationText(
+            container: CentreDataStore.container
+        )
     }
 
     var body: some Scene {

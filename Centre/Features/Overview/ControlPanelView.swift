@@ -4,8 +4,8 @@ struct ControlPanelView: View {
     @Environment(\.dismiss)
     private var dismiss
 
-    @ObservedObject var purchaseLocationTester: CentreLocationTester
-    let createTestPurchase: () -> Void
+    @AppStorage(HomeCollege.key)
+    private var homeCollege = ""
 
     var body: some View {
         List {
@@ -23,6 +23,17 @@ struct ControlPanelView: View {
                 }
             }
 
+            Section {
+                Picker("My college", selection: $homeCollege) {
+                    Text("Not set").tag("")
+                    ForEach(HomeCollege.choices) { group in
+                        Text(group.name).tag(group.rawValue)
+                    }
+                }
+            } footer: {
+                Text("Laundry and air-con are only offered for payments in your college.")
+            }
+
             if CaptureLogFeature.isEnabled {
                 Section("Beta diagnostics") {
                     NavigationLink {
@@ -33,7 +44,7 @@ struct ControlPanelView: View {
                 }
             }
 
-            Section("About") {
+            Section {
                 LabeledContent("Centre Beta 1") {
                     Text(CentreVersion.description(info: Bundle.main.infoDictionary ?? [:]))
                 }
@@ -43,15 +54,16 @@ struct ControlPanelView: View {
                 NavigationLink("Privacy") {
                     CentrePrivacyView()
                 }
+            } header: {
+                Text("About")
+            } footer: {
+                Text("Campus place data © OpenStreetMap contributors, ODbL.")
             }
 
             #if DEBUG
             Section("Development") {
                 NavigationLink {
-                    LocationTestView(
-                        purchaseLocationTester: purchaseLocationTester,
-                        createTestPurchase: createTestPurchase
-                    )
+                    LocationTestView()
                 } label: {
                     Label("Admin Tools", systemImage: "wrench.and.screwdriver")
                 }

@@ -1,8 +1,5 @@
 import SwiftUI
 import SwiftData
-import Foundation
-import CoreLocation
-import UserNotifications
 
 // MARK: - Overview
 
@@ -19,22 +16,14 @@ struct ContentView: View {
 
     @State private var selectedMonth = Date()
     @State private var showingAddExpense = false
-    @State private var showingLocationTest = false
-
-    @State private var showingTestSaveError = false
-    @State private var testSaveError = ""
+    @State private var showingControlPanel = false
+    @State private var deleteError: String?
 
     @StateObject private var notificationRouter =
         CentreNotificationRouter.shared
 
-    @State private var notificationExpense: CentreExpense?
     @State private var cardApprovalSourceID: String?
-
-    @StateObject private var purchaseLocationTester =
-        CentreLocationTester()
-
-    @State private var locationExpenseID: String?
-    @State private var arrivingExpenseID: String? = nil
+    @State private var arrivingExpenseID: String?
 
     @State private var expensePendingDeletion: CentreExpense?
     @State private var showingDeleteConfirmation = false
@@ -71,19 +60,10 @@ struct ContentView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint("Edit your monthly budget")
-
-
                     }
                     .padding(.vertical, 4)
                 }
-                .listRowInsets(
-                    EdgeInsets(
-                        top: 0,
-                        leading: 0,
-                        bottom: 0,
-                        trailing: 0
-                    )
-                )
+                .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
 
@@ -97,7 +77,7 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        showingLocationTest = true
+                        showingControlPanel = true
                     } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
@@ -123,14 +103,9 @@ struct ContentView: View {
                     monthlyBudgetInCents = newBudgetInCents
                 }
             }
-            .sheet(isPresented: $showingLocationTest) {
+            .sheet(isPresented: $showingControlPanel) {
                 NavigationStack {
-                    ControlPanelView(
-                        purchaseLocationTester: purchaseLocationTester,
-                        createTestPurchase: {
-                            createTestPurchase()
-                        }
-                    )
+                    ControlPanelView()
                 }
             }
             .sheet(
@@ -145,26 +120,6 @@ struct ContentView: View {
                     )
                 }
             }
-            .sheet(item: $notificationExpense) { expense in
-                NavigationStack {
-                    ExpenseDetailView(expense: expense)
-                        .toolbar {
-                            ToolbarItem(
-                                placement: .confirmationAction
-                            ) {
-                                Button("Done") {
-                                    notificationExpense = nil
-                                }
-                            }
-                        }
-                }
-            }
-            .onChange(
-                of: notificationRouter.pendingExpenseID,
-                initial: true
-            ) {
-                openNotificationExpense()
-            }
             .onChange(
                 of: notificationRouter.pendingCardSourceID,
                 initial: true
@@ -173,9 +128,6 @@ struct ContentView: View {
                 guard let sourceID else { return }
                 cardApprovalSourceID = sourceID
                 notificationRouter.pendingCardSourceID = nil
-            }
-            .onChange(of: expenses.count) {
-                openNotificationExpense()
             }
             .onChange(of: expenses.map(\.notificationID)) { oldIDs, newIDs in
                 let oldSet = Set(oldIDs)
@@ -196,18 +148,16 @@ struct ContentView: View {
                     }
                 }
             }
-            .onChange(
-                of: purchaseLocationTester.location?.timestamp
-            ) {
-                savePurchaseLocation()
-            }
             .alert(
-                "Centre issue",
-                isPresented: $showingTestSaveError
+                "The transaction could not be deleted",
+                isPresented: Binding(
+                    get: { deleteError != nil },
+                    set: { if !$0 { deleteError = nil } }
+                )
             ) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(testSaveError)
+                Text(deleteError ?? "")
             }
             .alert(
                 "Permanently delete this transaction?",
@@ -243,53 +193,6 @@ struct ContentView: View {
         .tint(.indigo)
     }
     
-    // MARK: Budget setup
-
-    private var budgetSetupRow: some View {
-        Button {
-            showingBudgetEditor = true
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "chart.pie")
-                    .font(.title3)
-                    .foregroundStyle(.green)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(
-                        monthlyBudgetInCents > 0
-                            ? "Monthly budget"
-                            : "Set monthly budget"
-                    )
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
-
-                    Text(
-                        monthlyBudgetInCents > 0
-                            ? "\(hkd(monthlyBudgetInCents)) per month"
-                            : "Choose a monthly spending limit"
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                Text(monthlyBudgetInCents > 0 ? "Edit" : "Set")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.green)
-            }
-            .padding(16)
-            .background(
-                Color(.secondarySystemGroupedBackground),
-                in: RoundedRectangle(cornerRadius: 18)
-            )
-            .contentShape(
-                RoundedRectangle(cornerRadius: 18)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
     // MARK: Month selector
 
     private var monthSelector: some View {
@@ -476,190 +379,19 @@ struct ContentView: View {
         )
     }
 
-    // MARK: Notification navigation
-
-    private func openNotificationExpense() {
-        guard let expenseID =
-            notificationRouter.pendingExpenseID else {
-            return
-        }
-
-        guard let expense = expenses.first(where: {
-            $0.notificationID == expenseID
-        }) else {
-            return
-        }
-
-        notificationExpense = expense
-        notificationRouter.pendingExpenseID = nil
-    }
-
-    // MARK: Purchase location
-
-    private func savePurchaseLocation() {
-        guard let expenseID = locationExpenseID,
-              let location = purchaseLocationTester.location else {
-            return
-        }
-
-        guard let expense = expenses.first(where: {
-            $0.notificationID == expenseID
-        }) else {
-            locationExpenseID = nil
-            return
-        }
-
-        expense.latitude = location.coordinate.latitude
-        expense.longitude = location.coordinate.longitude
-        expense.locationAccuracy = location.horizontalAccuracy
-        expense.locationCapturedAt = location.timestamp
-
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            testSaveError = """
-            The purchase was saved, but its location \
-            could not be saved.
-
-            \(error.localizedDescription)
-            """
-            showingTestSaveError = true
-        }
-
-        locationExpenseID = nil
-    }
-
-    // MARK: Test purchase
-
-    private func createTestPurchase() {
-        let now = Date()
-
-        let expense = CentreExpense(
-            amountInCents: 1200,
-            merchant: "Test Octopus purchase",
-            category: "Needs details",
-            paymentMethod: "Octopus",
-            date: now
-        )
-
-        context.insert(expense)
-
-        do {
-            try context.save()
-            selectedMonth = now
-        } catch {
-            context.rollback()
-            testSaveError = error.localizedDescription
-            showingTestSaveError = true
-            return
-        }
-
-        let expenseID = expense.notificationID
-
-        locationExpenseID = expenseID
-        purchaseLocationTester.requestLocation()
-
-        Task { @MainActor in
-            await sendPurchaseNotification(
-                expenseID: expenseID
-            )
-        }
-    }
-
-    @MainActor
-    private func sendPurchaseNotification(
-        expenseID: String
-    ) async {
-        let center = UNUserNotificationCenter.current()
-
-        do {
-            let allowed = try await center.requestAuthorization(
-                options: [.alert, .sound]
-            )
-
-            guard expenses.contains(where: {
-                $0.notificationID == expenseID
-            }) else {
-                return
-            }
-
-            guard allowed else {
-                testSaveError = """
-                The purchase was saved, but notifications \
-                are not allowed. Enable them for Centre \
-                in Settings.
-                """
-                showingTestSaveError = true
-                return
-            }
-
-            let content = UNMutableNotificationContent()
-            content.title = "HK$12.00 Octopus purchase"
-            content.body = "What was this payment for?"
-            content.sound = .default
-            content.userInfo = [
-                "expenseID": expenseID
-            ]
-
-            let request = UNNotificationRequest(
-                identifier: "centre.purchase.\(expenseID)",
-                content: content,
-                trigger: UNTimeIntervalNotificationTrigger(
-                    timeInterval: 5,
-                    repeats: false
-                )
-            )
-
-            try await center.add(request)
-
-            if !expenses.contains(where: {
-                $0.notificationID == expenseID
-            }) {
-                removePurchaseNotifications(
-                    expenseIDs: [expenseID]
-                )
-            }
-        } catch {
-            testSaveError = """
-            The purchase was saved, but its notification \
-            could not be scheduled.
-
-            \(error.localizedDescription)
-            """
-            showingTestSaveError = true
-        }
-    }
-
-    // MARK: Preview deletion
+    // MARK: Deletion
 
     private func deletePreviewExpense(
         _ expense: CentreExpense
     ) {
-        let expenseID = expense.notificationID
-
         context.delete(expense)
 
         do {
             try context.save()
         } catch {
             context.rollback()
-            testSaveError = """
-            The transaction could not be deleted.
-
-            \(error.localizedDescription)
-            """
-            showingTestSaveError = true
-            return
+            deleteError = error.localizedDescription
         }
-
-        if locationExpenseID == expenseID {
-            locationExpenseID = nil
-        }
-
-        removePurchaseNotifications(
-            expenseIDs: [expenseID]
-        )
     }
 
     // MARK: Month navigation

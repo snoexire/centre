@@ -13,6 +13,8 @@ struct CampusMerchantRule {
     }
 
     let keyword: String
+    // Short name saved instead of the bank's full merchant text.
+    let name: String
     let kind: Kind
 
     // A card hold this merchant refunds later (for example the HK$1.00
@@ -25,14 +27,30 @@ enum CampusMerchantAliases {
     // Matching ignores case and needs whole words, so "IVM" does not
     // match inside a longer word.
     static let rules: [CampusMerchantRule] = [
-        CampusMerchantRule(keyword: "FOTD", kind: .campus(placeID: "mc-canteen")),
-        CampusMerchantRule(keyword: "SOCIAL CORNER", kind: .campus(placeID: "mc-cafe")),
+        CampusMerchantRule(keyword: "FOTD", name: "FOTD", kind: .campus(placeID: "mc-canteen")),
+        CampusMerchantRule(
+            keyword: "SOCIAL CORNER",
+            name: "Social Corner",
+            kind: .campus(placeID: "mc-cafe")
+        ),
         CampusMerchantRule(
             keyword: "IVM",
+            name: "IVM",
             kind: .campus(placeID: "mc-vending-1"),
             refundedHoldInCents: 100
         ),
-        CampusMerchantRule(keyword: "KEETA", kind: .online(category: "Food"))
+        // Ebeneezer's may appear under its official outlet name.
+        CampusMerchantRule(
+            keyword: "EBENEEZER",
+            name: "Ebeneezer's",
+            kind: .campus(placeID: "cc-lwc-halal")
+        ),
+        CampusMerchantRule(
+            keyword: "HALAL FOOD OUTLET",
+            name: "Ebeneezer's",
+            kind: .campus(placeID: "cc-lwc-halal")
+        ),
+        CampusMerchantRule(keyword: "KEETA", name: "Keeta", kind: .online(category: "Food"))
     ]
 
     static func rule(for merchant: String) -> CampusMerchantRule? {
@@ -48,11 +66,13 @@ enum CampusMerchantAliases {
         }
     }
 
+    // Built-in rules first, then merchants the user has placed before.
     static func group(for merchant: String) -> CentrePlaceGroup? {
-        guard case .campus(let placeID)? = rule(for: merchant)?.kind else {
-            return nil
+        if let rule = rule(for: merchant) {
+            guard case .campus(let placeID) = rule.kind else { return nil }
+            return CentrePlaceCatalog.place(withID: placeID)?.group
         }
-        return CentrePlaceCatalog.place(withID: placeID)?.group
+        return LearnedMerchants.place(for: merchant)?.group
     }
 
     // The merchant text and category to save for a recognised merchant,
@@ -60,11 +80,24 @@ enum CampusMerchantAliases {
     static func autoClassification(
         for merchant: String
     ) -> (merchant: String, category: String)? {
-        guard let rule = rule(for: merchant) else { return nil }
+        guard let rule = rule(for: merchant) else {
+            guard let learned = LearnedMerchants.place(for: merchant),
+                  let name = LearnedMerchants.normalizedName(merchant) else {
+                return nil
+            }
+            return (
+                ExpensePlaceAnnotation.applying(
+                    group: learned.group,
+                    service: learned.service.rawValue,
+                    preserving: name.capitalized
+                ),
+                learned.service.category
+            )
+        }
 
         switch rule.kind {
         case .online(let category):
-            return (merchant, category)
+            return (rule.name, category)
 
         case .campus(let placeID):
             guard let place = CentrePlaceCatalog.place(withID: placeID),
@@ -75,7 +108,7 @@ enum CampusMerchantAliases {
                 ExpensePlaceAnnotation.applying(
                     group: place.group,
                     service: service.rawValue,
-                    preserving: merchant
+                    preserving: rule.name
                 ),
                 service.category
             )

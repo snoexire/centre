@@ -36,26 +36,20 @@ struct PaymentSourcesView: View {
         "Other"
     ]
 
+    // A label is tracked once the user has reviewed or switched it on.
+    private func isTracked(_ source: PaymentSourceSettings) -> Bool {
+        !source.isRemoved
+            && (source.hasReviewedDiscovery
+                || source.hasEverEnabledRecording
+                || source.recordingEnabled)
+    }
+
     private var trackedSources: [PaymentSourceSettings] {
-        sources.filter {
-            !$0.isRemoved
-                && (
-                    $0.hasReviewedDiscovery
-                    || $0.hasEverEnabledRecording
-                    || $0.recordingEnabled
-                )
-        }
+        sources.filter(isTracked)
     }
 
     private var availableSources: [PaymentSourceSettings] {
-        let available = sources.filter {
-            $0.isRemoved
-                || (
-                    !$0.hasReviewedDiscovery
-                    && !$0.hasEverEnabledRecording
-                    && !$0.recordingEnabled
-                )
-        }
+        let available = sources.filter { !isTracked($0) }
 
         let newlyDetected = available.filter { !$0.isRemoved }
         let previouslyRemoved = available.filter { $0.isRemoved }
@@ -324,15 +318,10 @@ struct PaymentSourcesView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
+                // Waiting payments are always HKD.
                 if let cents = event.parsedAmountInCents {
-                    Text(
-                        (Double(cents) / 100).formatted(
-                            .currency(
-                                code: event.parsedCurrencyCode ?? "HKD"
-                            )
-                        )
-                    )
-                    .font(.headline)
+                    Text(hkd(cents))
+                        .font(.headline)
                 }
 
                 if let merchant = event.parsedMerchant {
@@ -374,12 +363,7 @@ struct PaymentSourcesView: View {
             return
         }
         initialApprovalSourceID = nil
-        approvalSession.begin(
-            PaymentImportService.approvalCandidate(
-                for: source,
-                waitingEvents: waitingEvents
-            )
-        )
+        beginApproval(for: source)
         showingAvailableLabels = true
     }
 
@@ -387,7 +371,6 @@ struct PaymentSourcesView: View {
         approvalSession.cancel()
     }
 
-    @MainActor
     private func confirmApproval() {
         guard let sourceID = approvalSession.candidate?.sourceID else { return }
         switch approvalSession.confirm() {
@@ -401,7 +384,6 @@ struct PaymentSourcesView: View {
         }
     }
 
-    @MainActor
     private func remove(_ source: PaymentSourceSettings) {
         do {
             try PaymentImportService.removeSource(
@@ -415,7 +397,6 @@ struct PaymentSourcesView: View {
         sourceToRemove = nil
     }
 
-    @MainActor
     private func saveChanges() {
         do {
             try context.save()
@@ -441,11 +422,7 @@ private struct CardApprovalConfirmationView: View {
 
             if let payment = candidate.payment {
                 Section("Latest detected payment") {
-                    LabeledContent(
-                        "Amount",
-                        value: (Double(payment.amountInCents) / 100)
-                            .formatted(.currency(code: payment.currencyCode))
-                    )
+                    LabeledContent("Amount", value: hkd(payment.amountInCents))
                     LabeledContent("Paid to", value: payment.merchant)
                     LabeledContent(
                         "Date",

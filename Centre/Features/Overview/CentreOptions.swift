@@ -1,8 +1,4 @@
-import SwiftUI
-import SwiftData
 import Foundation
-import CoreLocation
-import UserNotifications
 
 // MARK: - Shared values
 

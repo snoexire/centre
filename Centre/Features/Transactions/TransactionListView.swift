@@ -1,8 +1,6 @@
 import SwiftUI
 import SwiftData
 import Foundation
-import CoreLocation
-import UserNotifications
 
 // MARK: - Filtered transactions
 
@@ -163,29 +161,17 @@ struct TransactionListView: View {
     }
 
     private func deletePendingExpenses() {
-        let recordsToDelete = recordsPendingDeletion
+        defer { recordsPendingDeletion = [] }
 
-        let expenseIDs = recordsToDelete.map {
-            $0.notificationID
+        for expense in recordsPendingDeletion {
+            context.delete(expense)
         }
 
         do {
-            for expense in recordsToDelete {
-                context.delete(expense)
-            }
-
             try context.save()
         } catch {
             context.rollback()
-            recordsPendingDeletion = []
             deleteError = error.localizedDescription
-            return
         }
-
-        recordsPendingDeletion = []
-
-        removePurchaseNotifications(
-            expenseIDs: expenseIDs
-        )
     }
 }

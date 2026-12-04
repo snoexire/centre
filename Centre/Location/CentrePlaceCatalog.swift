@@ -6,10 +6,15 @@ import CoreLocation
 enum CentrePlaceService: String, CaseIterable, Identifiable {
     case canteen = "Canteen"
     case cafe = "Café"
+    case fastFood = "Fast food"
+    case bakery = "Bakery"
+    case vendingMachine = "Vending machine"
+    case supermarket = "Supermarket"
+    case convenienceStore = "Convenience store"
+    case shop = "Shop"
+    case bookstore = "Bookstore"
     case airConditioning = "Air conditioning"
     case laundry = "Laundry"
-    case vendingMachine = "Vending machine"
-    case bookstore = "Bookstore"
 
     var id: String {
         rawValue
@@ -17,14 +22,17 @@ enum CentrePlaceService: String, CaseIterable, Identifiable {
 
     var category: String {
         switch self {
-        case .canteen, .cafe, .vendingMachine:
+        case .canteen, .cafe, .fastFood, .bakery, .vendingMachine:
             return "Food"
+
+        case .supermarket, .convenienceStore:
+            return "Groceries"
+
+        case .shop, .bookstore:
+            return "Shopping"
 
         case .airConditioning, .laundry:
             return "Bills"
-
-        case .bookstore:
-            return "Shopping"
         }
     }
 }
@@ -42,11 +50,36 @@ enum CentrePlaceGroup: String, CaseIterable, Identifiable {
     case na = "NA"
     case shaw = "SHAW"
 
-    // Campus buildings that do not belong to a college.
+    // Campus buildings and University Station shops outside the colleges.
     case cuhk = "CUHK"
 
     var id: String {
         rawValue
+    }
+
+    // "Morningside College"
+    var name: String {
+        switch self {
+        case .cuhk: "CUHK campus"
+        case .shho: "S.H. Ho College"
+        default: "\(shortName) College"
+        }
+    }
+
+    // "Morningside", used for generic labels such as "New Asia Canteen".
+    var shortName: String {
+        switch self {
+        case .mc: "Morningside"
+        case .shho: "S.H. Ho"
+        case .cc: "Chung Chi"
+        case .cwc: "CW Chu"
+        case .lws: "Lee Woo Sing"
+        case .wys: "Wu Yee Sun"
+        case .uc: "United"
+        case .na: "New Asia"
+        case .shaw: "Shaw"
+        case .cuhk: "CUHK"
+        }
     }
 }
 
@@ -67,6 +100,11 @@ struct CentrePlace: Identifiable {
 
     // Only these services should be offered for this place.
     let services: [CentrePlaceService]
+
+    // Laundry and air-con are only offered in the user's own college.
+    var isResidential: Bool {
+        services.allSatisfy { $0 == .airConditioning || $0 == .laundry }
+    }
 
     init(
         id: String,
@@ -97,24 +135,20 @@ struct CentrePlace: Identifiable {
 // MARK: - Location catalog
 
 enum CentrePlaceCatalog {
-    // Add new places to this list.
+    // Add new places to this list. Keep IDs unchanged once added.
     //
-    // Coordinates come from the supplied location list.
-    // The default 40 m radius is an initial testing value.
-    // Nearby places may overlap and must remain user-confirmed.
+    // Places first came from the user's own list; the rest are from
+    // OpenStreetMap (© OpenStreetMap contributors, ODbL), cross-checked
+    // in Dec 2026 against CUHK's lists:
+    //   https://www.fno.cuhk.edu.hk/staff/on-campus-catering-outlets/
+    //   https://www.cuhk.edu.hk/english/campus/accommodation.html
+    // Names are what students call a place, not always the official name.
+    // Members-only clubs are left out: students cannot pay there.
+    // Outlets without their own OSM pin use their building's pin.
+    // Pins are usually a building's centre, so the 40 m radius is a
+    // suggestion, never a boundary.
 
-    static let places: [CentrePlace] = [
-
-        // MARK: Chung Chi
-
-        CentrePlace(
-            id: "cc-canteen",
-            name: "CC Canteen",
-            group: .cc,
-            latitude: 22.41677,
-            longitude: 114.20974,
-            services: [.canteen]
-        ),
+    static let bundledPlaces: [CentrePlace] = [
 
         // MARK: Morningside
 
@@ -126,7 +160,6 @@ enum CentrePlaceCatalog {
             longitude: 114.21049,
             services: [.canteen]
         ),
-
         CentrePlace(
             id: "mc-cafe",
             name: "Morningside Café",
@@ -135,7 +168,6 @@ enum CentrePlaceCatalog {
             longitude: 114.21038,
             services: [.cafe]
         ),
-
         CentrePlace(
             id: "mc-vending-1",
             name: "Morningside Vending Machine",
@@ -144,7 +176,6 @@ enum CentrePlaceCatalog {
             longitude: 114.21040,
             services: [.vendingMachine]
         ),
-
         CentrePlace(
             id: "mc-vending-2",
             name: "Morningside Vending Machine",
@@ -153,17 +184,13 @@ enum CentrePlaceCatalog {
             longitude: 114.21044,
             services: [.vendingMachine]
         ),
-
         CentrePlace(
             id: "mc-residential-services",
             name: "Morningside College",
             group: .mc,
             latitude: 22.41894,
             longitude: 114.21030,
-            services: [
-                .airConditioning,
-                .laundry
-            ]
+            services: [.airConditioning, .laundry]
         ),
 
         // MARK: S.H. Ho
@@ -176,7 +203,6 @@ enum CentrePlaceCatalog {
             longitude: 114.21024,
             services: [.canteen]
         ),
-
         CentrePlace(
             id: "shho-cafe",
             name: "SHHO Café",
@@ -186,7 +212,210 @@ enum CentrePlaceCatalog {
             services: [.cafe]
         ),
 
-        // MARK: CUHK campus buildings
+        // MARK: Chung Chi
+
+        CentrePlace(
+            id: "cc-canteen",
+            name: "CC Canteen",
+            group: .cc,
+            latitude: 22.41677,
+            longitude: 114.20974,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "cc-staff-club",
+            // Opposite the chapel. Listed as members-only, but students eat here.
+            name: "Chung Chi Staff Club",
+            group: .cc,
+            latitude: 22.41595,
+            longitude: 114.20769,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "cc-orchid-lodge",
+            name: "Orchid Lodge",
+            group: .cc,
+            latitude: 22.41554,
+            longitude: 114.20770,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "cc-lwc-cafe",
+            name: "Li Wai Chun Building Café",
+            group: .cc,
+            latitude: 22.41488,
+            longitude: 114.20724,
+            services: [.cafe]
+        ),
+        CentrePlace(
+            id: "cc-lwc-halal",
+            // Officially "Li Wai Chun Building Halal Food Outlet".
+            name: "Ebeneezer's",
+            group: .cc,
+            latitude: 22.41502,
+            longitude: 114.20713,
+            services: [.fastFood]
+        ),
+        CentrePlace(
+            id: "cc-tea-house",
+            // LG2, Kunkle Student Centre.
+            name: "Tea House",
+            group: .cc,
+            latitude: 22.41735,
+            longitude: 114.20868,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "cc-paper-coffee",
+            name: "Paper & Coffee",
+            group: .cc,
+            latitude: 22.41715,
+            longitude: 114.20883,
+            services: [.cafe]
+        ),
+        CentrePlace(
+            id: "cc-the-stage",
+            name: "The Stage",
+            group: .cc,
+            latitude: 22.41199,
+            longitude: 114.21084,
+            services: [.canteen]
+        ),
+
+        // MARK: CW Chu
+
+        CentrePlace(
+            id: "cwc-canteen",
+            name: "CW Chu Canteen",
+            group: .cwc,
+            latitude: 22.42533,
+            longitude: 114.20629,
+            services: [.canteen]
+        ),
+
+        // MARK: Lee Woo Sing
+
+        CentrePlace(
+            id: "lws-ws-pavilion",
+            name: "WS Pavilion",
+            group: .lws,
+            latitude: 22.42238,
+            longitude: 114.20420,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "lws-cafe-tolo",
+            name: "Cafe Tolo",
+            group: .lws,
+            latitude: 22.42238,
+            longitude: 114.20420,
+            services: [.cafe]
+        ),
+        CentrePlace(
+            id: "lws-harmony",
+            name: "The Harmony",
+            group: .lws,
+            latitude: 22.42240,
+            longitude: 114.20412,
+            services: [.canteen]
+        ),
+
+        // MARK: Wu Yee Sun
+
+        CentrePlace(
+            id: "wys-canteen",
+            // LG/F, West Block.
+            name: "Wu Yee Sun Canteen",
+            group: .wys,
+            latitude: 22.42215,
+            longitude: 114.20262,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "wys-staff-dining",
+            // G/F, West Block.
+            name: "Wu Yee Sun Staff Dining Room",
+            group: .wys,
+            latitude: 22.42215,
+            longitude: 114.20262,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "wys-cafe",
+            name: "Wu Yee Sun Café",
+            group: .wys,
+            latitude: 22.42215,
+            longitude: 114.20262,
+            services: [.cafe]
+        ),
+
+        // MARK: United
+
+        CentrePlace(
+            id: "uc-canteen",
+            name: "United College Canteen",
+            group: .uc,
+            latitude: 22.42099,
+            longitude: 114.20597,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "uc-si-yuan",
+            // LG, T.C. Cheng Building.
+            name: "Si Yuan Amenities Centre",
+            group: .uc,
+            latitude: 22.42133,
+            longitude: 114.20452,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "uc-staff-canteen",
+            name: "United College Staff Canteen",
+            group: .uc,
+            latitude: 22.42098,
+            longitude: 114.20583,
+            services: [.canteen]
+        ),
+
+        // MARK: New Asia
+
+        CentrePlace(
+            id: "na-canteen",
+            name: "New Asia Canteen",
+            group: .na,
+            latitude: 22.42096,
+            longitude: 114.20912,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "na-coffee-shop",
+            name: "New Asia Coffee Shop",
+            group: .na,
+            latitude: 22.42096,
+            longitude: 114.20912,
+            services: [.cafe]
+        ),
+        CentrePlace(
+            id: "na-staff-canteen",
+            name: "New Asia Staff Canteen",
+            group: .na,
+            latitude: 22.42102,
+            longitude: 114.20932,
+            services: [.canteen]
+        ),
+
+        // MARK: Shaw
+
+        CentrePlace(
+            id: "shaw-canteen",
+            name: "Café Shaw",
+            group: .shaw,
+            latitude: 22.42231,
+            longitude: 114.20079,
+            services: [.canteen]
+        ),
+
+        // MARK: CUHK central campus
 
         CentrePlace(
             id: "cuhk-yia",
@@ -194,18 +423,181 @@ enum CentrePlaceCatalog {
             group: .cuhk,
             latitude: 22.41643,
             longitude: 114.21089,
-            services: [
-                .cafe,
-                .bookstore,
-                .vendingMachine
-            ]
+            services: [.cafe, .bookstore, .vendingMachine]
+        ),
+        CentrePlace(
+            id: "cuhk-bfc-canteen",
+            name: "Benjamin Franklin Centre Canteen",
+            group: .cuhk,
+            latitude: 22.41836,
+            longitude: 114.20498,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "cuhk-bfc-staff-canteen",
+            name: "Benjamin Franklin Centre Staff Canteen",
+            group: .cuhk,
+            latitude: 22.41857,
+            longitude: 114.20540,
+            services: [.canteen]
+        ),
+        CentrePlace(
+            id: "cuhk-bfc-coffee-corner",
+            name: "Benjamin Franklin Centre Coffee Corner",
+            group: .cuhk,
+            latitude: 22.41836,
+            longitude: 114.20545,
+            services: [.cafe]
+        ),
+        CentrePlace(
+            id: "cuhk-women-coop",
+            name: "Women Cooperative Store",
+            group: .cuhk,
+            latitude: 22.41828,
+            longitude: 114.20556,
+            services: [.fastFood]
+        ),
+        CentrePlace(
+            id: "cuhk-fusion",
+            name: "fusion",
+            group: .cuhk,
+            latitude: 22.41818,
+            longitude: 114.20460,
+            services: [.supermarket]
+        ),
+        CentrePlace(
+            id: "cuhk-happy-corner",
+            name: "CU Happy Corner",
+            group: .cuhk,
+            latitude: 22.41828,
+            longitude: 114.20468,
+            services: [.shop]
+        ),
+        CentrePlace(
+            id: "cuhk-lsk-snack-bar",
+            // LG, Lee Shau Kee Building.
+            name: "Lee Shau Kee Snack Bar",
+            group: .cuhk,
+            latitude: 22.41948,
+            longitude: 114.20369,
+            services: [.fastFood]
+        ),
+        CentrePlace(
+            id: "cuhk-untitled-coffee",
+            // LG05, John Fulton Centre.
+            name: "Untitled Coffee",
+            group: .cuhk,
+            latitude: 22.41822,
+            longitude: 114.20468,
+            services: [.cafe]
+        ),
+        CentrePlace(
+            id: "cuhk-art-museum-cafe",
+            // Lo Kwee Seong Pavilion.
+            name: "Art Museum Café",
+            group: .cuhk,
+            latitude: 22.41887,
+            longitude: 114.20635,
+            services: [.cafe]
+        ),
+        CentrePlace(
+            id: "cuhk-inno330",
+            // LG/F, Chan Kwan Tung Inter-University Hall.
+            name: "Inno330",
+            group: .cuhk,
+            latitude: 22.41989,
+            longitude: 114.21075,
+            services: [.cafe]
+        ),
+        CentrePlace(
+            id: "cuhk-bms-subway",
+            name: "Subway (Basic Medical Sciences)",
+            group: .cuhk,
+            latitude: 22.41955,
+            longitude: 114.20855,
+            services: [.fastFood]
+        ),
+        CentrePlace(
+            id: "cuhk-bookstore",
+            name: "University Bookstore",
+            group: .cuhk,
+            latitude: 22.41625,
+            longitude: 114.21076,
+            services: [.bookstore]
+        ),
+        CentrePlace(
+            id: "cuhk-cup-corner",
+            name: "CUP Corner",
+            group: .cuhk,
+            latitude: 22.41851,
+            longitude: 114.20907,
+            services: [.bookstore]
+        ),
+
+        // MARK: University Station and CUHK Medical Centre
+
+        CentrePlace(
+            id: "cuhk-station-maxims-mx",
+            name: "Maxim's MX",
+            group: .cuhk,
+            latitude: 22.41366,
+            longitude: 114.21043,
+            services: [.fastFood]
+        ),
+        CentrePlace(
+            id: "cuhk-station-maxims-cakes",
+            name: "Maxim's Cakes",
+            group: .cuhk,
+            latitude: 22.41359,
+            longitude: 114.21041,
+            services: [.bakery]
+        ),
+        CentrePlace(
+            id: "cuhk-station-hung-fook-tong",
+            name: "Hung Fook Tong",
+            group: .cuhk,
+            latitude: 22.41353,
+            longitude: 114.21040,
+            services: [.fastFood]
+        ),
+        CentrePlace(
+            id: "cuhk-station-7-eleven",
+            name: "7-Eleven",
+            group: .cuhk,
+            latitude: 22.41346,
+            longitude: 114.21038,
+            services: [.convenienceStore]
+        ),
+        CentrePlace(
+            id: "cuhk-station-tong-kee",
+            name: "Tong Kee Bao Dim",
+            group: .cuhk,
+            latitude: 22.41312,
+            longitude: 114.21028,
+            services: [.bakery]
+        ),
+        CentrePlace(
+            id: "cuhk-medical-centre-cafe",
+            name: "Cafe Yuanyang",
+            group: .cuhk,
+            latitude: 22.41330,
+            longitude: 114.21097,
+            services: [.cafe]
         )
     ]
 
     // MARK: - Lookup helpers
 
+    // Every place Centre can suggest: bundled pins, vending machines learned
+    // from your own payments, and laundry and air-con only in your college.
+    static var places: [CentrePlace] {
+        bundledPlaces.filter { !$0.isResidential || $0.group == HomeCollege.current }
+            + LearnedVendingMachines.places
+    }
+
+    // Lookup by ID ignores the college filter, so saved choices still resolve.
     static func place(withID id: String) -> CentrePlace? {
-        places.first { $0.id == id }
+        (bundledPlaces + LearnedVendingMachines.places).first { $0.id == id }
     }
 
     static func places(
@@ -213,4 +605,34 @@ enum CentrePlaceCatalog {
     ) -> [CentrePlace] {
         places.filter { $0.group == group }
     }
+
+    // Options offered in a group even with no pin nearby: a vending machine
+    // anywhere, plus laundry and air-con in your own college. Never used for
+    // location matching.
+    static func generalPlace(in group: CentrePlaceGroup) -> CentrePlace {
+        let anchor = bundledPlaces.first { $0.group == group }
+        let residential: [CentrePlaceService] = group == HomeCollege.current
+            ? [.airConditioning, .laundry]
+            : []
+        return CentrePlace(
+            id: "\(group.rawValue.lowercased())-general",
+            name: group.name,
+            group: group,
+            latitude: anchor?.latitude ?? 0,
+            longitude: anchor?.longitude ?? 0,
+            services: [.vendingMachine] + residential
+        )
+    }
+}
+
+// The college the user lives in, chosen in the Control panel.
+enum HomeCollege {
+    static let key = "centre.homeCollege"
+
+    static var current: CentrePlaceGroup? {
+        UserDefaults.standard.string(forKey: key)
+            .flatMap(CentrePlaceGroup.init(rawValue:))
+    }
+
+    static let choices = CentrePlaceGroup.allCases.filter { $0 != .cuhk }
 }

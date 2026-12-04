@@ -1,11 +1,8 @@
-import SwiftUI
-import SwiftData
 import Foundation
-import CoreLocation
-import UserNotifications
 
 func hkd(_ cents: Int) -> String {
-    (Double(cents) / 100).formatted(
+    // Decimal keeps cents exact; Double can round them.
+    (Decimal(cents) / 100).formatted(
         .currency(code: "HKD")
             .locale(Locale(identifier: "en_HK"))
     )

@@ -1,109 +1,56 @@
 import Foundation
 
+// Octopus notifications look like:
+//   title "Octopus", subtitle "HK$62.00 Purchase" or "HK$12.40 for Train".
+// The body only holds the remaining balance, so it is not read.
 enum OctopusNotificationParser {
-    struct Payment: Equatable {
-        let amountInCents: Int
-        let merchant: String
-        let category: String
-        let paymentMethod: String
-        let date: Date
-        let needsDetails: Bool
-    }
+    static let parserID = "octopus.en.v1"
 
-    enum Result: Equatable {
-        case payment(Payment)
-        case journeyInProgress
-        case unsupported
-    }
+    private static let amountPattern =
+        #/^HK\$\s*([0-9]+(?:,[0-9]{3})*)\.([0-9]{2})\s+(Purchase|for Train)$/#
+            .ignoresCase()
 
     static func parse(
         title: String,
         subtitle: String,
-        body: String,
         date: Date
-    ) -> Result {
-        let cleanTitle = title.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
+    ) -> WalletNotificationRouter.Result {
+        guard title.trimmingCharacters(in: .whitespacesAndNewlines)
+            .caseInsensitiveCompare("Octopus") == .orderedSame else {
+            return .unsupported
+        }
 
-        let cleanSubtitle = subtitle
+        // Wallet sometimes uses non-breaking spaces.
+        let subtitle = subtitle
             .replacingOccurrences(of: "\u{00A0}", with: " ")
             .replacingOccurrences(of: "\u{202F}", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
-        guard cleanTitle.caseInsensitiveCompare("Octopus")
-                == .orderedSame else {
-            return .unsupported
+        if subtitle.caseInsensitiveCompare("Trip in Progress") == .orderedSame {
+            return .ignored(.journeyInProgress)
         }
 
-        if cleanSubtitle.caseInsensitiveCompare(
-            "Trip in Progress"
-        ) == .orderedSame {
-            return .journeyInProgress
-        }
-
-        let pattern =
-            #"^HK\$\s*([0-9]+(?:,[0-9]{3})*)\.([0-9]{2})\s+(Purchase|for Train)$"#
-
-        guard let expression = try? NSRegularExpression(
-            pattern: pattern,
-            options: [.caseInsensitive]
-        ) else {
-            return .unsupported
-        }
-
-        let source = cleanSubtitle as NSString
-        let fullRange = NSRange(
-            location: 0,
-            length: source.length
-        )
-
-        guard let match = expression.firstMatch(
-            in: cleanSubtitle,
-            range: fullRange
-        ) else {
-            return .unsupported
-        }
-
-        let dollarsText = source.substring(
-            with: match.range(at: 1)
-        )
-        .replacingOccurrences(of: ",", with: "")
-
-        let centsText = source.substring(
-            with: match.range(at: 2)
-        )
-
-        guard
-            let dollars = Int(dollarsText),
-            let cents = Int(centsText),
-            dollars <= (Int.max - cents) / 100
-        else {
+        guard let match = subtitle.wholeMatch(of: amountPattern),
+              let dollars = Int(match.1.replacing(",", with: "")),
+              let cents = Int(match.2),
+              dollars <= (Int.max - cents) / 100 else {
             return .unsupported
         }
 
         let amount = dollars * 100 + cents
+        guard amount > 0 else { return .unsupported }
 
-        guard amount > 0 else {
-            return .unsupported
-        }
-
-        let kind = source.substring(
-            with: match.range(at: 3)
-        )
-
-        let isTrain = kind.caseInsensitiveCompare(
-            "for Train"
-        ) == .orderedSame
+        let isTrain = match.3.lowercased() == "for train"
 
         return .payment(
-            Payment(
+            WalletNotificationRouter.Payment(
                 amountInCents: amount,
+                currencyCode: "HKD",
                 merchant: isTrain ? "MTR" : "Octopus purchase",
                 category: isTrain ? "Transport" : "Needs details",
                 paymentMethod: "Octopus",
                 date: date,
-                needsDetails: !isTrain
+                parserID: parserID
             )
         )
     }

@@ -47,7 +47,6 @@ enum CardNotificationParser {
             category: "Needs details",
             paymentMethod: paymentMethod,
             date: date,
-            needsDetails: true,
             parserID: "card.hkd.title-subtitle-amount.v1"
         )
     }

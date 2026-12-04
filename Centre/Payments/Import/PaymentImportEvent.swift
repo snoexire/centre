@@ -1,15 +1,18 @@
 import Foundation
 import SwiftData
 
+// One received payment notification. Kept so the same notification is never
+// recorded twice, and to hold a card payment while its label awaits approval.
 @Model
 final class PaymentImportEvent {
     var id: String = UUID().uuidString
 
+    // SHA-256 of the notification fields, used for duplicate detection.
     var fingerprint: String = ""
     var notificationDate: Date = Date()
     var receivedAt: Date = Date()
 
-    // unknown, manualTest, walletAutomation, adminTest
+    // Where the input came from, for example "unknown" or "admin-simulator".
     var source: String = "unknown"
 
     // pending, awaitingSourceApproval, superseded,
@@ -20,12 +23,14 @@ final class PaymentImportEvent {
     var linkedExpenseID: String?
     var processingNote: String?
 
-    // Optional so raw notification text can be removed later.
+    // No longer written. Older builds stored the raw notification text here;
+    // CentreApp clears it at launch. Kept only so the store schema is unchanged.
     var rawTitle: String?
     var rawSubtitle: String?
     var rawBody: String?
     var rawTextExpiresAt: Date?
-    // Parsed payment details for review without keeping raw text.
+
+    // The parsed payment, kept only while it waits for card approval.
     var paymentSourceNormalizedLabel: String?
     var parsedAmountInCents: Int?
     var parsedCurrencyCode: String?
@@ -40,26 +45,27 @@ final class PaymentImportEvent {
     init(
         fingerprint: String,
         notificationDate: Date,
-        source: String,
-        title: String,
-        subtitle: String,
-        body: String
+        source: String
     ) {
         self.fingerprint = fingerprint
         self.notificationDate = notificationDate
         self.source = source
+    }
 
-        let now = Date()
-        self.receivedAt = now
-
-        self.rawTitle = title
-        self.rawSubtitle = subtitle
-        self.rawBody = body
-
-        self.rawTextExpiresAt = Calendar.current.date(
-            byAdding: .day,
-            value: 30,
-            to: now
-        )
+    // Removes the payment details and location once they are no longer needed.
+    func clearPaymentDetails() {
+        parsedAmountInCents = nil
+        parsedCurrencyCode = nil
+        parsedMerchant = nil
+        parsedCategory = nil
+        parsedPaymentMethod = nil
+        parsedLatitude = nil
+        parsedLongitude = nil
+        parsedLocationAccuracy = nil
+        parsedLocationCapturedAt = nil
+        rawTitle = nil
+        rawSubtitle = nil
+        rawBody = nil
+        rawTextExpiresAt = nil
     }
 }

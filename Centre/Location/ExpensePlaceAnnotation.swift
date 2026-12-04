@@ -63,14 +63,34 @@ enum ExpensePlaceAnnotation {
         return CentrePlaceGroup(rawValue: groupValue)
     }
 
-    // Presentation deduplication only; equality never establishes recipient ownership.
+    // What the user sees: "Social Corner · Morningside Café".
+    // Presentation only; equality never establishes recipient ownership.
     static func displayText(in value: String) -> String {
         let recipient = merchant(in: value)
         guard let place = place(in: value) else { return value }
-        if recipient.isEmpty || recipient == place {
-            return place
+        let placeName = catalogName(for: place) ?? place
+        if recipient.isEmpty || recipient == place || recipient == placeName {
+            return placeName
         }
-        return value
+        return "\(recipient) · \(placeName)"
+    }
+
+    // "MC — Café" → "Morningside Café" when one catalog place offers that
+    // service in the group, otherwise a generic "New Asia Canteen".
+    // Uses all bundled pins, so laundry and air-con never lose their name.
+    private static func catalogName(for place: String) -> String? {
+        let parts = place.components(separatedBy: " — ")
+        guard parts.count == 2,
+              let group = CentrePlaceGroup(rawValue: parts[0]) else {
+            return nil
+        }
+        let names = Set(
+            (CentrePlaceCatalog.bundledPlaces + LearnedVendingMachines.places)
+                .filter { $0.group == group }
+                .filter { $0.services.contains { $0.rawValue == parts[1] } }
+                .map(\.name)
+        )
+        return names.count == 1 ? names.first : "\(group.shortName) \(parts[1])"
     }
 
     private static func normalized(_ value: String?) -> String? {

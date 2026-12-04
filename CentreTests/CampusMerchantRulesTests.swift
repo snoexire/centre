@@ -7,24 +7,33 @@ import Testing
 @MainActor
 struct CampusMerchantRulesTests {
     // Merchant strings copied from real HSBC notifications in the Capture Log.
-    @Test("Recognised merchants are saved with a place and category, without asking",
+    @Test("Recognised merchants are saved with a short name, place and category",
           arguments: [
-            ("KPay*SOCIAL CORNER, Ma Liu Shui, Sha Tin, New Territories", "MC — Café", "Food"),
-            ("KPayHKG*SOCIAL CORNER, Ma Liu Shui, Sha Tin, New Territories", "MC — Café", "Food"),
-            ("FOTD", "MC — Canteen", "Food"),
-            ("IVM", "MC — Vending machine", "Food")
+            ("KPay*SOCIAL CORNER, Ma Liu Shui, Sha Tin, New Territories", "Social Corner · Morningside Café"),
+            ("KPayHKG*SOCIAL CORNER, Ma Liu Shui, Sha Tin, New Territories", "Social Corner · Morningside Café"),
+            ("FOTD", "FOTD · Morningside Canteen"),
+            ("IVM Technology", "IVM · Morningside Vending Machine")
           ])
-    func campusMerchants(_ known: (merchant: String, place: String, category: String)) throws {
+    func campusMerchants(_ known: (merchant: String, shown: String)) throws {
         let expense = try recordCardPayment(merchant: known.merchant, body: "HK$21.00")
-        #expect(expense.category == known.category)
-        #expect(ExpensePlaceAnnotation.place(in: expense.merchant) == known.place)
-        #expect(ExpensePlaceAnnotation.merchant(in: expense.merchant) == known.merchant)
+        #expect(expense.category == "Food")
+        #expect(ExpensePlaceAnnotation.displayText(in: expense.merchant) == known.shown)
+        #expect(ExpensePlaceAnnotation.group(in: expense.merchant) == .mc)
         #expect(expense.latitude == 22.418767)
+    }
+
+    @Test("Ebeneezer's is shown by the name students use",
+          arguments: ["EBENEEZER'S KEBABS", "LI WAI CHUN HALAL FOOD OUTLET"])
+    func ebeneezers(merchant: String) throws {
+        let expense = try recordCardPayment(merchant: merchant, body: "HK$58.00")
+        #expect(expense.category == "Food")
+        #expect(ExpensePlaceAnnotation.displayText(in: expense.merchant) == "Ebeneezer's")
+        #expect(ExpensePlaceAnnotation.group(in: expense.merchant) == .cc)
     }
 
     @Test("Keeta is food with no place")
     func keeta() throws {
-        let expense = try recordCardPayment(merchant: "Keeta", body: "HK$112.90")
+        let expense = try recordCardPayment(merchant: "KEETA", body: "HK$112.90")
         #expect(expense.category == "Food")
         #expect(expense.merchant == "Keeta")
         #expect(ExpensePlaceAnnotation.place(in: expense.merchant) == nil)
@@ -40,14 +49,14 @@ struct CampusMerchantRulesTests {
     @Test("The HK$1.00 IVM deposit is not recorded, but a real IVM purchase is")
     func ivmDeposit() throws {
         let fixture = try Fixture()
-        let message = try fixture.record(merchant: "IVM", body: "HK$1.00")
+        let message = try fixture.record(merchant: "IVM Technology", body: "HK$1.00")
         #expect(message.contains("No expense recorded"))
         #expect(try fixture.context.fetch(FetchDescriptor<CentreExpense>()).isEmpty)
 
-        _ = try fixture.record(merchant: "IVM", body: "HK$9.00", minute: 1)
+        _ = try fixture.record(merchant: "IVM Technology", body: "HK$15.00", minute: 1)
         let expenses = try fixture.context.fetch(FetchDescriptor<CentreExpense>())
         #expect(expenses.count == 1)
-        #expect(expenses.first?.amountInCents == 900)
+        #expect(expenses.first?.amountInCents == 1500)
     }
 
     @Test("Keywords match whole words only")

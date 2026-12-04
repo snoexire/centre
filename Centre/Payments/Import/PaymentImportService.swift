@@ -158,11 +158,7 @@ enum PaymentImportService {
                currentEvent.status == "awaitingSourceApproval" {
                 currentEvent.status = "ignored"
                 currentEvent.processingNote = "No valid payment was available to record."
-                currentEvent.parsedAmountInCents = nil
-                currentEvent.parsedCurrencyCode = nil
-                currentEvent.parsedMerchant = nil
-                currentEvent.parsedCategory = nil
-                currentEvent.parsedPaymentMethod = nil
+                currentEvent.clearPaymentDetails()
             }
             source.pendingPaymentEventID = nil
             return .futureOnly
@@ -210,6 +206,17 @@ enum PaymentImportService {
         event.processingNote = "Expense saved after card approval."
         source.pendingPaymentEventID = nil
         return .recorded
+    }
+
+    private static func fetchSource(
+        normalizedLabel: String,
+        context: ModelContext
+    ) throws -> PaymentSourceSettings? {
+        var request = FetchDescriptor<PaymentSourceSettings>(
+            predicate: #Predicate { source in source.normalizedLabel == normalizedLabel }
+        )
+        request.fetchLimit = 1
+        return try context.fetch(request).first
     }
 
     private static func fetchEvent(
@@ -286,120 +293,69 @@ enum PaymentImportService {
         body: String,
         date: Date,
         source: String = "unknown",
-        latitude: Double? = nil,
-        longitude: Double? = nil,
-        accuracy: Double? = nil,
+        latitude rawLatitude: Double? = nil,
+        longitude rawLongitude: Double? = nil,
+        accuracy rawAccuracy: Double? = nil,
         context: ModelContext
     ) throws -> String {
+        // Any Shortcut can call the intent, so treat every field as untrusted.
+        guard [title, subtitle, body].allSatisfy({ $0.count <= maximumFieldLength }) else {
+            return "Notification text is too long. No expense recorded."
+        }
+        guard date <= Date().addingTimeInterval(maximumFutureInterval) else {
+            return "Payment date is in the future. No expense recorded."
+        }
+        let location = validLocation(
+            latitude: rawLatitude,
+            longitude: rawLongitude,
+            accuracy: rawAccuracy
+        )
+        let latitude = location?.latitude
+        let longitude = location?.longitude
+        let accuracy = location?.accuracy
+
         context.autosaveEnabled = false
 
-        // Card payments join the existing save path only when enabled.
+        // Card payments join the save path below only when their label is
+        // switched on. A label seen for the first time waits for approval.
         var parsedCardPayment: WalletNotificationRouter.Payment?
 
-        let cleanTitle = title.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
+        if let card = CardNotificationParser.parse(
+            title: title,
+            subtitle: subtitle,
+            body: body,
+            date: date,
+            paymentMethod: "Other"
+        ) {
+            let label = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let settings = try fetchSource(
+                normalizedLabel: PaymentSourceSettings.normalize(label),
+                context: context
+            ) ?? {
+                let newSource = PaymentSourceSettings(
+                    notificationLabel: label,
+                    paymentType: "Other",
+                    recordingEnabled: false
+                )
+                context.insert(newSource)
+                return newSource
+            }()
+            let payment = card.with(paymentMethod: settings.paymentType)
 
-        let isOctopus =
-            cleanTitle.caseInsensitiveCompare("Octopus")
-            == .orderedSame
+            guard !settings.isRemoved else {
+                return """
+                \(settings.notificationLabel) is not being tracked. \
+                No expense recorded.
+                """
+            }
 
-        if !isOctopus,
-           CardNotificationParser.parse(
-               title: title,
-               subtitle: subtitle,
-               body: body,
-               date: date,
-               paymentMethod: "Other"
-           ) != nil {
-            let normalizedLabel =
-                PaymentSourceSettings.normalize(cleanTitle)
-
-            var request = FetchDescriptor<PaymentSourceSettings>(
-                predicate: #Predicate { settings in
-                    settings.normalizedLabel == normalizedLabel
-                }
-            )
-
-            request.fetchLimit = 1
-
-            if let settings = try context.fetch(request).first {
-                guard !settings.isRemoved else {
-                    return """
-                    \(settings.notificationLabel) is not being tracked. \
-                    No expense recorded.
-                    """
-                }
-
-                guard settings.recordingEnabled else {
-                    if !settings.hasEverEnabledRecording {
-                        guard let payment = CardNotificationParser.parse(
-                            title: title,
-                            subtitle: subtitle,
-                            body: body,
-                            date: date,
-                            paymentMethod: settings.paymentType
-                        ) else {
-                            return "Unsupported payment. No expense recorded."
-                        }
-
-                        return try retainLatestWaitingPayment(
-                            payment,
-                            settings: settings,
-                            title: title,
-                            subtitle: subtitle,
-                            body: body,
-                            source: source,
-                            latitude: latitude,
-                            longitude: longitude,
-                            accuracy: accuracy,
-                            context: context
-                        )
-                    }
-
+            guard settings.recordingEnabled else {
+                guard !settings.hasEverEnabledRecording else {
                     return """
                     \(settings.notificationLabel) is switched off. \
                     No expense recorded.
                     """
                 }
-
-                parsedCardPayment = CardNotificationParser.parse(
-                    title: title,
-                    subtitle: subtitle,
-                    body: body,
-                    date: date,
-                    paymentMethod: settings.paymentType
-                )
-
-                guard parsedCardPayment != nil else {
-                    return """
-                    Payment format not supported yet. \
-                    No expense recorded.
-                    """
-                }
-
-                settings.hasEverEnabledRecording = true
-                settings.hasReviewedDiscovery = true
-            } else {
-                let settings = PaymentSourceSettings(
-                    notificationLabel: cleanTitle,
-                    paymentType: "Other",
-                    recordingEnabled: false
-                )
-
-                context.insert(settings)
-
-                guard let payment = CardNotificationParser.parse(
-                    title: title,
-                    subtitle: subtitle,
-                    body: body,
-                    date: date,
-                    paymentMethod: settings.paymentType
-                ) else {
-                    context.rollback()
-                    return "Unsupported payment. No expense recorded."
-                }
-
                 return try retainLatestWaitingPayment(
                     payment,
                     settings: settings,
@@ -413,8 +369,11 @@ enum PaymentImportService {
                     context: context
                 )
             }
+
+            settings.hasEverEnabledRecording = true
+            settings.hasReviewedDiscovery = true
+            parsedCardPayment = payment
         }
-        
 
         let fingerprint = try makeFingerprint(
             title: title,
@@ -449,10 +408,7 @@ enum PaymentImportService {
         let event = PaymentImportEvent(
             fingerprint: fingerprint,
             notificationDate: date,
-            source: source,
-            title: title,
-            subtitle: subtitle,
-            body: body
+            source: source
         )
 
         let result: WalletNotificationRouter.Result
@@ -473,7 +429,7 @@ enum PaymentImportService {
         switch result {
         case .ignored(.journeyInProgress):
             event.status = "ignored"
-            event.parserID = "octopus.en.v1"
+            event.parserID = OctopusNotificationParser.parserID
             event.processingNote = "Journey in progress; no charge recorded."
 
             message = "Journey in progress. No expense recorded."
@@ -485,23 +441,6 @@ enum PaymentImportService {
             message = "Payment format not supported yet. No expense recorded."
 
         case .payment(let payment):
-            guard payment.currencyCode == "HKD" else {
-                event.status = "needsReview"
-                event.parserID = payment.parserID
-                event.processingNote = "Currency is not supported yet."
-
-                context.insert(event)
-
-                do {
-                    try context.save()
-                } catch {
-                    context.rollback()
-                    throw error
-                }
-
-                return "Currency not supported yet. No expense recorded."
-            }
-
             // Compatibility with imports saved before
             // PaymentImportEvent was introduced.
             var legacyRequest = FetchDescriptor<CentreExpense>(
@@ -511,7 +450,13 @@ enum PaymentImportService {
             )
             legacyRequest.fetchLimit = 1
 
-            if let existing = try context.fetch(legacyRequest).first {
+            if payment.currencyCode != "HKD" {
+                event.status = "needsReview"
+                event.parserID = payment.parserID
+                event.processingNote = "Currency is not supported yet."
+
+                message = "Currency not supported yet. No expense recorded."
+            } else if let existing = try context.fetch(legacyRequest).first {
                 event.status = "recorded"
                 event.parserID = payment.parserID
                 event.linkedExpenseID = existing.notificationID
@@ -623,20 +568,9 @@ enum PaymentImportService {
                 """
             }
 
-            if let pendingID = settings.pendingPaymentEventID {
-                var pendingRequest =
-                    FetchDescriptor<PaymentImportEvent>(
-                        predicate: #Predicate { event in
-                            event.id == pendingID
-                        }
-                    )
-
-                pendingRequest.fetchLimit = 1
-
-                if let previous = try context.fetch(
-                    pendingRequest
-                ).first,
-                   previous.status == "awaitingSourceApproval" {
+            if let pendingID = settings.pendingPaymentEventID,
+               let previous = try fetchEvent(id: pendingID, context: context),
+               previous.status == "awaitingSourceApproval" {
                     // An older, delayed input must not replace
                     // a more recent waiting payment.
                     if previous.notificationDate > payment.date {
@@ -646,35 +580,16 @@ enum PaymentImportService {
                         """
                     }
 
-                    previous.status = "superseded"
-                    previous.processingNote =
-                        "Replaced by a newer waiting payment."
-
-                    previous.parsedAmountInCents = nil
-                    previous.parsedCurrencyCode = nil
-                    previous.parsedMerchant = nil
-                    previous.parsedCategory = nil
-                    previous.parsedPaymentMethod = nil
-                    previous.parsedLatitude = nil
-                    previous.parsedLongitude = nil
-                    previous.parsedLocationAccuracy = nil
-                    previous.parsedLocationCapturedAt = nil
-
-                    previous.rawTitle = nil
-                    previous.rawSubtitle = nil
-                    previous.rawBody = nil
-                    previous.rawTextExpiresAt = nil
-                }
+                previous.status = "superseded"
+                previous.processingNote =
+                    "Replaced by a newer waiting payment."
+                previous.clearPaymentDetails()
             }
 
-            // Raw text is not needed for waiting-payment review.
             let event = PaymentImportEvent(
                 fingerprint: fingerprint,
                 notificationDate: payment.date,
-                source: source,
-                title: "",
-                subtitle: "",
-                body: ""
+                source: source
             )
 
             event.status = "awaitingSourceApproval"
@@ -696,11 +611,6 @@ enum PaymentImportService {
                 event.parsedLocationAccuracy = accuracy
                 event.parsedLocationCapturedAt = Date()
             }
-
-            event.rawTitle = nil
-            event.rawSubtitle = nil
-            event.rawBody = nil
-            event.rawTextExpiresAt = nil
 
             context.insert(event)
             settings.pendingPaymentEventID = event.id
@@ -741,31 +651,13 @@ enum PaymentImportService {
         context: ModelContext
     ) throws {
         do {
-            if let pendingID = settings.pendingPaymentEventID {
-                var request = FetchDescriptor<PaymentImportEvent>(
-                    predicate: #Predicate { event in
-                        event.id == pendingID
-                    }
-                )
-                request.fetchLimit = 1
-
-                if let event = try context.fetch(request).first,
-                   event.status == "awaitingSourceApproval" {
-                    event.status = "ignored"
-                    event.processingNote =
-                        "Waiting payment discarded when label was removed."
-
-                    event.parsedAmountInCents = nil
-                    event.parsedCurrencyCode = nil
-                    event.parsedMerchant = nil
-                    event.parsedCategory = nil
-                    event.parsedPaymentMethod = nil
-
-                    event.rawTitle = nil
-                    event.rawSubtitle = nil
-                    event.rawBody = nil
-                    event.rawTextExpiresAt = nil
-                }
+            if let pendingID = settings.pendingPaymentEventID,
+               let event = try fetchEvent(id: pendingID, context: context),
+               event.status == "awaitingSourceApproval" {
+                event.status = "ignored"
+                event.processingNote =
+                    "Waiting payment discarded when label was removed."
+                event.clearPaymentDetails()
             }
 
             settings.pendingPaymentEventID = nil
@@ -783,6 +675,52 @@ enum PaymentImportService {
         CardDiscoveryNotifications.clear(sourceID: settings.id)
     }
     
+    // MARK: - Input limits and privacy
+
+    // Real notification fields are far shorter; this blocks oversized input.
+    static let maximumFieldLength = 300
+
+    // Allows for clock differences, but rejects payments dated in the future.
+    static let maximumFutureInterval: TimeInterval = 24 * 60 * 60
+
+    // A location is kept only if every value is a real coordinate.
+    static func validLocation(
+        latitude: Double?,
+        longitude: Double?,
+        accuracy: Double?
+    ) -> (latitude: Double, longitude: Double, accuracy: Double)? {
+        guard let latitude, let longitude, let accuracy,
+              (-90...90).contains(latitude),
+              (-180...180).contains(longitude),
+              accuracy.isFinite,
+              accuracy >= 0 else {
+            return nil
+        }
+        return (latitude, longitude, accuracy)
+    }
+
+    // Older builds stored raw notification text. Clear any that remains.
+    static func clearStoredNotificationText(container: ModelContainer) {
+        let context = ModelContext(container)
+        let request = FetchDescriptor<PaymentImportEvent>(
+            predicate: #Predicate { event in
+                event.rawTitle != nil || event.rawBody != nil
+            }
+        )
+        guard let events = try? context.fetch(request), !events.isEmpty else {
+            return
+        }
+        for event in events {
+            event.rawTitle = nil
+            event.rawSubtitle = nil
+            event.rawBody = nil
+            event.rawTextExpiresAt = nil
+        }
+        try? context.save()
+    }
+
+    // The "octopus-" prefix predates card support. It is kept so existing
+    // fingerprints still match and old notifications are not recorded twice.
     private static func makeFingerprint(
         title: String,
         subtitle: String,

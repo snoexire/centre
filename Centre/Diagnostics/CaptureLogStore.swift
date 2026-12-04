@@ -65,7 +65,13 @@ final class CaptureLogStore {
                 withIntermediateDirectories: true
             )
             let data = try JSONEncoder().encode(entries)
+            // Readable after first unlock so the Shortcut can log while locked.
             try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            // Diagnostics hold precise locations; keep them out of device backups.
+            var url = fileURL
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try url.setResourceValues(values)
             lastError = nil
         } catch {
             lastError = "The capture log could not be saved: \(error.localizedDescription)"
