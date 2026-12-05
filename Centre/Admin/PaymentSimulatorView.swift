@@ -131,6 +131,32 @@ struct PaymentSimulatorView: View {
 
     @State private var results: [String] = []
 
+    // MTR journey test: entry and exit stations, and the trip length.
+    // Coordinates are approximate station entrances.
+    private struct Station: Identifiable, Hashable {
+        let name: String
+        let latitude: Double
+        let longitude: Double
+        var id: String { name }
+    }
+
+    private static let stations: [Station] = [
+        Station(name: "University", latitude: 22.4134, longitude: 114.2101),
+        Station(name: "Sha Tin", latitude: 22.3826, longitude: 114.1873),
+        Station(name: "Kowloon Tong", latitude: 22.3370, longitude: 114.1762),
+        Station(name: "Mong Kok East", latitude: 22.3221, longitude: 114.1724),
+        Station(name: "Hung Hom", latitude: 22.3030, longitude: 114.1817),
+        Station(name: "Tsim Sha Tsui", latitude: 22.2972, longitude: 114.1722),
+        Station(name: "Admiralty", latitude: 22.2793, longitude: 114.1648),
+        Station(name: "Central", latitude: 22.2819, longitude: 114.1580)
+    ]
+
+    @State private var fromStation = "University"
+    @State private var toStation = "Central"
+    @State private var journeyMinutes: Double = 35
+    @State private var sendsTripStart = true
+    @State private var fareText = "9.20"
+
     var body: some View {
         Form {
             Section {
@@ -219,6 +245,39 @@ struct PaymentSimulatorView: View {
             }
 
             Section {
+                Picker("From", selection: $fromStation) {
+                    ForEach(Self.stations) { Text($0.name).tag($0.name) }
+                }
+                Picker("To", selection: $toStation) {
+                    ForEach(Self.stations) { Text($0.name).tag($0.name) }
+                }
+                HStack {
+                    Text("HK$")
+                    TextField("Fare", text: $fareText)
+                        .keyboardType(.decimalPad)
+                }
+                VStack(alignment: .leading) {
+                    Text("Journey \(Int(journeyMinutes)) min")
+                    Slider(value: $journeyMinutes, in: 5...240, step: 5)
+                }
+                Toggle("Send Trip in Progress at entry", isOn: $sendsTripStart)
+                Button {
+                    simulateJourney()
+                } label: {
+                    Label("Simulate MTR journey", systemImage: "tram.fill")
+                        .font(.headline)
+                }
+            } header: {
+                Text("MTR journey")
+            } footer: {
+                Text(
+                    "Sends Trip in Progress at the entry station, then the fare at the exit "
+                    + "station, ending now. Journeys over "
+                    + "3 hours, or with Trip in Progress off, should show only To."
+                )
+            }
+
+            Section {
                 Button {
                     simulate()
                 } label: {
@@ -262,7 +321,11 @@ struct PaymentSimulatorView: View {
     }
 
     private var amountInCents: Int? {
-        let cleaned = amountText
+        cents(from: amountText)
+    }
+
+    private func cents(from text: String) -> Int? {
+        let cleaned = text
             .replacingOccurrences(of: "HK$", with: "")
             .replacingOccurrences(of: ",", with: "")
             .trimmingCharacters(in: .whitespaces)
@@ -382,7 +445,63 @@ struct PaymentSimulatorView: View {
 
         let amount = String(format: "%d.%02d", cents / 100, cents % 100)
         let input = notification(amount: amount)
+        let summary = method == .card
+            ? "\(merchant) · HK$\(amount)"
+            : "\(method.rawValue) · HK$\(amount)"
+        send(input, date: date, location: location, summary: summary)
+    }
 
+    private func simulateJourney() {
+        guard let cents = cents(from: fareText) else {
+            results.insert("Enter a fare, for example 9.20.", at: 0)
+            return
+        }
+        guard let from = Self.stations.first(where: { $0.name == fromStation }),
+              let to = Self.stations.first(where: { $0.name == toStation }) else {
+            return
+        }
+        let fareDate = Date()
+        let entryDate = fareDate.addingTimeInterval(-journeyMinutes * 60)
+        let amount = String(format: "%d.%02d", cents / 100, cents % 100)
+        let balance = "Your new balance is HK$100.00."
+
+        if sendsTripStart {
+            send(
+                ("Octopus", "Trip in Progress", ""),
+                date: entryDate,
+                location: stationLocation(from, at: entryDate),
+                summary: "MTR entry · \(from.name)"
+            )
+        }
+        send(
+            ("Octopus", "HK$\(amount) for Train", balance),
+            date: fareDate,
+            location: stationLocation(to, at: fareDate),
+            summary: "MTR fare · \(to.name) · HK$\(amount)"
+        )
+    }
+
+    private func stationLocation(_ station: Station, at date: Date) -> CLLocation {
+        CLLocation(
+            coordinate: CLLocationCoordinate2D(
+                latitude: station.latitude,
+                longitude: station.longitude
+            ),
+            altitude: 0,
+            horizontalAccuracy: accuracy,
+            verticalAccuracy: -1,
+            timestamp: date
+        )
+    }
+
+    // Records one notification through the real import path and
+    // adds the outcome to the results and the Capture Log.
+    private func send(
+        _ input: (title: String, subtitle: String, body: String),
+        date: Date,
+        location: CLLocation?,
+        summary: String
+    ) {
         CaptureLogRecorder.discoveryNotificationRequested = false
         var message: String?
         var failure: (any Error)?
@@ -405,9 +524,6 @@ struct PaymentSimulatorView: View {
             failure = error
         }
 
-        let summary = method == .card
-            ? "\(merchant) · HK$\(amount)"
-            : "\(method.rawValue) · HK$\(amount)"
         results.insert(
             "\(summary)\n→ \(message ?? "Error: \(failure?.localizedDescription ?? "unknown")")",
             at: 0
