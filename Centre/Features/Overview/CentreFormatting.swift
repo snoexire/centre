@@ -35,12 +35,12 @@ func categorySymbol(_ category: String) -> String {
 // so the blue dot on it stands out.
 func categoryColor(_ category: String) -> Color {
     switch category {
-    case "Food": .orange
-    case "Groceries": .green
-    case "Transport": .yellow
+    case "Food": .green
+    case "Groceries": .orange
+    case "Transport": .teal
     case "Shopping": .purple
     case "Entertainment": .indigo
-    case "Bills": .teal
+    case "Bills": .yellow
     case "Health": .red
     default: .gray
     }
