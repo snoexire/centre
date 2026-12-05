@@ -16,7 +16,7 @@ struct BundleTile: View {
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(
-                color.gradient,
+                color,
                 in: RoundedRectangle(cornerRadius: size * 0.325, style: .continuous)
             )
             .accessibilityHidden(true)
@@ -71,7 +71,7 @@ struct BundleEditor: View {
                             colorName = name
                         } label: {
                             Circle()
-                                .fill(BundleStyle.color(named: name).gradient)
+                                .fill(BundleStyle.color(named: name))
                                 .frame(width: 36, height: 36)
                                 .overlay {
                                     if colorName == name {
@@ -101,7 +101,7 @@ struct BundleEditor: View {
                                 .foregroundStyle(symbol == item ? .white : .primary)
                                 .background(
                                     symbol == item
-                                        ? AnyShapeStyle(BundleStyle.color(named: colorName).gradient)
+                                        ? AnyShapeStyle(BundleStyle.color(named: colorName))
                                         : AnyShapeStyle(Color(.tertiarySystemFill)),
                                     in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                                 )
@@ -268,42 +268,65 @@ struct BundleListView: View {
 
     @Query private var expenses: [CentreExpense]
 
+    @Environment(SplitStore.self)
+    private var splitStore
+
     @State private var creating = false
 
     var body: some View {
-        List {
+        Group {
             if bundles.isEmpty {
                 ContentUnavailableView {
                     Label("No bundles yet", systemImage: "shippingbox")
                 } description: {
-                    Text("Group payments into a day out or a trip. Swipe right on a payment and tap Bundle.")
+                    Text("Group payments into a day out or a trip.")
+                } actions: {
+                    Button("New Bundle") { creating = true }
+                        .buttonStyle(.centrePrimaryCompact)
                 }
-                .listRowBackground(Color.clear)
-            }
-            ForEach(bundles) { bundle in
-                NavigationLink {
-                    BundleDetailView(bundle: bundle)
-                } label: {
-                    HStack(spacing: 12) {
-                        bundle.tile(size: 44)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(bundle.name).font(.body.weight(.medium))
-                            Text("\(count(bundle)) payments")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+            } else {
+                List {
+                    Section {
+                        Label {
+                            Text("In Spending, swipe right on a payment and tap Bundle, or tap Select in See all.")
+                        } icon: {
+                            Image(systemName: "hand.tap")
                         }
-                        Spacer()
-                        Text(hkd(total(bundle)))
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                    }
+
+                    ForEach(bundles) { bundle in
+                        Section {
+                            NavigationLink {
+                                BundleDetailView(bundle: bundle)
+                            } label: {
+                                BundleCard(
+                                    name: bundle.name,
+                                    figures: figures(for: bundle)
+                                )
+                            }
+                            .listRowInsets(EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18))
+                        }
                     }
                 }
+                .listStyle(.insetGrouped)
+                .listSectionSpacing(12)
+                .navigationLinkIndicatorVisibility(.hidden)
             }
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle("Bundles")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("New Bundle", systemImage: "plus") { creating = true }
+                    .buttonStyle(.glassProminent)
             }
         }
         .sheet(isPresented: $creating) {
@@ -313,12 +336,117 @@ struct BundleListView: View {
         }
     }
 
-    private func count(_ bundle: CentreBundle) -> Int {
-        expenses.filter { $0.bundleID == bundle.id }.count
+    private func figures(for bundle: CentreBundle) -> BundleFigures {
+        let items = expenses.filter { $0.bundleID == bundle.id }
+        return BundleFigures(payments: items.map { expense in
+            let split = SplitSummary(expense: expense, store: splitStore)
+            return .init(cents: expense.amountInCents, category: expense.category, date: expense.date,
+                         myShareCents: split?.myShareCents, owedBackCents: split?.owedBackCents)
+        })
+    }
+}
+
+// What a bundle card shows. Pure maths, so it is tested.
+nonisolated struct BundleFigures: Equatable {
+    struct Payment: Equatable {
+        let cents: Int
+        let category: String
+        let date: Date
+        // Set when the payment was split with a group.
+        var myShareCents: Int? = nil
+        var owedBackCents: Int? = nil
     }
 
-    private func total(_ bundle: CentreBundle) -> Int {
-        expenses.filter { $0.bundleID == bundle.id }.reduce(0) { $0 + $1.amountInCents }
+    let summary: BundleSummary
+    // Cost you · Your share · To get back, when any payment was split.
+    let costCents: Int
+    let myShareCents: Int
+    let owedBackCents: Int
+    let hasSplit: Bool
+
+    init(payments: [Payment]) {
+        summary = BundleSummary(payments: payments.map { ($0.cents, $0.category, $0.date) })
+        costCents = payments.reduce(0) { $0 + $1.cents }
+        myShareCents = payments.reduce(0) { $0 + ($1.myShareCents ?? $1.cents) }
+        owedBackCents = payments.reduce(0) { $0 + ($1.owedBackCents ?? 0) }
+        hasSplit = payments.contains { $0.myShareCents != nil }
+    }
+
+    // "3–9 Dec · 24 payments", "30 Nov · 6 payments", "No payments yet".
+    func subtitle(calendar: Calendar = .current) -> String {
+        guard let first = summary.firstDate, let last = summary.lastDate else { return "No payments yet" }
+        let count = summary.count == 1 ? "1 payment" : "\(summary.count) payments"
+        let dayMonth = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        let range: String
+        if calendar.isDate(first, inSameDayAs: last) {
+            range = first.formatted(dayMonth)
+        } else if calendar.isDate(first, equalTo: last, toGranularity: .month) {
+            range = "\(first.formatted(.dateTime.day()))–\(last.formatted(dayMonth))"
+        } else {
+            range = "\(first.formatted(dayMonth)) – \(last.formatted(dayMonth))"
+        }
+        return "\(range) · \(count)"
+    }
+}
+
+// One bundle on the Bundles tab: name, dates, total and a category bar.
+struct BundleCard: View {
+    let name: String
+    let figures: BundleFigures
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                        .font(.title3.bold())
+                        .lineLimit(2)
+                    Text(figures.subtitle())
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                if figures.hasSplit {
+                    HStack(spacing: 6) {
+                        Image("SplitGlyph")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 16, height: 16)
+                        Text("Split")
+                    }
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color(.tertiarySystemFill), in: Capsule())
+                } else {
+                    Text(hkd(figures.costCents))
+                        .font(.headline.bold())
+                        .monospacedDigit()
+                }
+            }
+
+            if figures.costCents > 0 {
+                CategoryBar(parts: figures.summary.byCategory.map { ($0.label, $0.cents) }, height: 8, fills: true)
+            }
+
+            if figures.hasSplit {
+                HStack(alignment: .top) {
+                    figure("Cost you", hkdWhole(figures.costCents))
+                    figure("Your share", hkdWhole(figures.myShareCents))
+                    figure("To get back", hkdWhole(figures.owedBackCents),
+                           color: figures.owedBackCents > 0 ? .moneyOwed : .primary)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func figure(_ title: String, _ value: String, color: Color = .primary) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.body.bold()).monospacedDigit().foregroundStyle(color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -334,6 +462,9 @@ struct BundleDetailView: View {
     private var dismiss
 
     @Query private var payments: [CentreExpense]
+
+    @Environment(SplitStore.self)
+    private var splitStore
 
     @State private var editing = false
     @State private var confirmingDelete = false
@@ -372,6 +503,25 @@ struct BundleDetailView: View {
                 .padding(.vertical, 8)
             }
             .listRowBackground(Color.clear)
+
+            let figures = BundleFigures(payments: payments.map { expense in
+                let split = SplitSummary(expense: expense, store: splitStore)
+                return .init(cents: expense.amountInCents, category: expense.category, date: expense.date,
+                             myShareCents: split?.myShareCents, owedBackCents: split?.owedBackCents)
+            })
+            if figures.hasSplit {
+                Section {
+                    HStack(alignment: .top) {
+                        splitFigure("Cost you", figures.costCents, color: .primary)
+                        splitFigure("Your share", figures.myShareCents, color: .primary)
+                        splitFigure("To get back", figures.owedBackCents,
+                                    color: figures.owedBackCents > 0 ? .moneyOwed : .primary)
+                    }
+                    .accessibilityElement(children: .combine)
+                } footer: {
+                    Text("Cost you is what you paid. To get back is what friends owe you for these payments.")
+                }
+            }
 
             if summary.byCategory.count > 1 {
                 Section("By category") {
@@ -421,7 +571,7 @@ struct BundleDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("More", systemImage: "ellipsis.circle") {
+                Menu("More", systemImage: "ellipsis") {
                     Button("Edit Bundle", systemImage: "pencil") { editing = true }
                     Button("Delete Bundle", systemImage: "trash", role: .destructive) {
                         confirmingDelete = true
@@ -455,27 +605,28 @@ struct BundleDetailView: View {
     private func categoryRow(_ part: BundleSummary.Part, total: Int) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Image(systemName: categorySymbol(part.label))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 26, height: 26)
-                    .background(
-                        categoryColor(part.label).gradient,
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    )
+                CategoryIcon(category: part.label, size: 26)
                 Text(part.label)
                 Spacer()
                 Text(hkd(part.cents)).monospacedDigit()
             }
             GeometryReader { proxy in
                 Capsule()
-                    .fill(categoryColor(part.label).gradient)
+                    .fill(categoryColor(part.label))
                     .frame(width: max(4, proxy.size.width * Double(part.cents) / Double(max(total, 1))))
             }
             .frame(height: 5)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+
+    private func splitFigure(_ title: String, _ cents: Int, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(hkd(cents)).font(.body.bold()).monospacedDigit().foregroundStyle(color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func deleteBundle() {
