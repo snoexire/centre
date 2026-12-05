@@ -385,7 +385,8 @@ struct ManualExpensePlaceSelectionTests {
     @Test("College and area browsing uses catalog membership without coordinates")
     func campusBrowsingWithoutCoordinates() {
         let picker = ExpensePlacePickerState(selection: ExpensePlaceSelection())
-        #expect(picker.campusGroups == CentrePlaceGroup.allCases)
+        // I-House and PGH have no pins yet, so they can't be browsed.
+        #expect(picker.campusGroups == CentrePlaceGroup.allCases.filter { ![.ihouse, .pgh].contains($0) })
         #expect(picker.venues(in: .cc).first?.id == "cc-canteen")
         #expect(picker.venues(in: .cuhk).first?.id == "cuhk-yia")
         #expect(picker.venues(in: .mc).allSatisfy { $0.group == .mc })

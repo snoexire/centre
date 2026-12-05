@@ -94,3 +94,41 @@ struct SampleTransactionTests {
         #expect(try context.fetch(FetchDescriptor<CentreExpense>()).map(\.merchant) == ["Real"])
     }
 }
+
+@Suite("Bundle cards")
+struct BundleCardTests {
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Hong_Kong")!
+        return calendar
+    }()
+
+    private func day(_ d: Int, _ m: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: m, day: d, hour: 12))!
+    }
+
+    @Test("Cost you, your share and to get back count only split payments as shared")
+    func splitFigures() {
+        let figures = BundleFigures(payments: [
+            .init(cents: 128_000, category: "Food", date: day(4), myShareCents: 32_000, owedBackCents: 96_000),
+            .init(cents: 10_000, category: "Transport", date: day(5))
+        ])
+        #expect(figures.hasSplit)
+        #expect(figures.costCents == 138_000)
+        #expect(figures.myShareCents == 42_000)
+        #expect(figures.owedBackCents == 96_000)
+    }
+
+    @Test("Dates: one day, one month, or across months")
+    func subtitle() {
+        let one = BundleFigures(payments: [.init(cents: 100, category: "Food", date: day(30, 11))])
+        #expect(one.subtitle(calendar: calendar).hasSuffix("· 1 payment"))
+        #expect(!one.hasSplit)
+        let empty = BundleFigures(payments: [])
+        #expect(empty.subtitle(calendar: calendar) == "No payments yet")
+        let span = BundleFigures(payments: [.init(cents: 100, category: "Food", date: day(3)),
+                                            .init(cents: 100, category: "Food", date: day(9))])
+        #expect(span.subtitle(calendar: calendar).contains("–"))
+        #expect(span.subtitle(calendar: calendar).hasSuffix("· 2 payments"))
+    }
+}
