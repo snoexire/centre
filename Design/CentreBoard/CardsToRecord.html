@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cards to record</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--blue:#0068DA}
+.t.dark{--bg:#000;--card:#1C1C1E;--fill:#2C2C2E;--text:#FFF;--sec:#98989F;--sep:#38383A;--blue:#0A84FF}
+a{color:inherit;text-decoration:none}
+h1,p{margin:0}
+.wc{position:absolute;left:16px;width:358px;height:226px;border-radius:16px;box-sizing:border-box;padding:16px 18px;color:#fff;box-shadow:0 -1px 0 rgba(255,255,255,.18) inset,0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.lbl{font-size:17px;font-weight:700;letter-spacing:.01em}
+.type{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:rgba(128,128,128,.28)}
+.bot{display:flex;justify-content:space-between;align-items:flex-end}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg);color:var(--text)">
+<div style="padding:54px 16px 0;display:flex;flex-direction:column;gap:6px">
+<a href="ControlPanel.dc.html" style="display:flex;align-items:center;gap:4px;height:36px;color:var(--blue);font-size:17px"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Control panel</a>
+<h1 style="font-size:34px;font-weight:700;letter-spacing:-0.02em;padding:0 4px">Cards to record</h1>
+<p style="font-size:15px;color:var(--sec);padding:0 4px">Cards Centre has seen in your Wallet. Tap one to set it up.</p>
+</div>
+
+<a href="CardDetail.dc.html" class="wc" style="top:206px;background:#D1D1D6;color:#111">
+<div class="top"><span class="lbl">Mox</span><span class="type">Debit</span></div>
+</a>
+<a href="CardDetail.dc.html" class="wc" style="top:268px;background:#6E7B8B">
+<div class="top"><span class="lbl">ZA Card</span><span class="type">Debit</span></div>
+</a>
+<a href="CardDetail.dc.html" class="wc" style="top:330px;background:#1C1C1E">
+<div class="top"><span class="lbl">HSBC Red</span><span class="type">Credit</span></div>
+<div class="bot"><span style="display:flex;flex-direction:column;font-size:13px;font-weight:600"><span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#30D158"></span>Recording · HK$1,260 this month</span><span style="display:flex;gap:2px;width:150px;height:5px;border-radius:3px;overflow:hidden;margin-top:6px"><span style="flex:45;background:#FF9F0A"></span><span style="flex:30;background:#BF5AF2"></span><span style="flex:25;background:#0A84FF"></span></span></span>
+<svg width="46" height="46" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 50 A38 38 0 0 1 74.43 20.89" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M68.94 82.94 A38 38 0 0 1 12 50" fill="none" stroke="#fff" stroke-width="12"/><circle cx="76.87" cy="76.87" r="11" fill="none" stroke="#fff" stroke-width="7"/></svg></div>
+</a>
+
+<a href="CardDetail.dc.html" style="position:absolute;left:16px;top:588px;width:358px;height:96px;box-sizing:border-box;border-radius:16px;border:2px dashed var(--sep);background:var(--card);display:flex;align-items:center;gap:14px;padding:0 18px">
+<span style="width:44px;height:30px;border-radius:6px;background:#AEAEB2;flex:none"></span>
+<div style="flex:1"><p style="font-size:16px;font-weight:600">BOC Visa</p><p style="font-size:13px;color:var(--sec)">New card · paid HK$45.00 today</p></div>
+<span style="font-size:13px;font-weight:700;color:#fff;background:#FF9500;padding:4px 10px;border-radius:999px">Set up</span>
+</a>
+
+<div style="position:absolute;left:24px;right:24px;top:704px;display:flex;justify-content:center;gap:14px;font-size:12px;color:var(--sec)"><span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:#FF9F0A"></span>Food</span><span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:#0A84FF"></span>Transport</span><span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:#BF5AF2"></span>Drinks</span><span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:#30D158"></span>Groceries</span></div>
+<p style="position:absolute;left:32px;right:32px;top:732px;font-size:13px;color:var(--sec);text-align:center;line-height:1.35">New cards show up after their first payment. Only cards you turn on count.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

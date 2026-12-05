@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Card setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--ink:#111;--on:#FFF;--blue:#0068DA;--red:#D70015;--scrim:#8E8E93}
+.t.dark{--bg:#1C1C1E;--card:#2C2C2E;--fill:#3A3A3C;--text:#FFF;--sec:#98989F;--sep:#48484A;--ink:#FFF;--on:#000;--blue:#0A84FF;--red:#FF453A;--scrim:#000}
+h1,p{margin:0}
+button{font-family:inherit;border:0}
+.opt{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:16px;background:var(--card);color:var(--text);font-size:14px;font-weight:600}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--scrim);color:var(--text)">
+<div style="position:absolute;inset:24px 0 0;border-radius:22px 22px 0 0;background:var(--bg);box-sizing:border-box;padding:8px 16px 24px;display:flex;flex-direction:column;gap:16px">
+<span style="align-self:center;width:36px;height:5px;border-radius:3px;background:var(--fill)"></span>
+<div style="display:flex;align-items:center;justify-content:space-between">
+<button style="height:36px;padding:0 4px;background:none;color:var(--text);font-size:17px">Cancel</button>
+<p style="font-size:17px;font-weight:600">Card setup</p>
+<button style="height:36px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--on);font-size:15px;font-weight:600">Done</button>
+</div>
+
+<div style="height:226px;border-radius:16px;box-sizing:border-box;padding:16px 18px;color:#fff;background:#1C1C1E;box-shadow:0 12px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;justify-content:space-between">
+<div style="display:flex;justify-content:space-between;align-items:flex-start"><span style="font-size:17px;font-weight:700">HSBC Red</span><span style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:rgba(128,128,128,.28)">Credit</span></div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end"><span style="display:flex;flex-direction:column;font-size:13px;font-weight:600;line-height:1.35">HK$1,260 this month<span style="display:flex;gap:2px;width:150px;height:5px;border-radius:3px;overflow:hidden;margin-top:6px"><span style="flex:45;background:#FF9F0A"></span><span style="flex:30;background:#BF5AF2"></span><span style="flex:25;background:#0A84FF"></span></span></span>
+<svg width="46" height="46" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 50 A38 38 0 0 1 74.43 20.89" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M68.94 82.94 A38 38 0 0 1 12 50" fill="none" stroke="#fff" stroke-width="12"/><circle cx="76.87" cy="76.87" r="11" fill="none" stroke="#fff" stroke-width="7"/></svg></div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:.04em;padding:0 4px">What kind of card is it?</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<button class="opt" style="box-shadow:inset 0 0 0 2.5px var(--ink)"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.6" fill="currentColor"/><rect x="2.5" y="8.3" width="19" height="2.7" fill="var(--card)"/></svg>Credit</button>
+<button class="opt"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8L2.8 8h18.4z" fill="currentColor"/><rect x="3.5" y="18.2" width="17" height="2.6" rx=".6" fill="currentColor"/><rect x="5" y="9.6" width="2.6" height="7.6" fill="currentColor"/><rect x="10.7" y="9.6" width="2.6" height="7.6" fill="currentColor"/><rect x="16.4" y="9.6" width="2.6" height="7.6" fill="currentColor"/></svg>Debit</button>
+</div>
+</div>
+
+<section style="background:var(--card);border-radius:16px;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:0 16px;min-height:52px"><span style="flex:1;font-size:17px">Record payments</span><span role="switch" aria-checked="true" aria-label="Record payments" style="width:51px;height:31px;border-radius:16px;background:#34C759;position:relative;flex:none"><span style="position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)"></span></span></div>
+<div style="height:1px;background:var(--sep);margin-left:16px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:0 16px;min-height:52px"><span style="flex:1;font-size:17px">Card colours</span><span style="font-size:17px;color:var(--sec)">Graphite</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--sec)" stroke-width="2"/></svg></div>
+<div style="height:1px;background:var(--sep);margin-left:16px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:10px 16px"><span style="flex:1;font-size:17px">Latest payment</span><div style="text-align:right"><p style="font-size:16px;font-weight:600;font-variant-numeric:tabular-nums">HK$28.00</p><p style="font-size:13px;color:var(--sec)">Social Corner · Today</p></div></div>
+</section>
+<p style="font-size:13px;color:var(--sec);padding:0 16px;margin-top:-8px">The thin bar on the card shows where its money went this month. Supporters can pick their own card colour.</p>
+<button style="height:44px;background:none;color:var(--red);font-size:17px">Remove card</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

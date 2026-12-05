@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Monthly budget</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--ink:#111;--on:#FFF;--scrim:#8E8E93}
+.t.dark{--bg:#1C1C1E;--card:#2C2C2E;--fill:#3A3A3C;--text:#FFF;--sec:#98989F;--sep:#48484A;--ink:#FFF;--on:#000;--scrim:#000}
+p{margin:0}
+button{font-family:inherit;border:0}
+.chip{height:38px;padding:0 14px;border-radius:999px;background:var(--card);color:var(--text);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--scrim);color:var(--text)">
+<div style="position:absolute;inset:24px 0 0;border-radius:22px 22px 0 0;background:var(--bg);box-sizing:border-box;padding:8px 16px 24px;display:flex;flex-direction:column;gap:18px">
+<span style="align-self:center;width:36px;height:5px;border-radius:3px;background:var(--fill)"></span>
+<div style="display:flex;align-items:center;justify-content:space-between">
+<button style="height:36px;padding:0 4px;background:none;color:var(--text);font-size:17px">Cancel</button>
+<p style="font-size:17px;font-weight:600">Monthly budget</p>
+<button style="height:36px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--on);font-size:15px;font-weight:600">Save</button>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 0 4px">
+<p style="font-size:56px;font-weight:700;letter-spacing:-0.02em;font-variant-numeric:tabular-nums">HK$3,000<span style="display:inline-block;width:3px;height:48px;background:#0A84FF;vertical-align:-6px;margin-left:3px;border-radius:2px"></span></p>
+<p style="font-size:15px;color:var(--sec)">You've spent about HK$3,200 a month lately</p>
+</div>
+<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+<button class="chip">HK$2,500</button><button class="chip" style="background:var(--ink);color:var(--on)">HK$3,000</button><button class="chip">HK$3,500</button><button class="chip">HK$4,000</button>
+</div>
+<section style="background:var(--card);border-radius:16px;overflow:hidden;margin-top:6px">
+<div style="display:flex;align-items:center;gap:12px;padding:0 16px;min-height:52px"><span style="flex:1;font-size:17px">Same every month</span><span role="switch" aria-checked="true" aria-label="Same every month" style="width:51px;height:31px;border-radius:16px;background:#34C759;position:relative;flex:none"><span style="position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)"></span></span></div>
+</section>
+<p style="font-size:13px;color:var(--sec);padding:0 16px;line-height:1.35">Change it any time from Budget in the breakdown, or Monthly budget in the Control panel.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

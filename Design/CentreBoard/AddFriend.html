@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add people</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--ink:#111;--on:#FFF;--green:#1E8A3E;--scrim:#8E8E93}
+.t.dark{--bg:#1C1C1E;--card:#2C2C2E;--fill:#3A3A3C;--text:#FFF;--sec:#98989F;--sep:#48484A;--ink:#FFF;--on:#000;--green:#30D158;--scrim:#000}
+h1,h2,p{margin:0}
+button,input{font-family:inherit}
+.av{width:38px;height:38px;border-radius:50%;color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.add{width:32px;height:32px;border-radius:50%;border:0;background:var(--fill);color:var(--text);display:flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--scrim);color:var(--text)">
+<div style="position:absolute;inset:12px 0 0;border-radius:14px 14px 0 0;background:#C7C7CC;opacity:.5;transform:scale(.94);transform-origin:top"></div>
+<div style="position:absolute;inset:24px 0 0;border-radius:22px 22px 0 0;background:var(--bg);box-sizing:border-box;padding:8px 16px 24px;display:flex;flex-direction:column;gap:14px">
+<span style="align-self:center;width:36px;height:5px;border-radius:3px;background:var(--fill)"></span>
+
+<div style="display:flex;align-items:center;justify-content:space-between">
+<button style="height:36px;padding:0 4px;border:0;background:none;color:var(--text);font-size:17px">Cancel</button>
+<p style="font-size:17px;font-weight:600">Add people</p>
+<button style="height:36px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:var(--on);font-size:15px;font-weight:600">Done</button>
+</div>
+
+<section style="background:var(--card);border-radius:22px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
+<p style="font-size:15px;color:var(--sec)">Anyone with this code can join <b style="color:var(--text)">Hotpot Friday</b></p>
+<p style="font-size:44px;font-weight:700;letter-spacing:.08em;font-variant-numeric:tabular-nums">K7Q-2MX</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin-top:8px"><button style="height:46px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font-size:15px;font-weight:600">Copy code</button><button style="height:46px;border:0;border-radius:999px;background:var(--ink);color:var(--on);font-size:15px;font-weight:600">Share link</button></div>
+<p style="font-size:13px;color:var(--sec);margin-top:4px">They type it in Split → Join with code, or tap the link.</p>
+</section>
+
+<p style="font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:.04em;padding:6px 4px 0">Your friends</p>
+<section style="background:var(--card);border-radius:22px;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 16px"><span class="av" style="background:linear-gradient(#6FD4C4,#2EA897)">YT</span><div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Yuki</p><p style="font-size:13px;color:var(--sec)">from Japan trip</p></div><button class="add" aria-label="Add Yuki"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+<div style="height:1px;background:var(--sep);margin-left:66px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:10px 16px"><span class="av" style="background:linear-gradient(#FFD36E,#F0A82E)">JL</span><div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Jason</p><p style="font-size:13px;color:var(--sec)">from Hall 6/F</p></div><button class="add" aria-label="Add Jason"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+<div style="height:1px;background:var(--sep);margin-left:66px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:10px 16px"><span class="av" style="background:linear-gradient(#FF8FB1,#E8467C)">SW</span><div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Sam</p><p style="font-size:13px;color:var(--sec)">from Tutorial lunch</p></div><span style="display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--green)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Added</span></div>
+</section>
+
+<p style="font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:.04em;padding:6px 4px 0">Not on Centre yet</p>
+<section style="background:var(--card);border-radius:22px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px">
+<label style="flex:1;display:flex"><span style="position:absolute;left:-9999px">Guest name</span><input placeholder="Name" style="flex:1;height:36px;border:0;background:none;font-size:16px;color:var(--text);outline:none"></label>
+<button style="height:36px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font-size:15px;font-weight:600">Add guest</button>
+</section>
+<p style="font-size:13px;color:var(--sec);padding:0 4px">If they join later, they tap "That's me" on their name and keep their expenses.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

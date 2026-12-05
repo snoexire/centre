@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Centre Board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0068DA}a:hover{color:#004FA8}
+h1,h2,h3,p{margin:0}
+</style>
+</helmet>
+<div style="width:1240px;height:1160px;box-sizing:border-box;padding:56px 64px;background:#F2F2F7;color:#000;display:flex;flex-direction:column;gap:36px">
+
+<div style="display:flex;align-items:center;gap:20px">
+<svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#84E073"/><stop offset="1" stop-color="#1D9A50"/></linearGradient></defs><circle cx="50" cy="50" r="41" fill="none" stroke="#34B85C" stroke-opacity=".22" stroke-width="18"/><path d="M78.99 78.99 A41 41 0 1 1 76.35 18.59" fill="none" stroke="url(#cg)" stroke-width="18" stroke-linecap="round"/><circle cx="78.99" cy="78.99" r="8.6" fill="#fff" stroke="#1D9A50" stroke-width="1.6"/></svg>
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="font-size:44px;font-weight:700;letter-spacing:-0.02em">The Centre Board</h1>
+<p style="font-size:17px;color:#6C6C70">Apple's own iOS components, one colour rule, light and dark. Every screen below follows this page.</p>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:start">
+
+<section style="background:#fff;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px">
+<h2 style="font-size:20px;font-weight:700">Colour roles</h2>
+<div style="display:flex;gap:6px;font-size:12px;color:#6C6C70;padding-left:2px"><span style="width:28px">Light</span><span style="width:28px">Dark</span></div>
+<div style="display:flex;align-items:center;gap:6px"><span style="width:28px;height:28px;border-radius:8px;background:#111"></span><span style="width:28px;height:28px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px #D8D8DC"></span><div style="margin-left:8px"><div style="font-size:15px;font-weight:600">Ink</div><div style="font-size:13px;color:#6C6C70">Main buttons, tab bar, anything selected</div></div></div>
+<div style="display:flex;align-items:center;gap:6px"><span style="width:28px;height:28px;border-radius:8px;background:#F2F2F7;box-shadow:inset 0 0 0 1px #D8D8DC"></span><span style="width:28px;height:28px;border-radius:8px;background:#000"></span><div style="margin-left:8px"><div style="font-size:15px;font-weight:600">Background</div><div style="font-size:13px;color:#6C6C70">Every screen</div></div></div>
+<div style="display:flex;align-items:center;gap:6px"><span style="width:28px;height:28px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px #D8D8DC"></span><span style="width:28px;height:28px;border-radius:8px;background:#1C1C1E"></span><div style="margin-left:8px"><div style="font-size:15px;font-weight:600">Card</div><div style="font-size:13px;color:#6C6C70">Lists and cards on the background</div></div></div>
+<div style="display:flex;align-items:center;gap:6px"><span style="width:28px;height:28px;border-radius:8px;background:#0068DA"></span><span style="width:28px;height:28px;border-radius:8px;background:#0A84FF"></span><div style="margin-left:8px"><div style="font-size:15px;font-weight:600">Blue</div><div style="font-size:13px;color:#6C6C70">Tappable text in settings lists only</div></div></div>
+<div style="display:flex;align-items:center;gap:6px"><span style="width:28px;height:28px;border-radius:8px;background:#1E8A3E"></span><span style="width:28px;height:28px;border-radius:8px;background:#30D158"></span><div style="margin-left:8px"><div style="font-size:15px;font-weight:600">Green</div><div style="font-size:13px;color:#6C6C70">You're owed, the logo, small links</div></div></div>
+<div style="display:flex;align-items:center;gap:6px"><span style="width:28px;height:28px;border-radius:8px;background:#D70015"></span><span style="width:28px;height:28px;border-radius:8px;background:#FF453A"></span><div style="margin-left:8px"><div style="font-size:15px;font-weight:600">Red</div><div style="font-size:13px;color:#6C6C70">You owe, delete</div></div></div>
+<div style="display:flex;align-items:center;gap:6px"><span style="width:28px;height:28px;border-radius:8px;background:#6C6C70"></span><span style="width:28px;height:28px;border-radius:8px;background:#98989F"></span><div style="margin-left:8px"><div style="font-size:15px;font-weight:600">Secondary</div><div style="font-size:13px;color:#6C6C70">Second lines, notes, dates</div></div></div>
+<p style="font-size:13px;color:#6C6C70;line-height:1.4">Category colours stay as they are. Money is never shown by colour alone: it always says "owes you" or "you owe".</p>
+</section>
+
+<section style="background:#fff;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px">
+<h2 style="font-size:20px;font-weight:700">Type · SF Pro</h2>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:34px;font-weight:700;letter-spacing:-0.02em">Split</span><span style="font-size:12px;color:#6C6C70">Large Title 34</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:22px;font-weight:700">Hotpot Friday</span><span style="font-size:12px;color:#6C6C70">Title 2 22</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:17px;font-weight:600">Greg owes you</span><span style="font-size:12px;color:#6C6C70">Headline 17</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:17px">Cards to record</span><span style="font-size:12px;color:#6C6C70">Body 17</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:15px;color:#6C6C70">4 people · HKD</span><span style="font-size:12px;color:#6C6C70">Subhead 15</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:13px;color:#6C6C70">Created 4 Dec</span><span style="font-size:12px;color:#6C6C70">Footnote 13</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:28px;font-weight:700;font-variant-numeric:tabular-nums">HK$1,280.50</span><span style="font-size:12px;color:#6C6C70">Money, even digits</span></div>
+<div style="height:1px;background:#E5E5EA"></div>
+<h2 style="font-size:20px;font-weight:700">Tab bar</h2>
+<div style="align-self:center;display:flex;gap:4px;padding:6px;border-radius:999px;background:#F7F7F9;box-shadow:0 6px 20px rgba(0,0,0,.10),inset 0 0 0 1px rgba(0,0,0,.05)">
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 16px;border-radius:999px;background:#E6E6EB;color:#111"><svg width="26" height="26" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 50 A38 38 0 0 1 74.43 20.89" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path d="M68.94 82.94 A38 38 0 0 1 12 50" fill="none" stroke="currentColor" stroke-width="12"/><circle cx="76.87" cy="76.87" r="11" fill="none" stroke="currentColor" stroke-width="7"/></svg><span style="font-size:11px;font-weight:600">Spending</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 16px;color:#6C6C70"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2.6l8.4 4.3v10.2L12 21.4l-8.4-4.3V6.9z"/><path d="M3.6 6.9L12 11.2l8.4-4.3M12 11.2v10.2M7.8 4.75l8.4 4.3"/></svg><span style="font-size:11px;font-weight:600">Bundles</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 16px;color:#6C6C70"><svg width="26" height="26" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 24 H16 A10 10 0 0 0 6 34 V58 A10 10 0 0 0 16 68 H44 L40 57 L45 46 L40 35 Z"/><path d="M56 32 H84 A10 10 0 0 1 94 42 V66 A10 10 0 0 1 84 76 H56 L60 65 L55 54 L60 43 Z"/><path d="M37 37 A10 10 0 0 0 37 55"/><path d="M63 45 A10 10 0 0 1 63 63"/></svg><span style="font-size:11px;font-weight:600">Split</span></div>
+</div>
+<p style="font-size:13px;color:#6C6C70;text-align:center">Black when selected, grey otherwise. Split: a torn note, half the coin on each side.</p>
+</section>
+
+<section style="background:#fff;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:16px">
+<h2 style="font-size:20px;font-weight:700">Components</h2>
+<button style="height:52px;border:0;border-radius:999px;background:#111;color:#fff;font:600 17px -apple-system,Inter,sans-serif">New Group</button>
+<div style="display:flex;gap:10px">
+<button style="height:36px;padding:0 16px;border:0;border-radius:999px;background:#111;color:#fff;font:600 15px -apple-system,Inter,sans-serif">Mark paid</button>
+<button style="height:36px;padding:0 16px;border:0;border-radius:999px;background:#E9E9EE;color:#111;font:600 15px -apple-system,Inter,sans-serif">Remind</button>
+<button style="height:36px;padding:0 16px;border:0;border-radius:999px;background:#FDE8EA;color:#D70015;font:600 15px -apple-system,Inter,sans-serif">Leave</button>
+</div>
+<div style="display:flex;padding:2px;border-radius:9px;background:#EEEEF0;font-size:13px;font-weight:600"><span style="flex:1;text-align:center;padding:7px 0;border-radius:7px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)">Equally</span><span style="flex:1;text-align:center;padding:7px 0">Amounts</span><span style="flex:1;text-align:center;padding:7px 0">%</span><span style="flex:1;text-align:center;padding:7px 0">Shares</span></div>
+<div style="border-radius:14px;background:#F2F2F7;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:#fff;box-shadow:inset 0 0 0 1px #E5E5EA;border-radius:14px"><span style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:#111"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.6" fill="currentColor"/><rect x="2.5" y="8.3" width="19" height="2.7" fill="#fff"/><rect x="5" y="14.2" width="5" height="1.8" rx=".9" fill="#fff"/></svg></span><span style="flex:1;font-size:17px">Cards to record</span><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="#C4C4C7" stroke-width="2"/></svg></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:50%;background:linear-gradient(#A9B4C2,#7C8796);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center">GK</span><span style="flex:1;font-size:15px">Greg owes you</span><span style="font-size:15px;font-weight:600;color:#1E8A3E;font-variant-numeric:tabular-nums">HK$180.00</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:50%;background:linear-gradient(#C2B0A9,#968079);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center">MC</span><span style="flex:1;font-size:15px">You owe Mei</span><span style="font-size:15px;font-weight:600;color:#D70015;font-variant-numeric:tabular-nums">HK$40.00</span></div>
+</div>
+<p style="font-size:15px">Contact <a href="#">centreinfo@nonauthors.com</a></p>
+</section>
+</div>
+
+<section style="background:#fff;border-radius:20px;padding:22px 24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 32px;font-size:15px;line-height:1.4">
+<p><b>Built-in first.</b> Lists, sheets, segmented controls, toggles and the tab bar are Apple's own. No custom look-alikes.</p>
+<p><b>One add button.</b> The + at the top right. No extra "Add…" rows.</p>
+<p><b>No pop-up pickers.</b> 2–4 choices: segmented control. More: a list with a checkmark.</p>
+<p><b>Settings rows</b> get a plain Apple symbol in the text colour. No coloured squares. Headers only when they help.</p>
+<p><b>Money</b> uses even-width digits and always says who owes whom.</p>
+<p><b>Empty screens:</b> one icon, one line, one button.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":1160}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

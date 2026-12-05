@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hotpot Friday group</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--ink:#111;--on:#FFF;--blue:#0068DA;--green:#1E8A3E;--red:#D70015;--tab:#F7F7F9;--tabsel:#E6E6EB}
+.t.dark{--bg:#000;--card:#1C1C1E;--fill:#2C2C2E;--text:#FFF;--sec:#98989F;--sep:#38383A;--ink:#FFF;--on:#000;--blue:#0A84FF;--green:#30D158;--red:#FF453A;--tab:#1C1C1E;--tabsel:#3A3A3C}
+a{color:inherit;text-decoration:none}
+h1,h2,p{margin:0}
+button{font-family:inherit;border:0}
+.av{border-radius:50%;color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.pill{height:34px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:1560px;position:relative;overflow:hidden;background:var(--bg);color:var(--text);box-sizing:border-box;padding:54px 16px 40px;display:flex;flex-direction:column;gap:14px">
+
+<div style="display:flex;align-items:center;justify-content:space-between">
+<a href="SplitHome.dc.html" style="display:flex;align-items:center;gap:4px;height:40px;padding:0 14px 0 10px;border-radius:999px;background:var(--card);font-size:16px;font-weight:600"><svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M9 2L3 9l6 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Split</a>
+<div style="display:flex;gap:10px">
+<button aria-label="More" style="width:40px;height:40px;border-radius:50%;background:var(--card);color:var(--text);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+<a href="AddExpense.dc.html" aria-label="Add expense" style="width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--on);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 4px">
+<div style="display:flex"><span class="av" style="width:46px;height:46px;font-size:15px;background:linear-gradient(#FF9F68,#F26A3D);box-shadow:0 0 0 3px var(--bg)">AK</span><span class="av" style="width:46px;height:46px;font-size:15px;margin-left:-10px;background:linear-gradient(#7FB2FF,#3D7BF2);box-shadow:0 0 0 3px var(--bg)">GK</span><span class="av" style="width:46px;height:46px;font-size:15px;margin-left:-10px;background:linear-gradient(#C69CFF,#8E5BEA);box-shadow:0 0 0 3px var(--bg)">MC</span><span class="av" style="width:46px;height:46px;font-size:15px;margin-left:-10px;background:linear-gradient(#6FD4C4,#2EA897);box-shadow:0 0 0 3px var(--bg)">KW</span></div>
+<h1 style="font-size:28px;font-weight:700;letter-spacing:-0.01em">Hotpot Friday</h1>
+<p style="font-size:14px;color:var(--sec)">4 people · HKD · Created 4 Dec</p>
+</div>
+
+<section style="background:var(--card);border-radius:22px;padding:18px 20px;text-align:center">
+<p style="font-size:15px;color:var(--sec)">In this group, you're owed</p>
+<p style="font-size:36px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;letter-spacing:-0.01em">HK$320.00</p>
+<p style="font-size:13px;color:var(--sec);margin-top:4px">Spent together HK$2,140.00 · your share HK$535.00</p>
+</section>
+
+<h2 style="font-size:20px;font-weight:700;padding:6px 4px 0">Balances</h2>
+<section style="background:var(--card);border-radius:22px;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px"><span class="av" style="width:34px;height:34px;font-size:12px;background:linear-gradient(#7FB2FF,#3D7BF2)">GK</span><p style="flex:1;font-size:16px">Greg owes you</p><p style="font-size:16px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums">HK$180.00</p></div>
+<div style="height:1px;background:var(--sep);margin-left:62px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px"><span class="av" style="width:34px;height:34px;font-size:12px;background:linear-gradient(#C69CFF,#8E5BEA)">MC</span><p style="flex:1;font-size:16px">Mei owes you</p><p style="font-size:16px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums">HK$180.00</p></div>
+<div style="height:1px;background:var(--sep);margin-left:62px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px"><span class="av" style="width:34px;height:34px;font-size:12px;background:linear-gradient(#6FD4C4,#2EA897)">KW</span><p style="flex:1;font-size:16px">You owe Ken</p><p style="font-size:16px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums">HK$40.00</p></div>
+</section>
+
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 4px 0"><h2 style="font-size:20px;font-weight:700">Settle up</h2><p style="font-size:13px;color:var(--sec)">3 payments settle everyone</p></div>
+<section style="background:var(--card);border-radius:22px;padding:6px 16px">
+<div style="display:flex;align-items:center;gap:10px;padding:10px 0"><div style="flex:1"><p style="font-size:16px;font-weight:600">Greg pays you</p><p style="font-size:15px;color:var(--green);font-weight:600;font-variant-numeric:tabular-nums">HK$180.00</p></div><button class="pill" style="background:var(--fill);color:var(--text)">Remind</button><button class="pill" style="background:var(--ink);color:var(--on)">Mark paid</button></div>
+<div style="height:1px;background:var(--sep)"></div>
+<div style="display:flex;align-items:center;gap:10px;padding:10px 0"><div style="flex:1"><p style="font-size:16px;font-weight:600">Mei pays you</p><p style="font-size:15px;color:var(--green);font-weight:600;font-variant-numeric:tabular-nums">HK$180.00</p></div><button class="pill" style="background:var(--fill);color:var(--text)">Remind</button><button class="pill" style="background:var(--ink);color:var(--on)">Mark paid</button></div>
+<div style="height:1px;background:var(--sep)"></div>
+<div style="display:flex;align-items:center;gap:10px;padding:10px 0"><div style="flex:1"><p style="font-size:16px;font-weight:600">You pay Ken</p><p style="font-size:15px;color:var(--red);font-weight:600;font-variant-numeric:tabular-nums">HK$40.00</p></div><button class="pill" style="background:var(--ink);color:var(--on)">Mark paid</button></div>
+</section>
+
+<h2 style="font-size:20px;font-weight:700;padding:6px 4px 0">Expenses</h2>
+<p style="font-size:13px;font-weight:600;color:var(--sec);padding:0 4px;text-transform:uppercase;letter-spacing:.04em">Today</p>
+<section style="background:var(--card);border-radius:22px;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px"><span style="width:40px;height:40px;border-radius:12px;background:rgba(255,149,0,.16);color:#C26A00;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 3v8a3 3 0 0 0 6 0V3M8 3v18M17 3c-2 0-3 3-3 7h3v11"/></svg></span><div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Hotpot dinner</p><p style="font-size:13px;color:var(--sec)">You paid HK$880.00</p></div><div style="text-align:right"><p style="font-size:12px;color:var(--green)">you lent</p><p style="font-size:15px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums">HK$660.00</p></div></div>
+<div style="height:1px;background:var(--sep);margin-left:68px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px"><span style="width:40px;height:40px;border-radius:12px;background:rgba(0,122,255,.14);color:#0060C7;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5H5zM5 11h14M7 19v-3M17 19v-3"/></svg></span><div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Taxi home</p><p style="font-size:13px;color:var(--sec)">Ken paid HK$160.00</p></div><div style="text-align:right"><p style="font-size:12px;color:var(--red)">you borrowed</p><p style="font-size:15px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums">HK$40.00</p></div></div>
+</section>
+<p style="font-size:13px;font-weight:600;color:var(--sec);padding:0 4px;text-transform:uppercase;letter-spacing:.04em">Wed 3 Dec</p>
+<section style="background:var(--card);border-radius:22px;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px"><span style="width:40px;height:40px;border-radius:12px;background:rgba(52,199,89,.16);color:#1E8A3E;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Mei paid Greg</p><p style="font-size:13px;color:var(--sec)">Settle-up payment</p></div><p style="font-size:15px;font-weight:600;color:var(--sec);font-variant-numeric:tabular-nums">HK$50.00</p></div>
+<div style="height:1px;background:var(--sep);margin-left:68px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px"><span style="width:40px;height:40px;border-radius:12px;background:rgba(175,82,222,.16);color:#8E3FBF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4h10l-1 16H8zM6 4h12"/></svg></span><div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Bubble tea</p><p style="font-size:13px;color:var(--sec)">Greg paid HK$120.00</p></div><p style="font-size:13px;color:var(--sec)">not involved</p></div>
+</section>
+
+<section style="background:var(--card);border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;margin-top:6px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div><p style="font-size:16px;font-weight:600">Invite friends</p><p style="font-size:13px;color:var(--sec)">Share the code or the link</p></div><p style="font-size:26px;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums">K7Q-2MX</p></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><button style="height:44px;border-radius:999px;background:var(--fill);color:var(--text);font-size:15px;font-weight:600">Copy code</button><button style="height:44px;border-radius:999px;background:var(--ink);color:var(--on);font-size:15px;font-weight:600">Share link</button></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1560}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

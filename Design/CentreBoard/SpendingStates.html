@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spending card states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--text:#000;--sec:#6C6C70;--green:#1E8A3E;--red:#D70015;--chev:#C4C4C7}
+.t.dark{--bg:#000;--card:#1C1C1E;--text:#FFF;--sec:#98989F;--green:#30D158;--red:#FF453A;--chev:#5A5A5E}
+a{color:inherit;text-decoration:none}
+p{margin:0}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:980px;box-sizing:border-box;padding:24px 16px;background:var(--bg);color:var(--text);display:flex;flex-direction:column">
+<p style="font-size:22px;font-weight:700;padding:0 4px">Spending card</p>
+<p style="font-size:15px;color:var(--sec);padding:4px 4px 0">One big number, one line. Tap the card for the breakdown.</p>
+<div style="padding:18px 4px 8px"><p style="font-size:17px;font-weight:700">Under budget</p><p style="font-size:13px;color:var(--sec)">Green ring. The dot is where you are.</p></div>
+<a href="#" style="position:relative;background:var(--card);border-radius:22px;padding:22px 20px;display:flex;align-items:center;gap:20px"><svg width="112" height="112" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#84E073"/><stop offset="1" stop-color="#1D9A50"/></linearGradient></defs><circle cx="50" cy="50" r="41" fill="none" stroke="#34B85C" stroke-opacity=".2" stroke-width="14"/><path d="M50 9 A41 41 0 1 1 9.44 55.99" fill="none" stroke="url(#g1)" stroke-width="14" stroke-linecap="round"/><circle cx="9.44" cy="55.99" r="6.8" fill="#fff" stroke="#1D9A50" stroke-width="1.4"/></svg><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><p style="font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.01em">HK$2,180</p><p style="font-size:15px"><b style="color:var(--green)">HK$820 left</b></p></div><svg style="position:absolute;right:16px;top:18px" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div style="padding:18px 4px 8px"><p style="font-size:17px;font-weight:700">Over budget</p><p style="font-size:13px;color:var(--sec)">The whole ring turns dark red; the part past your budget fills in again in light red from the top.</p></div>
+<a href="#" style="position:relative;background:var(--card);border-radius:22px;padding:22px 20px;display:flex;align-items:center;gap:20px"><svg width="112" height="112" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" fill="none" stroke="#A4161A" stroke-width="14"/><path d="M50 9 A41 41 0 0 1 90.68 55.14" fill="none" stroke="#FF5A4F" stroke-width="14" stroke-linecap="round"/><circle cx="90.68" cy="55.14" r="6.8" fill="#fff" stroke="#FF5A4F" stroke-width="1.4"/></svg><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><p style="font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.01em">HK$5,079</p><p style="font-size:15px"><b style="color:var(--red)">HK$1,078 over</b></p></div><svg style="position:absolute;right:16px;top:18px" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div style="padding:18px 4px 8px"><p style="font-size:17px;font-weight:700">Holding the dot</p><p style="font-size:13px;color:var(--sec)">Press and hold the dot: a soft tap, the dot grows, and the details show. Let go and it goes back.</p></div>
+<a href="#" style="position:relative;background:var(--card);border-radius:22px;padding:22px 20px;display:flex;align-items:center;gap:20px"><svg width="112" height="112" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" fill="none" stroke="#A4161A" stroke-width="14"/><path d="M50 9 A41 41 0 0 1 90.68 55.14" fill="none" stroke="#FF5A4F" stroke-width="14" stroke-linecap="round"/><circle cx="90.68" cy="55.14" r="8.5" fill="#fff" stroke="#FF5A4F" stroke-width="1.4"/><circle cx="90.68" cy="55.14" r="11" fill="none" stroke="#FF5A4F" stroke-opacity=".3" stroke-width="5"/></svg><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><p style="font-size:13px;color:var(--sec)">Spent in December</p><p style="font-size:22px;font-weight:700;font-variant-numeric:tabular-nums">HK$5,078.60</p><p style="font-size:13px;color:var(--sec)">of your HK$4,000 budget</p><p style="font-size:13px;color:var(--sec)">32 payments</p></div></a>
+<p style="font-size:13px;color:var(--sec);padding:16px 4px 0;line-height:1.4">The amount is rounded to whole dollars on the card; cents show when you hold the dot and in the breakdown. Reduce Motion: no grow, just the switch.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":980}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add expense</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--ink:#111;--on:#FFF;--blue:#0068DA;--green:#1E8A3E;--red:#D70015;--scrim:#8E8E93}
+.t.dark{--bg:#1C1C1E;--card:#2C2C2E;--fill:#3A3A3C;--text:#FFF;--sec:#98989F;--sep:#48484A;--ink:#FFF;--on:#000;--blue:#0A84FF;--green:#30D158;--red:#FF453A;--scrim:#000}
+h1,h2,p{margin:0}
+button,input{font-family:inherit}
+.av{width:28px;height:28px;border-radius:50%;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--scrim);color:var(--text)">
+<div style="position:absolute;inset:12px 0 0;border-radius:14px 14px 0 0;background:#C7C7CC;opacity:.5;transform:scale(.94);transform-origin:top"></div>
+<div style="position:absolute;inset:24px 0 0;border-radius:22px 22px 0 0;background:var(--bg);box-sizing:border-box;padding:8px 16px 24px;display:flex;flex-direction:column;gap:14px">
+<span style="align-self:center;width:36px;height:5px;border-radius:3px;background:var(--fill)"></span>
+
+<div style="display:flex;align-items:center;justify-content:space-between">
+<button style="height:36px;padding:0 4px;border:0;background:none;color:var(--text);font-size:17px">Cancel</button>
+<p style="font-size:17px;font-weight:600">Add expense</p>
+<button style="height:36px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:var(--on);font-size:15px;font-weight:600">Save</button>
+</div>
+
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 2px">
+<button style="height:30px;padding:0 12px;border:0;border-radius:999px;background:var(--card);color:var(--text);font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px">JPY ¥<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 2l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+<p style="font-size:52px;font-weight:700;letter-spacing:-0.02em;font-variant-numeric:tabular-nums">¥3,400</p>
+<p style="font-size:14px;color:var(--sec)">≈ HK$170.00 at today's rate</p>
+</div>
+
+<section style="background:var(--card);border-radius:16px;overflow:hidden">
+<label style="display:flex;align-items:center;gap:12px;padding:0 16px;height:48px"><span style="font-size:16px;color:var(--sec);width:84px">For</span><input value="Taxi to Shinjuku" style="flex:1;border:0;background:none;font-size:16px;color:var(--text);outline:none"></label>
+<div style="height:1px;background:var(--sep);margin-left:16px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:0 16px;height:48px"><span style="font-size:16px;color:var(--sec);width:84px">Date</span><span style="flex:1;font-size:16px">Today</span></div>
+</section>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:.04em;padding:0 4px">Paid by</p>
+<div style="display:flex;gap:8px;overflow:hidden">
+<button style="display:flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 5px;border:0;border-radius:999px;background:var(--ink);color:var(--on);font-size:15px;font-weight:600"><span class="av" style="background:linear-gradient(#FF9F68,#F26A3D)">AK</span>You</button>
+<button style="display:flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 5px;border:0;border-radius:999px;background:var(--card);color:var(--text);font-size:15px;font-weight:600"><span class="av" style="background:linear-gradient(#6FD4C4,#2EA897)">YT</span>Yuki</button>
+<button style="display:flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 5px;border:0;border-radius:999px;background:var(--card);color:var(--text);font-size:15px;font-weight:600"><span class="av" style="background:linear-gradient(#7FB2FF,#3D7BF2)">KW</span>Ken</button>
+<button style="display:flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 5px;border:0;border-radius:999px;background:var(--card);color:var(--text);font-size:15px;font-weight:600"><span class="av" style="background:linear-gradient(#C69CFF,#8E5BEA)">MC</span>Mei</button>
+</div>
+</div>
+
+<div style="display:flex;padding:2px;border-radius:9px;background:var(--fill);font-size:13px;font-weight:600"><span style="flex:1;text-align:center;padding:7px 0;border-radius:7px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)">Equally</span><span style="flex:1;text-align:center;padding:7px 0">Amounts</span><span style="flex:1;text-align:center;padding:7px 0">%</span><span style="flex:1;text-align:center;padding:7px 0">Shares</span></div>
+
+<section style="background:var(--card);border-radius:16px;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:0 16px;height:50px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="var(--ink)"/><path d="M6.5 11.5l3 3 6-6" fill="none" stroke="var(--on)" stroke-width="2"/></svg><span class="av" style="background:linear-gradient(#FF9F68,#F26A3D)">AK</span><span style="flex:1;font-size:16px">You</span><span style="font-size:16px;font-variant-numeric:tabular-nums">¥850</span></div>
+<div style="height:1px;background:var(--sep);margin-left:52px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:0 16px;height:50px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="var(--ink)"/><path d="M6.5 11.5l3 3 6-6" fill="none" stroke="var(--on)" stroke-width="2"/></svg><span class="av" style="background:linear-gradient(#6FD4C4,#2EA897)">YT</span><span style="flex:1;font-size:16px">Yuki</span><span style="font-size:16px;font-variant-numeric:tabular-nums">¥850</span></div>
+<div style="height:1px;background:var(--sep);margin-left:52px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:0 16px;height:50px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="var(--ink)"/><path d="M6.5 11.5l3 3 6-6" fill="none" stroke="var(--on)" stroke-width="2"/></svg><span class="av" style="background:linear-gradient(#7FB2FF,#3D7BF2)">KW</span><span style="flex:1;font-size:16px">Ken</span><span style="font-size:16px;font-variant-numeric:tabular-nums">¥850</span></div>
+<div style="height:1px;background:var(--sep);margin-left:52px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:0 16px;height:50px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="var(--ink)"/><path d="M6.5 11.5l3 3 6-6" fill="none" stroke="var(--on)" stroke-width="2"/></svg><span class="av" style="background:linear-gradient(#C69CFF,#8E5BEA)">MC</span><span style="flex:1;font-size:16px">Mei</span><span style="font-size:16px;font-variant-numeric:tabular-nums">¥850</span></div>
+<div style="height:1px;background:var(--sep);margin-left:52px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:0 16px;height:50px;color:var(--sec)"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="av" style="background:linear-gradient(#FF8FB1,#E8467C);opacity:.6">SW</span><span style="flex:1;font-size:16px">Sam</span><span style="font-size:16px">–</span></div>
+</section>
+<p style="font-size:13px;color:var(--sec);text-align:center">¥850 each (≈ HK$42.50) · 4 of 5 people</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

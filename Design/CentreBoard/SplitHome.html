@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Split</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--ink:#111;--on:#FFF;--blue:#0068DA;--green:#1E8A3E;--red:#D70015;--tab:#F7F7F9;--tabsel:#E6E6EB}
+.t.dark{--bg:#000;--card:#1C1C1E;--fill:#2C2C2E;--text:#FFF;--sec:#98989F;--sep:#38383A;--ink:#FFF;--on:#000;--blue:#0A84FF;--green:#30D158;--red:#FF453A;--tab:#1C1C1E;--tabsel:#3A3A3C}
+a{color:inherit;text-decoration:none}
+h1,h2,p{margin:0}
+button{font-family:inherit}
+.av{width:30px;height:30px;border-radius:50%;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--card)}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg);color:var(--text);box-sizing:border-box;padding:58px 16px 0;display:flex;flex-direction:column;gap:12px">
+
+<div style="display:flex;align-items:flex-end;justify-content:space-between;padding:20px 4px 2px">
+<h1 style="font-size:34px;font-weight:700;letter-spacing:-0.02em">Split</h1>
+<div style="display:flex;gap:10px">
+<button style="height:40px;padding:0 14px;border-radius:999px;border:0;background:var(--card);color:var(--text);font-size:15px;font-weight:600">Join with code</button>
+<button aria-label="New group" style="width:40px;height:40px;border-radius:50%;border:0;background:var(--ink);color:var(--on);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+
+<section style="background:var(--card);border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+<div><p style="font-size:15px;color:var(--sec)">Overall, you're owed</p><p style="font-size:34px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;letter-spacing:-0.01em">HK$420.00</p></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<div style="padding:10px 12px;border-radius:14px;background:var(--bg)"><p style="font-size:12px;color:var(--sec)">Owed to you</p><p style="font-size:17px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums">HK$505.00</p></div>
+<div style="padding:10px 12px;border-radius:14px;background:var(--bg)"><p style="font-size:12px;color:var(--sec)">You owe</p><p style="font-size:17px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums">HK$85.00</p></div>
+</div>
+</section>
+
+<h2 style="font-size:20px;font-weight:700;padding:10px 4px 0">Groups</h2>
+<section style="background:var(--card);border-radius:22px;overflow:hidden">
+<a href="GroupDetail.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 16px">
+<div style="display:flex;width:62px"><span class="av" style="background:linear-gradient(#FF9F68,#F26A3D)">AK</span><span class="av" style="background:linear-gradient(#7FB2FF,#3D7BF2);margin-left:-14px">GK</span><span class="av" style="background:linear-gradient(#C69CFF,#8E5BEA);margin-left:-14px">MC</span></div>
+<div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Hotpot Friday</p><p style="font-size:13px;color:var(--sec)">4 people · HKD</p></div>
+<div style="text-align:right"><p style="font-size:12px;color:var(--green)">you're owed</p><p style="font-size:16px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums">HK$320.00</p></div>
+</a>
+<div style="height:1px;background:var(--sep);margin-left:90px"></div>
+<a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 16px">
+<div style="display:flex;width:62px"><span class="av" style="background:linear-gradient(#6FD4C4,#2EA897)">YT</span><span class="av" style="background:linear-gradient(#FF9F68,#F26A3D);margin-left:-14px">AK</span><span class="av" style="background:linear-gradient(#A9B4C2,#7C8796);margin-left:-14px">+3</span></div>
+<div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Japan trip</p><p style="font-size:13px;color:var(--sec)">5 people · HKD and JPY</p></div>
+<div style="text-align:right"><p style="font-size:12px;color:var(--green)">you're owed</p><p style="font-size:16px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums">≈ HK$185.00</p></div>
+</a>
+<div style="height:1px;background:var(--sep);margin-left:90px"></div>
+<a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 16px">
+<div style="display:flex;width:62px"><span class="av" style="background:linear-gradient(#FFD36E,#F0A82E)">JL</span><span class="av" style="background:linear-gradient(#FF9F68,#F26A3D);margin-left:-14px">AK</span><span class="av" style="background:linear-gradient(#A9B4C2,#7C8796);margin-left:-14px">+6</span></div>
+<div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Hall 6/F</p><p style="font-size:13px;color:var(--sec)">8 people · HKD</p></div>
+<div style="text-align:right"><p style="font-size:12px;color:var(--red)">you owe</p><p style="font-size:16px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums">HK$85.00</p></div>
+</a>
+<div style="height:1px;background:var(--sep);margin-left:90px"></div>
+<a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 16px">
+<div style="display:flex;width:62px"><span class="av" style="background:linear-gradient(#FF8FB1,#E8467C)">SW</span><span class="av" style="background:linear-gradient(#FF9F68,#F26A3D);margin-left:-14px">AK</span></div>
+<div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Tutorial lunch</p><p style="font-size:13px;color:var(--sec)">3 people · HKD</p></div>
+<p style="font-size:15px;color:var(--sec)">Settled up</p>
+</a>
+</section>
+
+<nav style="position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--tab);box-shadow:0 8px 24px rgba(0,0,0,.14),inset 0 0 0 1px var(--sep)">
+<a href="Spending.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 16px;color:var(--sec)"><svg width="26" height="26" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 50 A38 38 0 0 1 74.43 20.89" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path d="M68.94 82.94 A38 38 0 0 1 12 50" fill="none" stroke="currentColor" stroke-width="12"/><circle cx="76.87" cy="76.87" r="11" fill="none" stroke="currentColor" stroke-width="7"/></svg><span style="font-size:11px;font-weight:600">Spending</span></a>
+<a href="Bundles.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 16px;color:var(--sec)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2.6l8.4 4.3v10.2L12 21.4l-8.4-4.3V6.9z"/><path d="M3.6 6.9L12 11.2l8.4-4.3M12 11.2v10.2M7.8 4.75l8.4 4.3"/></svg><span style="font-size:11px;font-weight:600">Bundles</span></a>
+<a href="#" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 16px;border-radius:999px;background:var(--tabsel);color:var(--ink)"><svg width="26" height="26" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 24 H16 A10 10 0 0 0 6 34 V58 A10 10 0 0 0 16 68 H44 L40 57 L45 46 L40 35 Z"/><path d="M56 32 H84 A10 10 0 0 1 94 42 V66 A10 10 0 0 1 84 76 H56 L60 65 L55 54 L60 43 Z"/><path d="M37 37 A10 10 0 0 0 37 55"/><path d="M63 45 A10 10 0 0 1 63 63"/></svg><span style="font-size:11px;font-weight:600">Split</span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

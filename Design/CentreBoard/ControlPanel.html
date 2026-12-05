@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--ink:#111;--on:#FFF;--blue:#0068DA;--red:#D70015;--chev:#C4C4C7}
+.t.dark{--bg:#000;--card:#1C1C1E;--fill:#2C2C2E;--text:#FFF;--sec:#98989F;--sep:#38383A;--ink:#FFF;--on:#000;--blue:#0A84FF;--red:#FF453A;--chev:#5A5A5E}
+a{color:inherit;text-decoration:none}
+h1,h2,p{margin:0}
+button{font-family:inherit}
+.row{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:48px}
+.ic{width:30px;height:30px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--text)}
+.sep{height:1px;background:var(--sep);margin-left:58px}
+.cap{font-size:13px;color:var(--sec);padding:6px 16px 0;line-height:1.35}
+.hd{font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:.04em;padding:0 16px 6px}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:1320px;position:relative;overflow:hidden;background:var(--bg);color:var(--text);box-sizing:border-box;padding:54px 16px 40px;display:flex;flex-direction:column;gap:22px">
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:flex-end"><button style="height:36px;padding:0 4px;border:0;background:none;color:var(--blue);font-size:17px;font-weight:600">Done</button></div>
+<h1 style="font-size:34px;font-weight:700;letter-spacing:-0.02em;padding:0 4px">Control panel</h1>
+</div>
+
+<section style="background:var(--card);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start">
+<span class="ic" style="color:var(--red)" title="location.slash.fill"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L3.5 11l7.2 2.3 2.3 7.2z" fill="currentColor"/><path d="M4 3l16 18" stroke="var(--card)" stroke-width="4" stroke-linecap="round"/><path d="M4 3l16 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px"><p style="font-size:16px;font-weight:600">Location is off</p><p style="font-size:14px;color:var(--sec)">Octopus payments can't be matched to a canteen or shop.</p><button style="align-self:flex-start;height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--ink);color:var(--on);font-size:14px;font-weight:600">Turn On</button></div>
+</section>
+
+<section style="background:var(--card);border-radius:16px;overflow:hidden">
+<a href="#" class="row"><span class="ic" title="creditcard.fill"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.6" fill="currentColor"/><rect x="2.5" y="8.3" width="19" height="2.7" fill="var(--card)"/><rect x="5" y="14.2" width="5" height="1.8" rx=".9" fill="var(--card)"/></svg></span><span style="flex:1;font-size:17px">Cards to record</span><span style="font-size:17px;color:var(--sec)">2</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div class="sep"></div>
+<a href="#" class="row"><span class="ic" title="wand.and.stars"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5L14.5 9.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M17 2.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" fill="currentColor"/><path d="M20.5 11.5l.55 1.45 1.45.55-1.45.55-.55 1.45-.55-1.45-1.45-.55 1.45-.55z" fill="currentColor"/><path d="M9 3.5l.45 1.05 1.05.45-1.05.45L9 6.5l-.45-1.05L7.5 5l1.05-.45z" fill="currentColor"/></svg></span><span style="flex:1;font-size:17px">Payment Setup</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div class="sep"></div>
+<a href="BudgetEditor.dc.html" class="row"><span class="ic" title="chart.pie.fill"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.1A9 9 0 1 0 20.9 13H11z" fill="currentColor"/><path d="M13 1.5v9.5h9.5A9.5 9.5 0 0 0 13 1.5z" fill="currentColor"/></svg></span><span style="flex:1;font-size:17px">Monthly budget</span><span style="font-size:17px;color:var(--sec)">HK$3,000</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+</section>
+
+<div>
+<p class="hd">You</p>
+<section style="background:var(--card);border-radius:16px;overflow:hidden">
+<a href="MyCollege.dc.html" class="row"><span class="ic" title="graduationcap.fill"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L1.5 9 12 14l10.5-5z" fill="currentColor"/><path d="M6 11.6v4.1c0 1.7 2.7 3.1 6 3.1s6-1.4 6-3.1v-4.1L12 14.6z" fill="currentColor"/><path d="M21 9.4v5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span style="flex:1;font-size:17px">My college</span><span style="font-size:17px;color:var(--sec)">Morningside</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div class="sep"></div>
+<a href="#" class="row"><span class="ic" title="person.crop.circle.fill"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.9" fill="currentColor"/><path d="M4.6 20c1.1-3.8 4-5.7 7.4-5.7s6.3 1.9 7.4 5.7z" fill="currentColor"/></svg></span><span style="flex:1;font-size:17px">Split profile</span><span style="font-size:17px;color:var(--sec)">Anvay · FPS</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+</section>
+<p class="cap">Laundry and air-con are only offered in your college. Your Split name, picture and FPS details are shown to people in your groups.</p>
+</div>
+
+<div>
+<section style="background:var(--card);border-radius:16px;overflow:hidden">
+<div class="row"><span class="ic" title="mappin.and.ellipse"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a5.6 5.6 0 0 0-5.6 5.6c0 4.1 5.6 9.6 5.6 9.6s5.6-5.5 5.6-9.6A5.6 5.6 0 0 0 12 2.5z" fill="currentColor"/><circle cx="12" cy="8.1" r="2.1" fill="var(--card)"/><ellipse cx="12" cy="20" rx="6.5" ry="1.9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span style="flex:1;font-size:17px">Help improve places</span><span role="switch" aria-checked="true" aria-label="Help improve places" style="width:51px;height:31px;border-radius:16px;background:#34C759;position:relative;flex:none"><span style="position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)"></span></span></div>
+</section>
+<p class="cap">New shops and vending machines you teach Centre are sent to Centre so they can be added for everyone. Never amounts, dates or cards.</p>
+</div>
+
+<section style="background:var(--card);border-radius:16px;overflow:hidden">
+<a href="#" class="row"><span class="ic" title="heart.fill"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6s-8.3-5-8.3-11.2A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.3 2.7c0 6.2-8.3 11.2-8.3 11.2z" fill="currentColor"/></svg></span><span style="flex:1;font-size:17px">Support Centre</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+</section>
+
+<div>
+<p class="hd">About</p>
+<section style="background:var(--card);border-radius:16px;overflow:hidden">
+<a href="#" class="row"><span style="flex:1;font-size:17px">Privacy Policy</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div class="sep" style="margin-left:16px"></div>
+<a href="#" class="row"><span style="flex:1;font-size:17px">Terms of Use</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div class="sep" style="margin-left:16px"></div>
+<div class="row"><span style="flex:1;font-size:17px">Contact</span><a href="#" style="font-size:16px;color:var(--blue)">centreinfo@nonauthors.com</a></div>
+<div class="sep" style="margin-left:16px"></div>
+<div class="row"><span style="flex:1;font-size:17px">Version</span><span style="font-size:17px;color:var(--sec)">1.1 (5)</span></div>
+</section>
+<p class="cap">Campus places include data from © OpenStreetMap contributors.</p>
+</div>
+
+<div>
+<p class="hd">Debug builds only</p>
+<section style="background:var(--card);border-radius:16px;overflow:hidden">
+<a href="#" class="row"><span class="ic" title="wrench.and.screwdriver.fill"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3.2a4.6 4.6 0 0 0-5.3 6.1L3.4 15.8a2 2 0 0 0 2.8 2.8l6.5-6.5a4.6 4.6 0 0 0 6.1-5.3l-2.7 2.7-2.4-.5-.5-2.4z" fill="currentColor"/></svg></span><span style="flex:1;font-size:17px">Admin Tools</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+</section>
+<p class="cap">Payment Simulator, Run Setup Again, Capture Log.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1320}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

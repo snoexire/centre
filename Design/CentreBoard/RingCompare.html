@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Over-budget ring: two options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--text:#000;--sec:#6C6C70}
+.t.dark{--bg:#000;--card:#1C1C1E;--text:#FFF;--sec:#98989F}
+p,h1{margin:0}
+.gf{stroke-dasharray:100 100;animation:gfill 7s ease-in-out infinite}
+.gs{animation:gfade 7s ease-in-out infinite}
+.rs{opacity:0;animation:rshow 7s ease-in-out infinite}
+.rf{stroke-dasharray:100 100;stroke-dashoffset:100;animation:rfill 7s ease-in-out infinite}
+.kn{transform-box:view-box;transform-origin:50px 50px;animation:knob 7s ease-in-out infinite}
+.kc{animation:kcol 7s ease-in-out infinite}
+.kc.b{animation-name:kcolb}
+@keyframes gfill{0%{stroke-dashoffset:100}38%,100%{stroke-dashoffset:0}}
+@keyframes gfade{0%,42%{opacity:1}50%,100%{opacity:0}}
+@keyframes rshow{0%,42%{opacity:0}50%,100%{opacity:1}}
+@keyframes rfill{0%,50%{stroke-dashoffset:100}85%,100%{stroke-dashoffset:73}}
+@keyframes knob{0%{transform:rotate(0deg)}38%,50%{transform:rotate(360deg)}85%,100%{transform:rotate(457.2deg)}}
+@keyframes kcol{0%,42%{stroke:#1D9A50}50%,100%{stroke:#FF5A4F}}
+@keyframes kcolb{0%,42%{stroke:#1D9A50}50%,100%{stroke:#A4161A}}
+@media (prefers-reduced-motion:reduce){.gf,.gs,.rs,.rf,.kn,.kc{animation:none}.gs{opacity:0}.rs{opacity:1}.rf{stroke-dashoffset:73}.kn{transform:rotate(457.2deg)}}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:780px;height:580px;box-sizing:border-box;padding:28px 32px;background:var(--bg);color:var(--text);display:flex;flex-direction:column;gap:20px">
+<div>
+<h1 style="font-size:22px;font-weight:700">Over-budget ring: pick one</h1>
+<p style="font-size:15px;color:var(--sec);margin-top:4px">Both play the same: green fills to the budget, then the ring turns red and the overspend (27%) fills from the top.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px">
+
+<section style="background:var(--card);border-radius:22px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<svg width="170" height="170" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#84E073"/><stop offset="1" stop-color="#1D9A50"/></linearGradient></defs>
+<g class="gs"><circle cx="50" cy="50" r="41" fill="none" stroke="#34B85C" stroke-opacity=".2" stroke-width="14"/><circle class="gf" cx="50" cy="50" r="41" fill="none" stroke="url(#ga)" stroke-width="14" stroke-linecap="round" pathLength="100" transform="rotate(-90 50 50)"/></g>
+<g class="rs"><circle cx="50" cy="50" r="41" fill="none" stroke="#A4161A" stroke-width="14"/><circle class="rf" cx="50" cy="50" r="41" fill="none" stroke="#FF5A4F" stroke-width="14" stroke-linecap="round" pathLength="100" transform="rotate(-90 50 50)"/></g>
+<g class="kn"><circle class="kc" cx="50" cy="9" r="6.8" fill="#fff" stroke="#1D9A50" stroke-width="1.4"/></g>
+</svg>
+<p style="font-size:17px;font-weight:700">A · Light on dark ✓ chosen</p>
+<p style="font-size:13px;color:var(--sec);text-align:center">Dark red ring, the overspend fills in light red.</p>
+</section>
+
+<section style="background:var(--card);border-radius:22px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<svg width="170" height="170" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#84E073"/><stop offset="1" stop-color="#1D9A50"/></linearGradient><linearGradient id="rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0323A"/><stop offset="1" stop-color="#8E0F14"/></linearGradient></defs>
+<g class="gs"><circle cx="50" cy="50" r="41" fill="none" stroke="#34B85C" stroke-opacity=".2" stroke-width="14"/><circle class="gf" cx="50" cy="50" r="41" fill="none" stroke="url(#gb)" stroke-width="14" stroke-linecap="round" pathLength="100" transform="rotate(-90 50 50)"/></g>
+<g class="rs"><circle cx="50" cy="50" r="41" fill="none" stroke="#FF6B61" stroke-opacity=".55" stroke-width="14"/><circle class="rf" cx="50" cy="50" r="41" fill="none" stroke="url(#rb)" stroke-width="14" stroke-linecap="round" pathLength="100" transform="rotate(-90 50 50)"/></g>
+<g class="kn"><circle class="kc b" cx="50" cy="9" r="6.8" fill="#fff" stroke="#1D9A50" stroke-width="1.4"/></g>
+</svg>
+<p style="font-size:17px;font-weight:700">B · Dark on light</p>
+<p style="font-size:13px;color:var(--sec);text-align:center">Light red ring, the overspend fills in dark red, like the green one.</p>
+</section>
+</div>
+<p style="font-size:13px;color:var(--sec);text-align:center">Red is flat: a dark red ring with the overspend in light red.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":780,"height":580}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

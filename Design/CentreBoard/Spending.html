@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spending</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--ink:#111;--on:#FFF;--blue:#0068DA;--green:#1E8A3E;--red:#D70015;--tab:#F7F7F9;--tabsel:#E6E6EB}
+.t.dark{--bg:#000;--card:#1C1C1E;--fill:#2C2C2E;--text:#FFF;--sec:#98989F;--sep:#38383A;--ink:#FFF;--on:#000;--blue:#0A84FF;--green:#30D158;--red:#FF453A;--tab:#1C1C1E;--tabsel:#3A3A3C}
+a{color:var(--green);text-decoration:none}
+h1,h2,p{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg);color:var(--text);box-sizing:border-box;padding:58px 16px 0">
+
+<div style="display:flex;align-items:center;justify-content:space-between">
+<button aria-label="Control panel" style="width:40px;height:40px;border-radius:50%;border:0;background:var(--card);color:var(--text);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+<div style="display:flex;align-items:center;gap:2px;height:40px;padding:0 4px;border-radius:999px;background:var(--card)">
+<button aria-label="Previous month" style="width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--text)"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<span style="font-size:16px;font-weight:600;padding:0 6px">December 2026</span>
+<button aria-label="Next month" style="width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--text)"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+</div>
+<button aria-label="Add a payment" style="width:40px;height:40px;border-radius:50%;border:0;background:var(--ink);color:var(--on);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<h1 style="font-size:34px;font-weight:700;letter-spacing:-0.02em;padding:10px 4px 14px">Centre</h1>
+
+<a href="Breakdown.dc.html" style="position:relative;background:var(--card);border-radius:22px;padding:22px 20px;display:flex;align-items:center;gap:20px;color:var(--text)">
+<svg width="112" height="112" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#84E073"/><stop offset="1" stop-color="#1D9A50"/></linearGradient></defs><circle cx="50" cy="50" r="41" fill="none" stroke="#34B85C" stroke-opacity=".2" stroke-width="14"/><path d="M50 9 A41 41 0 1 1 9.44 55.99" fill="none" stroke="url(#sg)" stroke-width="14" stroke-linecap="round"/><circle cx="9.44" cy="55.99" r="6.8" fill="#fff" stroke="#1D9A50" stroke-width="1.4"/></svg>
+<div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+<p style="font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.01em">HK$2,180</p>
+<p style="font-size:15px"><b style="color:var(--green)">HK$820 left</b></p>
+</div>
+<svg style="position:absolute;right:16px;top:18px" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--sec)" stroke-width="2"/></svg>
+</a>
+
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding:22px 4px 8px">
+<h2 style="font-size:20px;font-weight:700">Recent</h2>
+<a href="#" style="font-size:15px;font-weight:600">See all</a>
+</div>
+
+<section style="background:var(--card);border-radius:22px;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px">
+<span style="width:40px;height:40px;border-radius:12px;background:rgba(255,149,0,.16);color:#C26A00;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 3v8a3 3 0 0 0 6 0V3M8 3v18M17 3c-2 0-3 3-3 7h3v11"/></svg></span>
+<div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Morningside Canteen</p><p style="font-size:13px;color:var(--sec)">Food · Octopus · 12:41</p></div>
+<p style="font-size:16px;font-weight:600;font-variant-numeric:tabular-nums">HK$32.50</p>
+</div>
+<div style="height:1px;background:var(--sep);margin-left:68px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px">
+<span style="width:40px;height:40px;border-radius:12px;background:rgba(175,82,222,.16);color:#8E3FBF;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4h10l-1 16H8zM6 4h12"/><path d="M10 9h4"/></svg></span>
+<div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Social Corner</p><p style="font-size:13px;color:var(--sec)">Morningside Café · Card · 10:05</p></div>
+<p style="font-size:16px;font-weight:600;font-variant-numeric:tabular-nums">HK$28.00</p>
+</div>
+<div style="height:1px;background:var(--sep);margin-left:68px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px">
+<span style="width:40px;height:40px;border-radius:12px;background:rgba(0,122,255,.14);color:#0060C7;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M8 21l2-4M16 21l-2-4M5 10h14"/></svg></span>
+<div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">MTR</p><p style="font-size:13px;color:var(--sec)">Transport · Octopus · Yesterday</p></div>
+<p style="font-size:16px;font-weight:600;font-variant-numeric:tabular-nums">HK$12.80</p>
+</div>
+<div style="height:1px;background:var(--sep);margin-left:68px"></div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px 16px">
+<span style="width:40px;height:40px;border-radius:12px;background:var(--fill);color:var(--sec);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+<div style="flex:1;min-width:0"><p style="font-size:16px;font-weight:600">Card payment</p><p style="font-size:13px;color:var(--sec)">Near Shaw College · tap to add details</p></div>
+<p style="font-size:16px;font-weight:600;font-variant-numeric:tabular-nums">HK$45.00</p>
+</div>
+</section>
+
+<nav style="position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--tab);box-shadow:0 8px 24px rgba(0,0,0,.14),inset 0 0 0 1px var(--sep)">
+<a href="#" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 16px;border-radius:999px;background:var(--tabsel);color:var(--ink)"><svg width="26" height="26" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 50 A38 38 0 0 1 74.43 20.89" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path d="M68.94 82.94 A38 38 0 0 1 12 50" fill="none" stroke="currentColor" stroke-width="12"/><circle cx="76.87" cy="76.87" r="11" fill="none" stroke="currentColor" stroke-width="7"/></svg><span style="font-size:11px;font-weight:600">Spending</span></a>
+<a href="Bundles.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 16px;color:var(--sec)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2.6l8.4 4.3v10.2L12 21.4l-8.4-4.3V6.9z"/><path d="M3.6 6.9L12 11.2l8.4-4.3M12 11.2v10.2M7.8 4.75l8.4 4.3"/></svg><span style="font-size:11px;font-weight:600">Bundles</span></a>
+<a href="SplitHome.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 16px;color:var(--sec)"><svg width="26" height="26" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 24 H16 A10 10 0 0 0 6 34 V58 A10 10 0 0 0 16 68 H44 L40 57 L45 46 L40 35 Z"/><path d="M56 32 H84 A10 10 0 0 1 94 42 V66 A10 10 0 0 1 84 76 H56 L60 65 L55 54 L60 43 Z"/><path d="M37 37 A10 10 0 0 0 37 55"/><path d="M63 45 A10 10 0 0 1 63 63"/></svg><span style="font-size:11px;font-weight:600">Split</span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>
