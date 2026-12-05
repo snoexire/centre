@@ -30,6 +30,10 @@ struct ContentView: View {
     @State private var arrivingExpenseID: String?
 
     @State private var expensePendingDeletion: CentreExpense?
+    @State private var splittingExpense: CentreExpense?
+
+    @AppStorage(SplitPrompt.thresholdKey)
+    private var splitThresholdCents = SplitPrompt.defaultThresholdCents
     @State private var showingDeleteConfirmation = false
 
     private var monthlyExpenses: [CentreExpense] {
@@ -71,6 +75,8 @@ struct ContentView: View {
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
 
+                splitPromptSection
+
                 recentTransactions
             }
             .listStyle(.insetGrouped)
@@ -99,6 +105,9 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingAddExpense) {
                 ExpenseEditor()
+            }
+            .sheet(item: $splittingExpense) { expense in
+                SplitPaymentSheet(expense: expense)
             }
             .sheet(isPresented: $showingBudgetEditor) {
                 MonthlyBudgetEditor(
@@ -301,6 +310,60 @@ struct ContentView: View {
         )
     }
 
+    // MARK: "Split this?"
+
+    private var splitCandidate: CentreExpense? {
+        SplitPrompt.candidate(in: expenses, thresholdCents: splitThresholdCents)
+    }
+
+    @ViewBuilder
+    private var splitPromptSection: some View {
+        if let expense = splitCandidate {
+            Section {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 12) {
+                        Image("SplitGlyph")
+                            .resizable()
+                            .scaledToFit()
+                            .padding(9)
+                            .frame(width: 40, height: 40)
+                            .foregroundStyle(.white)
+                            .background(
+                                Color.indigo.gradient,
+                                in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            )
+                            .accessibilityHidden(true)
+                        Text("\(hkd(expense.amountInCents)) at \(ExpensePlaceAnnotation.displayText(in: expense.merchant)): split this?")
+                            .font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack(spacing: 10) {
+                        Button("Split") {
+                            splittingExpense = expense
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
+
+                        Button("Not now") {
+                            markSplitPromptHandled(expense)
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            // Seen once is enough: it won't ask about this payment again.
+            .onDisappear { markSplitPromptHandled(expense) }
+        }
+    }
+
+    private func markSplitPromptHandled(_ expense: CentreExpense) {
+        guard !expense.splitPromptHandled else { return }
+        expense.splitPromptHandled = true
+        try? context.save()
+    }
+
     // MARK: Recent transactions
 
     private var recentTransactions: some View {
@@ -321,6 +384,17 @@ struct ContentView: View {
                             expense: expense,
                             animateArrival: arrivingExpenseID == expense.notificationID
                         )
+                    }
+                    .swipeActions(
+                        edge: .leading,
+                        allowsFullSwipe: true
+                    ) {
+                        Button {
+                            splittingExpense = expense
+                        } label: {
+                            Label("Split", image: "SplitGlyph")
+                        }
+                        .tint(.indigo)
                     }
                     .swipeActions(
                         edge: .trailing,

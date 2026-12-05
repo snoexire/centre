@@ -21,6 +21,9 @@ struct ControlPanelView: View {
     @AppStorage(SplitStore.fpsKey)
     private var fps = ""
 
+    @AppStorage(SplitPrompt.thresholdKey)
+    private var splitThresholdCents = SplitPrompt.defaultThresholdCents
+
     var body: some View {
         List {
             PermissionWarnings(permissions: permissions)
@@ -51,10 +54,15 @@ struct ControlPanelView: View {
                     .textContentType(.givenName)
                 TextField("FPS ID or phone", text: $fps)
                     .keyboardType(.numbersAndPunctuation)
+                Picker("Ask to split over", selection: $splitThresholdCents) {
+                    ForEach(SplitPrompt.thresholdChoices, id: \.self) { cents in
+                        Text(cents == 0 ? "Off" : hkd(cents)).tag(cents)
+                    }
+                }
             } header: {
                 Text("Split")
             } footer: {
-                Text("Your FPS details are added to reminders you send, so friends can pay you back.")
+                Text("Your FPS details are added to reminders you send, so friends can pay you back. Centre asks once if you'd like to split a payment over this amount.")
             }
 
             Section {

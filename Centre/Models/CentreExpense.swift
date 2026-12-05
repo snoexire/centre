@@ -21,6 +21,13 @@ final class CentreExpense {
     var journeyStartLongitude: Double? = nil
     var journeyStartAccuracy: Double? = nil
 
+    // Set when this payment was split with a group: the Split group and
+    // the group expense made from it. The payment itself stays private.
+    var splitGroupID: String? = nil
+    var splitExpenseID: String? = nil
+    // True once "Split this?" was answered or seen, so it asks only once.
+    var splitPromptHandled: Bool = false
+
     init(
         amountInCents: Int,
         merchant: String,

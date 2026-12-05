@@ -15,6 +15,10 @@ struct ExpenseDetailView: View {
 
     @State private var showingEdit = false
     @State private var showingDelete = false
+    @State private var showingSplit = false
+
+    @Environment(SplitStore.self)
+    private var splitStore
     @State private var errorMessage: String?
 
     @State private var selectedGroup: CentrePlaceGroup?
@@ -326,6 +330,10 @@ struct ExpenseDetailView: View {
                 locationSection
             }
 
+            if let split = SplitSummary(expense: expense, store: splitStore) {
+                splitSection(split)
+            }
+
             detailsSection
 
             actionsSection
@@ -348,6 +356,9 @@ struct ExpenseDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingEdit) {
             ExpenseEditor(expenseID: expense.notificationID)
+        }
+        .sheet(isPresented: $showingSplit) {
+            SplitPaymentSheet(expense: expense)
         }
         .alert(
             "Permanently delete this transaction?",
@@ -625,6 +636,19 @@ struct ExpenseDetailView: View {
         name ?? (journeyLookupDone ? "Unknown" : "Finding…")
     }
 
+    // MARK: - Split
+
+    private func splitSection(_ split: SplitSummary) -> some View {
+        Section {
+            LabeledContent("Your share", value: hkd(split.myShareCents))
+            if split.owedBackCents > 0 {
+                LabeledContent("To get back", value: hkd(split.owedBackCents))
+            }
+        } header: {
+            Text("Split in \(split.groupName)")
+        }
+    }
+
     // MARK: - Saved expense details
 
     private var detailsSection: some View {
@@ -653,6 +677,14 @@ struct ExpenseDetailView: View {
         Section {
             Button("Edit expense") {
                 showingEdit = true
+            }
+
+            Button(
+                SplitSummary(expense: expense, store: splitStore) == nil
+                    ? "Split this payment"
+                    : "Edit split"
+            ) {
+                showingSplit = true
             }
 
             Button(

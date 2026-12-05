@@ -5,6 +5,10 @@ import SwiftUI
 struct AddSplitExpenseView: View {
     let groupID: UUID
     var editing: SplitExpense?
+    // Filled in from a personal payment ("Split this").
+    var prefill: SplitPrefill?
+    // Called instead of closing, when the screen is part of a larger flow.
+    var onSaved: ((SplitExpense) -> Void)?
 
     @Environment(SplitStore.self)
     private var store
@@ -89,7 +93,7 @@ struct AddSplitExpenseView: View {
                 Button("Save") {
                     if let expense = draft, validationError == nil {
                         store.save(expense, in: groupID)
-                        dismiss()
+                        if let onSaved { onSaved(expense) } else { dismiss() }
                     }
                 }
                 .disabled(draft == nil || validationError != nil)
@@ -106,7 +110,8 @@ struct AddSplitExpenseView: View {
         let trimmed = title.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, let amountCents, let paidBy else { return nil }
         var expense = editing ?? SplitExpense(title: trimmed, amountCents: amountCents, paidBy: paidBy,
-                                              splitType: splitType, shares: [])
+                                              splitType: splitType, shares: [],
+                                              date: prefill?.date ?? Date())
         expense.title = trimmed
         expense.amountCents = amountCents
         expense.paidBy = paidBy
@@ -178,6 +183,12 @@ struct AddSplitExpenseView: View {
         included = Set(members.map(\.id))
         guard let editing else {
             paidBy = store.me(in: groupID)
+            if let prefill {
+                title = prefill.title
+                amount = (Decimal(prefill.amountCents) / 100).formatted(
+                    .number.grouping(.never).locale(Locale(identifier: "en_US_POSIX"))
+                )
+            }
             return
         }
         title = editing.title

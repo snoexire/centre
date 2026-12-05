@@ -23,6 +23,7 @@ struct TransactionListView: View {
     @State private var deleteError: String?
     @State private var recordsPendingDeletion: [CentreExpense] = []
     @State private var showingDeleteConfirmation = false
+    @State private var splittingExpense: CentreExpense?
 
     private var filtered: [CentreExpense] {
         expenses.filter { expense in
@@ -67,6 +68,17 @@ struct TransactionListView: View {
                             ExpenseRow(expense: expense)
                         }
                         .swipeActions(
+                            edge: .leading,
+                            allowsFullSwipe: true
+                        ) {
+                            Button {
+                                splittingExpense = expense
+                            } label: {
+                                Label("Split", image: "SplitGlyph")
+                            }
+                            .tint(.indigo)
+                        }
+                        .swipeActions(
                             edge: .trailing,
                             allowsFullSwipe: false
                         ) {
@@ -94,6 +106,9 @@ struct TransactionListView: View {
         .navigationLinkIndicatorVisibility(.hidden)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $splittingExpense) { expense in
+            SplitPaymentSheet(expense: expense)
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if !filtered.isEmpty {
