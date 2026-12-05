@@ -16,6 +16,8 @@ struct TransactionListView: View {
 
     var category: String? = nil
     var paymentMethod: String? = nil
+    // A place from the breakdown's Places view (PlaceRanking.name).
+    var place: String? = nil
 
     @Query(sort: \CentreExpense.date, order: .reverse)
     private var expenses: [CentreExpense]
@@ -42,6 +44,10 @@ struct TransactionListView: View {
                 && (
                     paymentMethod == nil
                     || expense.paymentMethod == paymentMethod
+                )
+                && (
+                    place == nil
+                    || PlaceRanking.name(for: expense.merchant) == place
                 )
         }
     }
