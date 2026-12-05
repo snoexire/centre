@@ -125,11 +125,12 @@ struct SplitSummary {
               let shared = ledger.expenses[expenseID],
               !shared.deleted,
               let me = store.me(in: groupID),
-              let owed = try? SplitEngine.owed(by: shared) else {
+              let owed = (try? SplitEngine.owedInGroup(by: shared)) ?? nil,
+              let total = shared.amountInGroup else {
             return nil
         }
         groupName = ledger.group?.name ?? "Group"
         myShareCents = owed[me] ?? 0
-        owedBackCents = shared.paidBy == me ? shared.amountCents - myShareCents : 0
+        owedBackCents = shared.paidBy == me ? total - myShareCents : 0
     }
 }

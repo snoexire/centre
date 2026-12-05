@@ -79,6 +79,38 @@ final class SplitStore {
                             payment: SplitPayment(from: from, to: to, amountCents: amountCents))], to: groupID)
     }
 
+    // Foreign expenses saved offline get their estimate once rates load.
+    func fillMissingEstimates() async {
+        for (groupID, ledger) in groups {
+            let groupCurrency = ledger.group?.currency ?? "HKD"
+            for expense in ledger.activeExpenses where expense.currency != nil && expense.groupAmountCents == nil {
+                guard let currency = expense.currency,
+                      let rate = try? await ExchangeRates.shared.rate(from: currency, to: groupCurrency, on: expense.date)
+                else { continue }
+                var updated = expense
+                updated.groupAmountCents = Money.convert(expense.amountCents, from: currency, to: groupCurrency, rate: rate)
+                save(updated, in: groupID)
+            }
+        }
+    }
+
+    func rename(_ groupID: UUID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, var group = groups[groupID]?.group else { return }
+        group.name = String(trimmed.prefix(60))
+        append([SplitChange(groupID: groupID, kind: .groupRenamed, author: me(in: groupID),
+                            group: group)], to: groupID)
+    }
+
+    // Leave a group you're settled up in. Split is on this iPhone only for
+    // now, so leaving hides the group here (its file is kept); with iCloud
+    // sharing the group will carry on for everyone else.
+    func leave(_ groupID: UUID) {
+        guard let ledger = groups[groupID], let me = me(in: groupID),
+              (ledger.balances[me] ?? 0) == 0 else { return }
+        archive(groupID)
+    }
+
     func archive(_ groupID: UUID) {
         guard var group = groups[groupID]?.group else { return }
         group.archived = true

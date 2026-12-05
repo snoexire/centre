@@ -49,6 +49,16 @@ nonisolated struct SplitExpense: Codable, Identifiable, Equatable {
     var note: String?
     var editedAt = Date()
     var deleted = false
+    // The expense's own currency when it isn't the group's, like "JPY".
+    // amountCents and exact shares are then in that currency.
+    var currency: String? = nil
+    // The estimate in the group's currency at that day's rate. Saved with
+    // the expense so everyone sees the same number and it never changes.
+    // Nil while waiting to go online; the expense then isn't in balances yet.
+    var groupAmountCents: Int? = nil
+
+    // The amount in the group's currency, if known.
+    var amountInGroup: Int? { currency == nil ? amountCents : groupAmountCents }
 }
 
 // Recorded when someone settles up: `from` paid `to`.

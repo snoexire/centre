@@ -46,6 +46,17 @@ nonisolated enum SplitEngine {
         }
     }
 
+    // What each member owes in the group's currency. Parts of a foreign
+    // expense are scaled to its saved estimate, so they add up to it
+    // exactly. Nil while the estimate is missing.
+    static func owedInGroup(by expense: SplitExpense) throws -> [UUID: Int]? {
+        let owed = try owed(by: expense)
+        guard expense.currency != nil else { return owed }
+        guard let total = expense.groupAmountCents, total > 0 else { return nil }
+        let weights = owed.sorted { $0.key.uuidString < $1.key.uuidString }.map { ($0.key, $0.value) }
+        return distribute(total, weights: weights)
+    }
+
     // Each member's part rounded down, then the leftover cents in order.
     private static func distribute(_ amount: Int, weights: [(UUID, Int)]) -> [UUID: Int] {
         let totalWeight = weights.reduce(0) { $0 + $1.1 }
@@ -72,8 +83,8 @@ nonisolated enum SplitEngine {
     ) -> [UUID: Int] {
         var balance = Dictionary(uniqueKeysWithValues: members.map { ($0, 0) })
         for expense in expenses where !expense.deleted {
-            guard let owed = try? owed(by: expense) else { continue }
-            balance[expense.paidBy, default: 0] += expense.amountCents
+            guard let owed = try? owedInGroup(by: expense), let paid = expense.amountInGroup else { continue }
+            balance[expense.paidBy, default: 0] += paid
             for (member, cents) in owed {
                 balance[member, default: 0] -= cents
             }

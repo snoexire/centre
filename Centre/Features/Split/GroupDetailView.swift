@@ -1,6 +1,7 @@
 import SwiftUI
 
-// One group: where everyone stands, who pays whom, and the expenses.
+// One group: who's in it, where you stand, who pays whom, and the
+// expenses by day. Money always has words with its colour.
 struct GroupDetailView: View {
     let groupID: UUID
 
@@ -12,111 +13,118 @@ struct GroupDetailView: View {
 
     @State private var editing: SplitExpense?
     @State private var addingExpense = false
-    @State private var addingFriend = false
-    @State private var friendName = ""
+    @State private var addingPeople = false
+    @State private var renaming = false
+    @State private var newName = ""
     @State private var settling: SplitEngine.Transfer?
+    @State private var confirmingLeave = false
 
     var body: some View {
-        if let ledger = store.groups[groupID], let group = ledger.group {
-            content(ledger, group: group)
+        if let ledger = store.groups[groupID], let group = ledger.group, let me = store.me(in: groupID) {
+            content(ledger, group: group, summary: GroupSummary(me: me, ledger: ledger))
         } else {
             ContentUnavailableView("Group not found", systemImage: "person.2.slash")
         }
     }
 
-    private func content(_ ledger: SplitLedger, group: SplitGroup) -> some View {
-        let me = store.me(in: groupID)
-        let balances = ledger.balances
-        let transfers = SplitEngine.simplify(balances)
-        func name(_ id: UUID) -> String {
-            id == me ? "You" : ledger.members[id]?.displayName ?? "Someone"
+    private func name(_ id: UUID, in ledger: SplitLedger, me: UUID) -> String {
+        id == me ? "You" : firstName(ledger.members[id]?.displayName ?? "Someone")
+    }
+
+    private func firstName(_ name: String) -> String {
+        String(name.split(separator: " ").first ?? Substring(name))
+    }
+
+    // You first, then everyone else by name.
+    private func orderedMembers(_ ledger: SplitLedger, me: UUID) -> [SplitMember] {
+        ledger.members.values.sorted {
+            ($0.id == me ? 0 : 1, $0.displayName) < ($1.id == me ? 0 : 1, $1.displayName)
         }
+    }
+
+    private func content(_ ledger: SplitLedger, group: SplitGroup, summary: GroupSummary) -> some View {
+        let me = summary.me
+        let others = orderedMembers(ledger, me: me).filter { $0.id != me }
+        let transfers = summary.transfers
 
         return List {
             Section {
-                HStack {
-                    Text("Your balance").font(.headline)
-                    Spacer()
-                    BalanceText(cents: me.flatMap { balances[$0] } ?? 0)
-                }
-                ForEach(ledger.members.values.sorted { $0.displayName < $1.displayName }) { member in
-                    if member.id != me {
-                        LabeledContent(member.displayName) {
-                            let cents = balances[member.id] ?? 0
-                            Text(cents == 0 ? "Settled" : (cents > 0 ? "gets back " : "owes ") + hkd(abs(cents)))
-                                .monospacedDigit()
-                        }
+                header(ledger, group: group, me: me)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                netCard(summary)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+
+            if !others.isEmpty {
+                heading("Balances")
+                Section {
+                    ForEach(others) { member in
+                        balanceRow(member, summary: summary, ledger: ledger)
                     }
                 }
             }
 
             if !transfers.isEmpty {
                 Section {
-                    ForEach(Array(transfers.enumerated()), id: \.offset) { _, transfer in
-                        HStack {
-                            Text("\(name(transfer.from)) → \(name(transfer.to))")
-                            Spacer()
-                            Text(hkd(transfer.amountCents)).monospacedDigit()
-                            if transfer.to == me {
-                                ShareLink(item: SplitStore.reminder(
-                                    to: name(transfer.from),
-                                    amountCents: transfer.amountCents,
-                                    group: group.name
-                                )) {
-                                    Image(systemName: "bell")
-                                }
-                                .accessibilityLabel("Remind \(name(transfer.from))")
-                            }
-                            Button("Paid") { settling = transfer }
-                        }
-                        .buttonStyle(.borderless)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Settle up").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Text(transfers.count == 1 ? "1 payment settles everyone" : "\(transfers.count) payments settle everyone")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
-                } header: {
-                    Text("Settle up")
-                } footer: {
-                    Text("The fewest payments that settle everyone. Nobody pays more than they owe.")
+                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 0, trailing: 20))
+                    .listRowBackground(Color.clear)
+                }
+                Section {
+                    ForEach(Array(transfers.enumerated()), id: \.offset) { _, transfer in
+                        settleRow(transfer, ledger: ledger, group: group, me: me)
+                    }
                 }
             }
 
-            Section("Expenses") {
-                Button("Add Expense", systemImage: "plus.circle.fill") { addingExpense = true }
-                ForEach(ledger.activeExpenses) { expense in
-                    Button { editing = expense } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(expense.title).foregroundStyle(.primary)
-                                Text("\(name(expense.paidBy)) paid · \(expense.date.formatted(date: .abbreviated, time: .omitted))")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Text(hkd(expense.amountCents)).monospacedDigit().foregroundStyle(.primary)
-                        }
-                    }
-                    .swipeActions {
-                        Button("Delete", role: .destructive) { store.delete(expense, in: groupID) }
-                    }
+            heading("Expenses")
+            if ledger.activeExpenses.isEmpty && ledger.activePayments.isEmpty {
+                Section {
+                    Text("Tap + to add the first expense.")
+                        .foregroundStyle(.secondary)
                 }
-                ForEach(ledger.activePayments) { payment in
-                    LabeledContent("\(name(payment.from)) paid \(name(payment.to))") {
-                        Text(hkd(payment.amountCents)).monospacedDigit()
+            }
+            ForEach(days(ledger), id: \.self) { day in
+                Section {
+                    ForEach(items(on: day, ledger: ledger)) { item in
+                        itemRow(item, ledger: ledger, summary: summary)
                     }
-                    .foregroundStyle(.secondary)
+                } header: {
+                    Text(dayTitle(day))
                 }
             }
         }
-        .navigationTitle(group.name)
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(12)
+        .navigationLinkIndicatorVisibility(.hidden)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("More", systemImage: "ellipsis.circle") {
-                    Button("Add friend", systemImage: "person.badge.plus") { addingFriend = true }
-                    Button("Archive group", systemImage: "archivebox", role: .destructive) {
-                        store.archive(groupID)
-                        dismiss()
+                Menu("More", systemImage: "ellipsis") {
+                    Button("Add people", systemImage: "person.badge.plus") { addingPeople = true }
+                    Button("Rename group", systemImage: "pencil") {
+                        newName = group.name
+                        renaming = true
                     }
+                    Divider()
+                    Button("Leave group", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                        confirmingLeave = true
+                    }
+                    .disabled(summary.myNet != 0)
                 }
             }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Add Expense", systemImage: "plus") { addingExpense = true }
+                Button("Add expense", systemImage: "plus") { addingExpense = true }
+                    .buttonStyle(.glassProminent)
             }
         }
         .sheet(isPresented: $addingExpense) {
@@ -125,22 +133,277 @@ struct GroupDetailView: View {
         .sheet(item: $editing) { expense in
             NavigationStack { AddSplitExpenseView(groupID: groupID, editing: expense) }
         }
-        .alert("Add friend", isPresented: $addingFriend) {
-            TextField("Name", text: $friendName)
-            Button("Add") {
-                let trimmed = friendName.trimmingCharacters(in: .whitespaces)
-                if !trimmed.isEmpty { store.addGuest(named: trimmed, to: groupID) }
-                friendName = ""
-            }
-            Button("Cancel", role: .cancel) { friendName = "" }
+        .sheet(isPresented: $addingPeople) {
+            NavigationStack { AddPeopleView(groupID: groupID) }
         }
-        .confirmationDialog("Record payment?", isPresented: Binding(
+        .alert("Rename group", isPresented: $renaming) {
+            TextField("Name", text: $newName)
+            Button("Save") { store.rename(groupID, to: newName) }
+            Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog("Leave \(group.name)?", isPresented: $confirmingLeave, titleVisibility: .visible) {
+            Button("Leave group", role: .destructive) {
+                store.leave(groupID)
+                dismiss()
+            }
+        } message: {
+            Text("You're settled up, so you can leave. The group carries on for everyone else.")
+        }
+        .confirmationDialog("Mark as paid?", isPresented: Binding(
             get: { settling != nil }, set: { if !$0 { settling = nil } }
         ), presenting: settling) { transfer in
-            Button("\(name(transfer.from)) paid \(name(transfer.to)) \(hkd(transfer.amountCents))") {
+            Button("\(name(transfer.from, in: ledger, me: me)) paid \(name(transfer.to, in: ledger, me: me).lowercasedIfYou) \(hkd(transfer.amountCents))") {
                 store.recordPayment(from: transfer.from, to: transfer.to,
                                     amountCents: transfer.amountCents, in: groupID)
             }
         }
     }
+
+    // MARK: - Header and net
+
+    private func header(_ ledger: SplitLedger, group: SplitGroup, me: UUID) -> some View {
+        VStack(spacing: 8) {
+            AvatarStack(members: orderedMembers(ledger, me: me), size: 46, limit: 4)
+            Text(group.name)
+                .font(.title.bold())
+                .multilineTextAlignment(.center)
+            Text("\(ledger.members.count) people · \(group.currency) · Created \(group.createdAt.formatted(.dateTime.day().month(.abbreviated)))")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func netCard(_ summary: GroupSummary) -> some View {
+        let net = summary.myNet
+        return VStack(spacing: 2) {
+            Text(net == 0 ? "In this group, you're settled up" : (net > 0 ? "In this group, you're owed" : "In this group, you owe"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if net != 0 {
+                Text(hkd(abs(net)))
+                    .font(.system(size: 36, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(net > 0 ? Color.moneyOwed : Color.moneyOwe)
+            }
+            Text("Spent together \(hkd(summary.spentTogether)) · your share \(hkd(summary.myShare))")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
+        .background(Color.centreCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func heading(_ title: String) -> some View {
+        Section {
+            Text(title)
+                .font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
+                .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 0, trailing: 20))
+                .listRowBackground(Color.clear)
+        }
+    }
+
+    // MARK: - Balances and settle up
+
+    // "Greg owes you HK$180.00" in green, "You owe Ken HK$40.00" in red.
+    private func balanceRow(_ member: SplitMember, summary: GroupSummary, ledger: SplitLedger) -> some View {
+        let pair = summary.pair(with: member.id)
+        let theirNet = ledger.balances[member.id] ?? 0
+        let first = firstName(member.displayName)
+        let text: String
+        let amount: Int
+        let color: Color
+        if pair > 0 {
+            (text, amount, color) = ("\(first) owes you", pair, .moneyOwed)
+        } else if pair < 0 {
+            (text, amount, color) = ("You owe \(first)", -pair, .moneyOwe)
+        } else if theirNet > 0 {
+            (text, amount, color) = ("\(first) gets back", theirNet, .secondary)
+        } else if theirNet < 0 {
+            (text, amount, color) = ("\(first) owes others", -theirNet, .secondary)
+        } else {
+            (text, amount, color) = ("\(first) is settled up", 0, .secondary)
+        }
+        return HStack(spacing: 12) {
+            MemberAvatar(name: member.displayName, id: member.id, size: 34)
+            Text(text)
+            Spacer()
+            if amount > 0 {
+                Text(hkd(amount))
+                    .font(.body.bold())
+                    .monospacedDigit()
+                    .foregroundStyle(color)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // "Greg pays you HK$180.00" with Remind and Mark paid.
+    private func settleRow(_ transfer: SplitEngine.Transfer, ledger: SplitLedger, group: SplitGroup, me: UUID) -> some View {
+        let from = name(transfer.from, in: ledger, me: me)
+        let to = name(transfer.to, in: ledger, me: me).lowercasedIfYou
+        let color: Color = transfer.to == me ? .moneyOwed : (transfer.from == me ? .moneyOwe : .primary)
+        return HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(from) \(transfer.from == me ? "pay" : "pays") \(to)")
+                    .font(.body.weight(.semibold))
+                Text(hkd(transfer.amountCents))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(color)
+            }
+            Spacer()
+            if transfer.to == me {
+                ShareLink(item: SplitStore.reminder(
+                    to: firstName(ledger.members[transfer.from]?.displayName ?? from),
+                    amountCents: transfer.amountCents,
+                    group: group.name
+                )) {
+                    Text("Remind")
+                }
+                .buttonStyle(.centreSmallSecondary)
+            }
+            Button("Mark paid") { settling = transfer }
+                .buttonStyle(.centreSmall)
+        }
+        .buttonStyle(.borderless)
+        .padding(.vertical, 2)
+    }
+
+    // MARK: - Expenses by day
+
+    private enum Item: Identifiable {
+        case expense(SplitExpense)
+        case payment(SplitPayment)
+
+        var id: UUID {
+            switch self {
+            case .expense(let expense): expense.id
+            case .payment(let payment): payment.id
+            }
+        }
+
+        var date: Date {
+            switch self {
+            case .expense(let expense): expense.date
+            case .payment(let payment): payment.date
+            }
+        }
+    }
+
+    private func days(_ ledger: SplitLedger) -> [Date] {
+        let calendar = Calendar.current
+        let all = ledger.activeExpenses.map(\.date) + ledger.activePayments.map(\.date)
+        return Array(Set(all.map { calendar.startOfDay(for: $0) })).sorted(by: >)
+    }
+
+    private func items(on day: Date, ledger: SplitLedger) -> [Item] {
+        let calendar = Calendar.current
+        let all = ledger.activeExpenses.map(Item.expense) + ledger.activePayments.map(Item.payment)
+        return all.filter { calendar.isDate($0.date, inSameDayAs: day) }.sorted { $0.date > $1.date }
+    }
+
+    // "Today", "Yesterday", or "Wed 3 Dec".
+    private func dayTitle(_ day: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return "Today" }
+        if calendar.isDateInYesterday(day) { return "Yesterday" }
+        return day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+    }
+
+    @ViewBuilder
+    private func itemRow(_ item: Item, ledger: SplitLedger, summary: GroupSummary) -> some View {
+        let me = summary.me
+        switch item {
+        case .expense(let expense):
+            Button {
+                editing = expense
+            } label: {
+                HStack(spacing: 12) {
+                    itemIcon("receipt", fill: Color(.tertiarySystemFill), ink: .primary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(expense.title)
+                            .font(.body.weight(.semibold))
+                            .lineLimit(1)
+                        Text("\(name(expense.paidBy, in: ledger, me: me)) paid \(paidText(expense, groupCurrency: ledger.group?.currency ?? "HKD"))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Spacer(minLength: 8)
+                    involvementText(summary.involvement(in: expense))
+                }
+                .foregroundStyle(.primary)
+            }
+            .swipeActions {
+                Button("Delete", role: .destructive) { store.delete(expense, in: groupID) }
+            }
+        case .payment(let payment):
+            HStack(spacing: 12) {
+                itemIcon("arrow.left.arrow.right", fill: .moneyOwed, ink: .white)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(name(payment.from, in: ledger, me: me)) paid \(name(payment.to, in: ledger, me: me).lowercasedIfYou)")
+                        .font(.body.weight(.semibold))
+                    Text("Settle-up payment")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                Text(hkd(payment.amountCents))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    // "HK$160.00", or "¥3,400 (≈ HK$170.00)" for another currency.
+    private func paidText(_ expense: SplitExpense, groupCurrency: String) -> String {
+        guard let currency = expense.currency else { return Money.format(expense.amountCents, groupCurrency) }
+        let original = Money.format(expense.amountCents, currency)
+        guard let estimate = expense.groupAmountCents else { return "\(original) · estimate when online" }
+        return "\(original) (≈ \(Money.format(estimate, groupCurrency)))"
+    }
+
+    private func itemIcon(_ symbol: String, fill: Color, ink: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(ink)
+            .frame(width: 40, height: 40)
+            .background(fill, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func involvementText(_ involvement: GroupSummary.Involvement) -> some View {
+        switch involvement {
+        case .lent(let cents):
+            moneyWords("you lent", cents, color: .moneyOwed)
+        case .borrowed(let cents):
+            moneyWords("you borrowed", cents, color: .moneyOwe)
+        case .notInvolved:
+            Text("not involved")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func moneyWords(_ words: String, _ cents: Int, color: Color) -> some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(words).font(.caption)
+            Text(hkd(cents)).font(.subheadline.bold()).monospacedDigit()
+        }
+        .foregroundStyle(color)
+    }
+}
+
+private extension String {
+    // "You paid you" never appears; "Greg paid You" reads "Greg paid you".
+    var lowercasedIfYou: String { self == "You" ? "you" : self }
 }
