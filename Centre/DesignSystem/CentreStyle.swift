@@ -1,8 +1,15 @@
 import SwiftUI
 
-// Centre's look (onboarding v3 design): grey grouped background, white
-// rounded cards, bold left-aligned titles, black pill buttons, round
-// tinted icons. Green is the brand colour, used sparingly.
+// Centre's look: the Centre Board (Design/CentreBoard/README.md).
+// - Ink (Color.primary): main buttons, the tab bar, anything selected.
+//   It is the app-wide tint.
+// - Blue (AccentColor): only tappable text in settings-style lists.
+//   Those screens opt in with .settingsTint().
+// - Green (Color.moneyOwed): money you're owed. Color.centreGreen is the
+//   logo green, also used for small links ("View breakdown", "See all").
+// - Red (Color.moneyOwe): money you owe, and delete.
+// - No gradients except the Centre logo. Category colours are flat.
+// - Money: .monospacedDigit(), and always words with the colour.
 
 extension Color {
     static let centreBackground = Color(.systemGroupedBackground)
@@ -31,16 +38,35 @@ struct CentrePrimaryButtonStyle: ButtonStyle {
     }
 }
 
-// Small black pill, like "Allow".
+// Small pills: black ("Mark paid"), grey ("Remind") and red ("Leave").
 struct CentreSmallButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary, destructive }
+    var kind: Kind = .primary
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color(.systemBackground))
+            .foregroundStyle(foreground)
             .padding(.horizontal, 16)
             .frame(minHeight: 36)
-            .background(Color.primary, in: Capsule())
+            .background(background, in: Capsule())
             .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+
+    private var foreground: Color {
+        switch kind {
+        case .primary: Color(.systemBackground)
+        case .secondary: .primary
+        case .destructive: .moneyOwe
+        }
+    }
+
+    private var background: Color {
+        switch kind {
+        case .primary: .primary
+        case .secondary: Color(.tertiarySystemFill)
+        case .destructive: Color.moneyOwe.opacity(0.12)
+        }
     }
 }
 
@@ -51,6 +77,37 @@ extension ButtonStyle where Self == CentrePrimaryButtonStyle {
 
 extension ButtonStyle where Self == CentreSmallButtonStyle {
     static var centreSmall: CentreSmallButtonStyle { CentreSmallButtonStyle() }
+    static var centreSmallSecondary: CentreSmallButtonStyle { CentreSmallButtonStyle(kind: .secondary) }
+    static var centreSmallDestructive: CentreSmallButtonStyle { CentreSmallButtonStyle(kind: .destructive) }
+}
+
+extension View {
+    // Settings-style lists (Control panel and its pages) use blue for
+    // tappable text. Everywhere else stays ink.
+    func settingsTint() -> some View {
+        tint(.accentColor)
+    }
+}
+
+// A category's icon: a flat rounded square in its colour, white symbol.
+struct CategoryIcon: View {
+    let category: String
+    var size: CGFloat = 40
+
+    // A payment still waiting for details: a grey pin.
+    private var needsDetails: Bool { category == "Needs details" }
+
+    var body: some View {
+        Image(systemName: needsDetails ? "mappin" : categorySymbol(category))
+            .font(.system(size: size * 0.42, weight: .semibold))
+            .foregroundStyle(needsDetails ? Color.secondary : Color.white)
+            .frame(width: size, height: size)
+            .background(
+                needsDetails ? Color(.tertiarySystemFill) : categoryColor(category),
+                in: RoundedRectangle(cornerRadius: size * 0.325, style: .continuous)
+            )
+            .accessibilityHidden(true)
+    }
 }
 
 // White rounded card.
