@@ -20,7 +20,10 @@ struct ExpenseDetailView: View {
     @State private var selectedGroup: CentrePlaceGroup?
     @State private var choosingLocation = false
     @State private var showingAllServices = false
-    @State private var districtName: String?
+    @State private var areaName: String?
+    @State private var journeyFrom: String?
+    @State private var journeyTo: String?
+    @State private var journeyLookupDone = false
 
     private struct ServiceChoice: Identifiable {
         let service: CentrePlaceService
@@ -50,6 +53,34 @@ struct ExpenseDetailView: View {
         expense.paymentMethod == "Octopus"
     }
 
+    // Delivery apps and the like: there is no place to show.
+    private var isOnline: Bool {
+        CampusMerchantAliases.isOnline(merchant: expense.merchant)
+    }
+
+    // An Octopus train fare: shown as a journey, never a campus place.
+    private var isMTRJourney: Bool {
+        isOctopus
+            && ExpensePlaceAnnotation.merchant(in: expense.merchant) == "MTR"
+            && ExpensePlaceAnnotation.place(in: expense.merchant) == nil
+    }
+
+    private var journeyStart: CLLocation? {
+        AreaLookup.location(
+            latitude: expense.journeyStartLatitude,
+            longitude: expense.journeyStartLongitude,
+            accuracy: expense.journeyStartAccuracy
+        )
+    }
+
+    private var journeyEnd: CLLocation? {
+        AreaLookup.location(
+            latitude: expense.latitude,
+            longitude: expense.longitude,
+            accuracy: expense.locationAccuracy
+        )
+    }
+
     // A saved location that is accurate enough to trust.
     private var usableLocation: CLLocation? {
         guard let latitude = expense.latitude,
@@ -77,7 +108,8 @@ struct ExpenseDetailView: View {
 
     // Already sorted closest first.
     private var nearbyMatches: [CentrePlaceMatcher.Match] {
-        CentrePlaceMatcher.matches(
+        guard !isOnline, !isMTRJourney else { return [] }
+        return CentrePlaceMatcher.matches(
             latitude: expense.latitude,
             longitude: expense.longitude,
             accuracy: expense.locationAccuracy
@@ -88,6 +120,7 @@ struct ExpenseDetailView: View {
     // suggests a college. Location confirms or rejects it.
     private var aliasSuggestion: AliasSuggestion? {
         guard !isOctopus,
+              !isOnline,
               let group = CampusMerchantAliases.group(
                 for: expense.merchant
               ) else {
@@ -272,7 +305,13 @@ struct ExpenseDetailView: View {
         List {
             summarySection
 
-            if needsDetails {
+            if isMTRJourney {
+                if journeyStart != nil || journeyEnd != nil {
+                    journeySection
+                }
+            } else if isOnline {
+                // No place for online payments.
+            } else if needsDetails {
                 if hasCollegeSuggestion {
                     locationSection
 
@@ -302,7 +341,8 @@ struct ExpenseDetailView: View {
             choosingLocation = false
         }
         .task {
-            await lookupDistrict()
+            await lookupArea()
+            await lookupJourney()
         }
         .navigationTitle("Transaction")
         .navigationBarTitleDisplayMode(.inline)
@@ -439,8 +479,13 @@ struct ExpenseDetailView: View {
                     .foregroundStyle(.secondary)
             } else {
                 if visibleGroups.isEmpty {
-                    Text("No nearby location could be suggested.")
-                        .foregroundStyle(.secondary)
+                    if let areaName {
+                        Label("Near \(areaName)", systemImage: "mappin.and.ellipse")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("No nearby location could be suggested.")
+                            .foregroundStyle(.secondary)
+                    }
                 } else {
                     ForEach(visibleGroups) { group in
                         Button {
@@ -529,10 +574,9 @@ struct ExpenseDetailView: View {
 
     private var generalSection: some View {
         Section {
-            if isOctopus,
-               let districtName {
+            if let areaName {
                 Label(
-                    "Near \(districtName)",
+                    "Near \(areaName)",
                     systemImage: "mappin.and.ellipse"
                 )
                 .foregroundStyle(.secondary)
@@ -558,6 +602,27 @@ struct ExpenseDetailView: View {
                     : "Paid to keeps the recipient name from your card."
             )
         }
+    }
+
+    // MARK: - MTR journey
+
+    private var journeySection: some View {
+        Section {
+            if journeyStart != nil {
+                LabeledContent("From", value: journeyPlace(journeyFrom))
+            }
+            if journeyEnd != nil {
+                LabeledContent("To", value: journeyPlace(journeyTo))
+            }
+        } header: {
+            Text("Journey")
+        } footer: {
+            Text("Stations are worked out from where your phone was.")
+        }
+    }
+
+    private func journeyPlace(_ name: String?) -> String {
+        name ?? (journeyLookupDone ? "Unknown" : "Finding…")
     }
 
     // MARK: - Saved expense details
@@ -630,37 +695,33 @@ struct ExpenseDetailView: View {
         }
     }
 
-    // MARK: - District lookup (Octopus, off campus)
+    // MARK: - Area lookup (off campus)
 
-    private func lookupDistrict() async {
-        guard needsDetails,
-              isOctopus,
+    private func lookupArea() async {
+        guard !isOnline,
+              !isMTRJourney,
               nearbyGroups.isEmpty,
-              districtName == nil,
-              let location = usableLocation,
-              let request = MKReverseGeocodingRequest(
-                location: location
+              areaName == nil,
+              let location = AreaLookup.location(
+                latitude: expense.latitude,
+                longitude: expense.longitude,
+                accuracy: expense.locationAccuracy
               ) else {
             return
         }
+        // No hint is shown if the lookup fails or is offline.
+        areaName = await AreaLookup.areaName(near: location)
+    }
 
-        do {
-            let items = try await request.mapItems
-
-            guard let item = items.first else {
-                return
-            }
-
-            if let short = item.address?.shortAddress,
-               !short.isEmpty {
-                districtName = short
-            } else if let name = item.name,
-                      !name.isEmpty {
-                districtName = name
-            }
-        } catch {
-            // No hint is shown if the lookup fails or is offline.
+    private func lookupJourney() async {
+        guard isMTRJourney, !journeyLookupDone else { return }
+        if let journeyStart {
+            journeyFrom = await AreaLookup.stationOrArea(near: journeyStart)
         }
+        if let journeyEnd {
+            journeyTo = await AreaLookup.stationOrArea(near: journeyEnd)
+        }
+        journeyLookupDone = true
     }
 
     // MARK: - Save classification

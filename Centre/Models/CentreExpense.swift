@@ -15,6 +15,12 @@ final class CentreExpense {
     var locationAccuracy: Double? = nil
     var locationCapturedAt: Date? = nil
 
+    // MTR only: where the journey began, from the Octopus
+    // "Trip in Progress" notification. The location above is the exit.
+    var journeyStartLatitude: Double? = nil
+    var journeyStartLongitude: Double? = nil
+    var journeyStartAccuracy: Double? = nil
+
     init(
         amountInCents: Int,
         merchant: String,

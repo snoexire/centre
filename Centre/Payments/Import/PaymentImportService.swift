@@ -195,10 +195,12 @@ enum PaymentImportService {
             paymentMethod: payment.paymentMethod,
             date: payment.date
         )
-        expense.latitude = payment.latitude
-        expense.longitude = payment.longitude
-        expense.locationAccuracy = payment.locationAccuracy
-        expense.locationCapturedAt = payment.locationCapturedAt
+        if !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
+            expense.latitude = payment.latitude
+            expense.longitude = payment.longitude
+            expense.locationAccuracy = payment.locationAccuracy
+            expense.locationCapturedAt = payment.locationCapturedAt
+        }
         context.insert(expense)
 
         event.status = "recorded"
@@ -431,6 +433,14 @@ enum PaymentImportService {
             event.status = "ignored"
             event.parserID = OctopusNotificationParser.parserID
             event.processingNote = "Journey in progress; no charge recorded."
+            // Kept until the fare arrives, so the MTR expense can show
+            // where the journey began. Cleared once used.
+            if let latitude, let longitude {
+                event.parsedLatitude = latitude
+                event.parsedLongitude = longitude
+                event.parsedLocationAccuracy = accuracy
+                event.parsedLocationCapturedAt = Date()
+            }
 
             message = "Journey in progress. No expense recorded."
 
@@ -490,11 +500,20 @@ enum PaymentImportService {
                     paymentMethod: payment.paymentMethod,
                     date: payment.date
                 )
-                if let latitude, let longitude {
+                // Online merchants (for example Keeta) have no place,
+                // so where the phone was is not saved.
+                if let latitude, let longitude,
+                   !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
                     expense.latitude = latitude
                     expense.longitude = longitude
                     expense.locationAccuracy = accuracy
                     expense.locationCapturedAt = Date()
+                }
+                if parsedCardPayment == nil, payment.merchant == "MTR",
+                   let start = try takeJourneyStart(before: payment.date, context: context) {
+                    expense.journeyStartLatitude = start.latitude
+                    expense.journeyStartLongitude = start.longitude
+                    expense.journeyStartAccuracy = start.accuracy
                 }
                 context.insert(expense)
 
@@ -675,6 +694,44 @@ enum PaymentImportService {
         CardDiscoveryNotifications.clear(sourceID: settings.id)
     }
     
+    // MARK: - MTR journeys
+
+    // A fare is charged at the exit gate, at most a few hours after entry.
+    static let maximumJourneyDuration: TimeInterval = 3 * 60 * 60
+
+    // The entry location for an MTR fare: the latest "Trip in Progress"
+    // with a location before the fare. Every saved entry location up to
+    // the fare is then cleared, so none is kept longer than needed.
+    private static func takeJourneyStart(
+        before fareDate: Date,
+        context: ModelContext
+    ) throws -> (latitude: Double, longitude: Double, accuracy: Double?)? {
+        let ignored = "ignored"
+        let parserID = OctopusNotificationParser.parserID
+        let request = FetchDescriptor<PaymentImportEvent>(
+            predicate: #Predicate { event in
+                event.status == ignored
+                    && event.parserID == parserID
+                    && event.parsedLatitude != nil
+                    && event.notificationDate <= fareDate
+            },
+            sortBy: [SortDescriptor(\.notificationDate, order: .reverse)]
+        )
+        let starts = try context.fetch(request)
+
+        var result: (latitude: Double, longitude: Double, accuracy: Double?)?
+        if let latest = starts.first,
+           fareDate.timeIntervalSince(latest.notificationDate) <= maximumJourneyDuration,
+           let latitude = latest.parsedLatitude,
+           let longitude = latest.parsedLongitude {
+            result = (latitude, longitude, latest.parsedLocationAccuracy)
+        }
+        for start in starts {
+            start.clearPaymentDetails()
+        }
+        return result
+    }
+
     // MARK: - Input limits and privacy
 
     // Real notification fields are far shorter; this blocks oversized input.

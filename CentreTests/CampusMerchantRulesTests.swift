@@ -37,6 +37,11 @@ struct CampusMerchantRulesTests {
         #expect(expense.category == "Food")
         #expect(expense.merchant == "Keeta")
         #expect(ExpensePlaceAnnotation.place(in: expense.merchant) == nil)
+        // Online payments never keep where the phone was.
+        #expect(expense.latitude == nil)
+        #expect(expense.longitude == nil)
+        #expect(CampusMerchantAliases.isOnline(merchant: expense.merchant))
+        #expect(!CampusMerchantAliases.isOnline(merchant: "FOTD"))
     }
 
     @Test("Unknown merchants still ask what the payment was for")

@@ -115,6 +115,16 @@ enum CampusMerchantAliases {
         }
     }
 
+    // Delivery apps and other merchants with no physical place.
+    // Their payments never get a location.
+    static func isOnline(merchant: String) -> Bool {
+        guard let rule = rule(for: ExpensePlaceAnnotation.merchant(in: merchant)) else {
+            return false
+        }
+        if case .online = rule.kind { return true }
+        return false
+    }
+
     static func isRefundedHold(
         merchant: String,
         amountInCents: Int
