@@ -24,6 +24,10 @@ final class PaymentSourceSettings {
     // Hidden from the main list until the user restores it.
     var isRemoved: Bool = false
 
+    // The card's colour in Cards to record (CardColor raw value).
+    // Empty means automatic; supporters can pick their own.
+    var colorName: String = ""
+
     init(
         notificationLabel: String,
         paymentType: String,

@@ -192,9 +192,12 @@ enum PaymentImportService {
             category: known?.category
                 ?? GroceryMerchantCategory.category(for: payment.merchant)
                 ?? payment.category ?? "Needs details",
-            paymentMethod: payment.paymentMethod,
+            // The type chosen in Card setup, which may differ from the
+            // one guessed when the payment first arrived.
+            paymentMethod: source.paymentType == "Other" ? payment.paymentMethod : source.paymentType,
             date: payment.date
         )
+        expense.paymentSourceLabel = source.normalizedLabel
         if !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
             expense.latitude = payment.latitude
             expense.longitude = payment.longitude
@@ -321,6 +324,7 @@ enum PaymentImportService {
         // Card payments join the save path below only when their label is
         // switched on. A label seen for the first time waits for approval.
         var parsedCardPayment: WalletNotificationRouter.Payment?
+        var cardLabel: String?
 
         if let card = CardNotificationParser.parse(
             title: title,
@@ -375,6 +379,7 @@ enum PaymentImportService {
             settings.hasEverEnabledRecording = true
             settings.hasReviewedDiscovery = true
             parsedCardPayment = payment
+            cardLabel = settings.normalizedLabel
         }
 
         let fingerprint = try makeFingerprint(
@@ -500,6 +505,7 @@ enum PaymentImportService {
                     paymentMethod: payment.paymentMethod,
                     date: payment.date
                 )
+                expense.paymentSourceLabel = cardLabel
                 // Online merchants (for example Keeta) have no place,
                 // so where the phone was is not saved.
                 if let latitude, let longitude,

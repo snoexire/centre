@@ -1,6 +1,9 @@
 import SwiftUI
 import SwiftData
 
+// Cards to record: the cards Centre has seen in your Wallet, as a
+// Wallet-style stack. Tap a card to set it up; new cards wait below
+// with a "Set up" badge.
 struct PaymentSourcesView: View {
     @Environment(\.modelContext)
     private var context
@@ -15,450 +18,258 @@ struct PaymentSourcesView: View {
     )
     private var waitingEvents: [PaymentImportEvent]
 
-    @State private var errorMessage: String?
-    @State private var sourceToRemove: PaymentSourceSettings?
-    @State private var showingRemoveConfirmation = false
-    @State private var showingAvailableLabels = false
-    @State private var approvalSession = CardApprovalSession(
-        approve: { try PaymentImportService.approve($0) }
-    )
+    @Query(sort: \CentreExpense.date, order: .reverse)
+    private var expenses: [CentreExpense]
+
+    @State private var settingUp: PaymentSourceSettings?
+    @State private var stackWidth: CGFloat = 358
     @State private var initialApprovalSourceID: String?
 
     init(initialApprovalSourceID: String? = nil) {
-        _initialApprovalSourceID = State(
-            initialValue: initialApprovalSourceID
-        )
+        _initialApprovalSourceID = State(initialValue: initialApprovalSourceID)
     }
 
-    private let paymentTypes = [
-        "Credit card",
-        "Debit card",
-        "Other"
-    ]
-
-    // A label is tracked once the user has reviewed or switched it on.
-    private func isTracked(_ source: PaymentSourceSettings) -> Bool {
+    // A card is in the stack once it has been set up (on or off).
+    static func isTracked(_ source: PaymentSourceSettings) -> Bool {
         !source.isRemoved
-            && (source.hasReviewedDiscovery
-                || source.hasEverEnabledRecording
-                || source.recordingEnabled)
+            && (source.hasReviewedDiscovery || source.hasEverEnabledRecording || source.recordingEnabled)
     }
 
-    private var trackedSources: [PaymentSourceSettings] {
-        sources.filter(isTracked)
+    private var trackedSources: [PaymentSourceSettings] { sources.filter(Self.isTracked) }
+    private var newSources: [PaymentSourceSettings] {
+        sources.filter { !Self.isTracked($0) && !$0.isRemoved }
     }
-
-    private var availableSources: [PaymentSourceSettings] {
-        let available = sources.filter { !isTracked($0) }
-
-        let newlyDetected = available.filter { !$0.isRemoved }
-        let previouslyRemoved = available.filter { $0.isRemoved }
-
-        return newlyDetected + previouslyRemoved
-    }
+    private var removedSources: [PaymentSourceSettings] { sources.filter(\.isRemoved) }
 
     var body: some View {
-        Form {
-            Section {
-                Text(
-                    "Use + to review detected cards and their waiting payment. "
-                    + "Toggles control future recording; they do not approve waiting payments. "
-                    + "For automatic recording instructions, open Payment Setup in Control panel."
-                )
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            }
-
-            Section {
-                if trackedSources.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("No cards added")
-                            .font(.headline)
-
-                        Text(
-                            "A card appears here after Centre receives a supported "
-                            + "payment through your Shortcut. Tap + to review it. "
-                            + "A dismissed alert does not remove the detected card; "
-                            + "you can review it now without another payment."
-                        )
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-                } else {
-                    ForEach(trackedSources) { source in
-                        sourceRow(source)
-                            .swipeActions(
-                                edge: .trailing,
-                                allowsFullSwipe: false
-                            ) {
-                                Button(role: .destructive) {
-                                    sourceToRemove = source
-                                    showingRemoveConfirmation = true
-                                } label: {
-                                    Label(
-                                        "Delete",
-                                        systemImage: "trash"
-                                    )
-                                }
-                                .tint(.red)
-                            }
-                    }
+        Group {
+            if sources.isEmpty {
+                ContentUnavailableView {
+                    Label("No cards yet", systemImage: "creditcard")
+                } description: {
+                    Text("Cards show up here after their first payment.")
+                } actions: {
+                    NavigationLink("Payment Setup") { PaymentSetupView() }
+                        .buttonStyle(.centrePrimaryCompact)
                 }
-            } header: {
-                Text("Cards to record")
-            } footer: {
-                Text(
-                    "Cards are identified by the name in the payment "
-                    + "notification, such as HSBC. If multiple cards "
-                    + "share that name, this setting applies to all "
-                    + "of them. Deleting a card here preserves "
-                    + "existing expenses."
-                )
+            } else {
+                content
             }
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle("Cards to record")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showingAvailableLabels = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel("Add detected card")
-            }
-        }
-        .sheet(isPresented: $showingAvailableLabels) {
-            availableLabelsSheet
-        }
-        .onAppear(perform: openInitialApprovalIfAvailable)
-        .onChange(of: sources.map(\.id)) {
-            openInitialApprovalIfAvailable()
-        }
-        .onChange(of: waitingEvents.map(\.id)) {
-            openInitialApprovalIfAvailable()
-        }
-        .confirmationDialog(
-            "Delete this card?",
-            isPresented: $showingRemoveConfirmation,
-            titleVisibility: .visible,
-            presenting: sourceToRemove
-        ) { source in
-            Button(
-                "Delete \(source.notificationLabel)",
-                role: .destructive
-            ) {
-                remove(source)
-            }
-
-            Button("Cancel", role: .cancel) {}
-        } message: { source in
-            Text(
-                "Stop recording payments for \(source.notificationLabel)? "
-                + "Existing expenses will remain. Any payment waiting "
-                + "for review will be discarded. You can add this card "
-                + "again using +."
+        .sheet(item: $settingUp) { source in
+            CardSetupView(
+                source: source,
+                color: color(of: source),
+                month: month(for: source),
+                latest: latestPayment(for: source),
+                waitingEvents: waitingEvents
             )
         }
-        .alert(
-            "Could not complete action",
-            isPresented: Binding(
-                get: { errorMessage != nil },
-                set: { presented in
-                    if !presented {
-                        errorMessage = nil
-                    }
-                }
-            )
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(errorMessage ?? "")
+        .onAppear {
+            saveMissingColors()
+            openInitialSetupIfAvailable()
         }
+        .onChange(of: sources.map(\.id)) { openInitialSetupIfAvailable() }
     }
 
-    private var availableLabelsSheet: some View {
-        NavigationStack {
-            List {
-                Section {
-                    if availableSources.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("No detected cards yet")
-                                .font(.headline)
-                            Text(
-                                "After a supported card payment reaches Centre, "
-                                + "you can review the card here. A dismissed alert "
-                                + "doesn’t remove it from this list."
-                            )
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        }
-                        .padding(.vertical, 4)
-                    } else {
-                        ForEach(availableSources) { source in
-                            Button {
-                                beginApproval(for: source)
-                            } label: {
-                                VStack(
-                                    alignment: .leading,
-                                    spacing: 10
-                                ) {
-                                    Text(source.notificationLabel)
-                                        .font(.headline)
-                                        .foregroundStyle(.primary)
+    private var content: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Cards Centre has seen in your Wallet. Tap one to set it up.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
 
-                                    if source.isRemoved {
-                                        Text("Previously deleted")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    } else {
-                                        waitingPaymentDetails(
-                                            for: source
-                                        )
-                                    }
+                if !trackedSources.isEmpty {
+                    stack
+                }
+
+                ForEach(newSources) { source in
+                    newCardRow(source)
+                }
+
+                if !categoryKey.isEmpty {
+                    HStack(spacing: 14) {
+                        ForEach(categoryKey, id: \.self) { category in
+                            HStack(spacing: 5) {
+                                Circle().fill(categoryColor(category)).frame(width: 8, height: 8)
+                                Text(category)
+                            }
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .combine)
+                }
+
+                Text("New cards show up after their first payment. Only cards you turn on count.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+
+                if !removedSources.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Removed cards")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.bottom, 6)
+                        ForEach(removedSources) { source in
+                            Button {
+                                settingUp = source
+                            } label: {
+                                HStack {
+                                    Text(source.notificationLabel).foregroundStyle(.primary)
+                                    Spacer()
+                                    Text("Add again")
                                 }
-                                .frame(
-                                    maxWidth: .infinity,
-                                    alignment: .leading
-                                )
-                                .padding(.vertical, 4)
+                                .padding(.vertical, 12)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .foregroundStyle(.tint)
+                            Divider()
                         }
                     }
-                } footer: {
-                    Text(
-                        "Tap a card to review it. A waiting payment is added to "
-                        + "spending only after you confirm. Adding a card enables "
-                        + "future supported payments."
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
+        }
+    }
+
+    // Back cards show only their top strip; the last card is in front.
+    private var stack: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(trackedSources.enumerated()), id: \.element.id) { index, source in
+                let isFront = index == trackedSources.count - 1
+                Button {
+                    settingUp = source
+                } label: {
+                    WalletCardView(
+                        label: source.notificationLabel,
+                        paymentType: source.paymentType,
+                        color: color(of: source),
+                        isRecording: source.recordingEnabled,
+                        month: month(for: source),
+                        size: CGSize(width: stackWidth, height: stackWidth / 1.586)
                     )
                 }
-            }
-            .navigationTitle("Detected cards")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        showingAvailableLabels = false
-                    }
-                }
-            }
-            .navigationDestination(
-                isPresented: Binding(
-                    get: { approvalSession.isPresented },
-                    set: { if !$0 { approvalSession.cancel() } }
-                )
-            ) {
-                if let candidate = approvalSession.candidate {
-                    CardApprovalConfirmationView(
-                        candidate: candidate,
-                        notice: approvalSession.notice,
-                        onCancel: cancelApproval,
-                        onConfirm: confirmApproval
-                    )
-                    .id(candidate)
-                }
+                .buttonStyle(.plain)
+                .frame(height: isFront ? nil : 62, alignment: .top)
+                .zIndex(Double(index))
             }
         }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stackWidth = $0 }
     }
 
-    private func sourceRow(
-        _ source: PaymentSourceSettings
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Toggle(
-                isOn: Binding(
-                    get: { source.recordingEnabled },
-                    set: { enabled in
-                        source.recordingEnabled = enabled
-                        source.hasReviewedDiscovery = true
-
-                        if enabled {
-                            source.hasEverEnabledRecording = true
-                        }
-
-                        saveChanges()
-                    }
-                )
-            ) {
-                Text(source.notificationLabel)
-            }
-
-            Picker(
-                "Payment type",
-                selection: Binding(
-                    get: { source.paymentType },
-                    set: { type in
-                        source.paymentType = type
-                        saveChanges()
-                    }
-                )
-            ) {
-                ForEach(paymentTypes, id: \.self) { type in
-                    Text(type).tag(type)
+    private func newCardRow(_ source: PaymentSourceSettings) -> some View {
+        Button {
+            settingUp = source
+        } label: {
+            HStack(spacing: 14) {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Color(.systemGray3))
+                    .frame(width: 44, height: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(source.notificationLabel)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(newCardDetail(source))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
+                Spacer()
+                Text("Set up")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Color.orange, in: Capsule())
             }
-
-            waitingPaymentDetails(for: source)
+            .padding(.horizontal, 18)
+            .frame(minHeight: 96)
+            .background(Color.centreCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color(.separator), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 16))
         }
-        .padding(.vertical, 4)
+        .buttonStyle(.plain)
     }
 
-    @ViewBuilder
-    private func waitingPaymentDetails(
-        for source: PaymentSourceSettings
-    ) -> some View {
-        if let event = waitingEvents.first(where: {
-            $0.id == source.pendingPaymentEventID
-        }) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Latest payment waiting for review")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+    // "New card · paid HK$45.00 today"
+    private func newCardDetail(_ source: PaymentSourceSettings) -> String {
+        guard let latest = latestPayment(for: source) else { return "New card" }
+        return "New card · paid \(hkd(latest.cents)) \(ExpenseRow.when(latest.date, now: Date(), calendar: .current).lowercasedDay)"
+    }
 
-                // Waiting payments are always HKD.
-                if let cents = event.parsedAmountInCents {
-                    Text(hkd(cents))
-                        .font(.headline)
-                }
+    // MARK: - Data
 
-                if let merchant = event.parsedMerchant {
-                    Text(merchant)
-                        .font(.subheadline)
-                }
+    // A card keeps the colour it was given. One without a colour yet gets
+    // the least used of graphite, slate and silver.
+    private func color(of source: PaymentSourceSettings) -> CardColor {
+        if let saved = CardColor(rawValue: source.colorName) { return saved }
+        return CardColor.leastUsed(by: trackedSources.filter { $0.id != source.id })
+    }
 
-                Text(
-                    event.notificationDate,
-                    format: .dateTime
-                        .year()
-                        .month()
-                        .day()
-                        .hour()
-                        .minute()
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
+    // Older cards had no saved colour: give them one now so they don't
+    // change when another card is added.
+    private func saveMissingColors() {
+        var changed = false
+        for source in trackedSources where CardColor(rawValue: source.colorName) == nil {
+            source.colorName = CardColor.leastUsed(by: trackedSources.filter { CardColor(rawValue: $0.colorName) != nil }).rawValue
+            changed = true
+        }
+        if changed { try? context.save() }
+    }
 
-                Text("Not included in spending.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+    private func month(for source: PaymentSourceSettings) -> CardMonth {
+        CardMonth(payments: expenses
+            .filter { $0.paymentSourceLabel == source.normalizedLabel && sameMonth($0.date, as: Date()) }
+            .map { ($0.amountInCents, $0.category) })
+    }
+
+    private func latestPayment(for source: PaymentSourceSettings) -> CardSetupView.Latest? {
+        if let event = waitingEvents.first(where: { $0.id == source.pendingPaymentEventID }),
+           let cents = event.parsedAmountInCents {
+            return .init(cents: cents, merchant: event.parsedMerchant ?? "", date: event.notificationDate, isWaiting: true)
+        }
+        if let expense = expenses.first(where: { $0.paymentSourceLabel == source.normalizedLabel }) {
+            return .init(cents: expense.amountInCents, merchant: ExpenseRow.title(for: expense),
+                         date: expense.date, isWaiting: false)
+        }
+        return nil
+    }
+
+    private var categoryKey: [String] {
+        var seen: [String] = []
+        for source in trackedSources where source.recordingEnabled {
+            for part in month(for: source).byCategory where !seen.contains(part.category) {
+                seen.append(part.category)
             }
         }
+        return seen
     }
 
-    private func beginApproval(for source: PaymentSourceSettings) {
-        approvalSession.begin(
-            PaymentImportService.approvalCandidate(
-                for: source,
-                waitingEvents: waitingEvents
-            )
-        )
-    }
-
-    private func openInitialApprovalIfAvailable() {
-        guard let sourceID = initialApprovalSourceID,
-              let source = sources.first(where: { $0.id == sourceID }) else {
-            return
-        }
+    private func openInitialSetupIfAvailable() {
+        guard let id = initialApprovalSourceID,
+              let source = sources.first(where: { $0.id == id }) else { return }
         initialApprovalSourceID = nil
-        beginApproval(for: source)
-        showingAvailableLabels = true
-    }
-
-    private func cancelApproval() {
-        approvalSession.cancel()
-    }
-
-    private func confirmApproval() {
-        guard let sourceID = approvalSession.candidate?.sourceID else { return }
-        switch approvalSession.confirm() {
-        case .completed:
-            CardDiscoveryNotifications.clear(sourceID: sourceID)
-            showingAvailableLabels = false
-        case .requiresReconfirmation:
-            break
-        case .failed(let message):
-            errorMessage = message
-        }
-    }
-
-    private func remove(_ source: PaymentSourceSettings) {
-        do {
-            try PaymentImportService.removeSource(
-                source,
-                context: context
-            )
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-
-        sourceToRemove = nil
-    }
-
-    private func saveChanges() {
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            errorMessage = error.localizedDescription
-        }
+        settingUp = source
     }
 }
 
-private struct CardApprovalConfirmationView: View {
-    let candidate: CardApprovalCandidate
-    let notice: String?
-    let onCancel: () -> Void
-    let onConfirm: () -> Void
-
-    var body: some View {
-        Form {
-            Section("Card") {
-                Text(candidate.sourceLabel)
-                    .font(.headline)
-            }
-
-            if let payment = candidate.payment {
-                Section("Latest detected payment") {
-                    LabeledContent("Amount", value: hkd(payment.amountInCents))
-                    LabeledContent("Paid to", value: payment.merchant)
-                    LabeledContent(
-                        "Date",
-                        value: payment.date.formatted(
-                            date: .abbreviated,
-                            time: .shortened
-                        )
-                    )
-                    Text("Your most recent detected payment will be recorded.")
-                    Text("Future supported payments from this card will also be recorded.")
-                }
-            } else {
-                Section {
-                    Text("Future supported payments from this card will be recorded.")
-                }
-            }
-
-            if let notice {
-                Section {
-                    Text(notice)
-                        .foregroundStyle(.orange)
-                }
-            }
-        }
-        .navigationTitle("Add card")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Not now", action: onCancel)
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button(
-                    candidate.payment == nil ? "Add card" : "Add card & record",
-                    action: onConfirm
-                )
-            }
-        }
+private extension String {
+    // "Yesterday" → "yesterday"; times and dates read as "today" or "on 4 Dec".
+    var lowercasedDay: String {
+        if self == "Yesterday" { return "yesterday" }
+        if contains(":") { return "today" }
+        return "on \(self)"
     }
 }

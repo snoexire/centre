@@ -31,6 +31,11 @@ final class CentreExpense {
     // The bundle this payment is in (CentreBundle.id), if any.
     var bundleID: String? = nil
 
+    // Card payments: the card's normalised Wallet label (for example
+    // "hsbc red"), so Cards to record can show each card's month.
+    // Empty for Octopus, manual entries and payments from older builds.
+    var paymentSourceLabel: String? = nil
+
     init(
         amountInCents: Int,
         merchant: String,
