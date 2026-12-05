@@ -56,6 +56,7 @@ private struct ExpenseCategoryTile: View {
                 HStack(spacing: 4) {
                     Image(systemName: categorySymbol(category))
                         .font(.body)
+                        .foregroundStyle(categoryColor(category))
                     Spacer(minLength: 4)
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.caption)

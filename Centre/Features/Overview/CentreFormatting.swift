@@ -1,3 +1,4 @@
+import SwiftUI
 import Foundation
 
 func hkd(_ cents: Int) -> String {
@@ -26,6 +27,22 @@ func categorySymbol(_ category: String) -> String {
         return "cross.case.fill"
     default:
         return "square.grid.2x2.fill"
+    }
+}
+
+// One system colour per category, for icons (Apple Music style:
+// a rounded square with a white symbol). "Needs details" stays grey
+// so the blue dot on it stands out.
+func categoryColor(_ category: String) -> Color {
+    switch category {
+    case "Food": .yellow
+    case "Groceries": .green
+    case "Transport": .orange
+    case "Shopping": .purple
+    case "Entertainment": .indigo
+    case "Bills": .teal
+    case "Health": .red
+    default: .gray
     }
 }
 

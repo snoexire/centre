@@ -137,11 +137,12 @@ struct ExpenseRow: View {
         Image(
             systemName: categorySymbol(expense.category)
         )
-        .foregroundStyle(.tint)
+        .font(.system(size: 17, weight: .semibold))
+        .foregroundStyle(.white)
         .frame(width: 40, height: 40)
         .background(
-            Color.accentColor.opacity(0.1),
-            in: RoundedRectangle(cornerRadius: 12)
+            categoryColor(expense.category).gradient,
+            in: RoundedRectangle(cornerRadius: 13, style: .continuous)
         )
         .overlay(alignment: .topLeading) {
             if needsDetails {
