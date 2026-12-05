@@ -24,6 +24,13 @@ struct TransactionListView: View {
     @State private var recordsPendingDeletion: [CentreExpense] = []
     @State private var showingDeleteConfirmation = false
     @State private var splittingExpense: CentreExpense?
+    @State private var bundling: [CentreExpense] = []
+    @State private var selecting = false
+    @State private var selection = Set<PersistentIdentifier>()
+
+    private var selectedExpenses: [CentreExpense] {
+        filtered.filter { selection.contains($0.persistentModelID) }
+    }
 
     private var filtered: [CentreExpense] {
         expenses.filter { expense in
@@ -46,7 +53,7 @@ struct TransactionListView: View {
     }
 
     var body: some View {
-        List {
+        List(selection: $selection) {
             Section {
                 LabeledContent(
                     month.formatted(
@@ -77,6 +84,13 @@ struct TransactionListView: View {
                                 Label("Split", image: "SplitGlyph")
                             }
                             .tint(.indigo)
+
+                            Button {
+                                bundling = [expense]
+                            } label: {
+                                Label("Bundle", systemImage: "shippingbox.fill")
+                            }
+                            .tint(.orange)
                         }
                         .swipeActions(
                             edge: .trailing,
@@ -109,11 +123,54 @@ struct TransactionListView: View {
         .sheet(item: $splittingExpense) { expense in
             SplitPaymentSheet(expense: expense)
         }
+        .environment(\.editMode, .constant(selecting ? .active : .inactive))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if !filtered.isEmpty {
-                    EditButton()
+                    Button(selecting ? "Done" : "Select") {
+                        withAnimation {
+                            selecting.toggle()
+                            selection.removeAll()
+                        }
+                    }
                 }
+            }
+            if selecting {
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Button("Add to Bundle", systemImage: "shippingbox") {
+                        bundling = selectedExpenses
+                    }
+                    .disabled(selection.isEmpty)
+
+                    Spacer()
+
+                    Text(selection.isEmpty ? "Select payments" : "\(selection.count) · \(hkd(selectedExpenses.reduce(0) { $0 + $1.amountInCents }))")
+                        .font(.footnote)
+                        .monospacedDigit()
+
+                    Spacer()
+
+                    Button {
+                        splittingExpense = selectedExpenses.first
+                    } label: {
+                        Label("Split", image: "SplitGlyph")
+                    }
+                    .disabled(selection.count != 1)
+
+                    Button("Delete", systemImage: "trash", role: .destructive) {
+                        requestDeletion(selectedExpenses)
+                    }
+                    .disabled(selection.isEmpty)
+                }
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { !bundling.isEmpty },
+            set: { if !$0 { bundling = [] } }
+        )) {
+            BundlePickerSheet(expenses: bundling) {
+                selecting = false
+                selection.removeAll()
             }
         }
         .alert(
@@ -176,7 +233,10 @@ struct TransactionListView: View {
     }
 
     private func deletePendingExpenses() {
-        defer { recordsPendingDeletion = [] }
+        defer {
+            recordsPendingDeletion = []
+            selection.removeAll()
+        }
 
         for expense in recordsPendingDeletion {
             context.delete(expense)

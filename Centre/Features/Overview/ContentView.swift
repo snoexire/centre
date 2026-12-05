@@ -31,6 +31,10 @@ struct ContentView: View {
 
     @State private var expensePendingDeletion: CentreExpense?
     @State private var splittingExpense: CentreExpense?
+    @State private var bundlingExpense: CentreExpense?
+
+    @Query(sort: \CentreBundle.createdAt, order: .reverse)
+    private var bundles: [CentreBundle]
 
     @AppStorage(SplitPrompt.thresholdKey)
     private var splitThresholdCents = SplitPrompt.defaultThresholdCents
@@ -78,6 +82,8 @@ struct ContentView: View {
                 splitPromptSection
 
                 recentTransactions
+
+                bundlesSection
             }
             .listStyle(.insetGrouped)
             .navigationLinkIndicatorVisibility(.hidden)
@@ -108,6 +114,9 @@ struct ContentView: View {
             }
             .sheet(item: $splittingExpense) { expense in
                 SplitPaymentSheet(expense: expense)
+            }
+            .sheet(item: $bundlingExpense) { expense in
+                BundlePickerSheet(expenses: [expense])
             }
             .sheet(isPresented: $showingBudgetEditor) {
                 MonthlyBudgetEditor(
@@ -395,6 +404,13 @@ struct ContentView: View {
                             Label("Split", image: "SplitGlyph")
                         }
                         .tint(.indigo)
+
+                        Button {
+                            bundlingExpense = expense
+                        } label: {
+                            Label("Bundle", systemImage: "shippingbox.fill")
+                        }
+                        .tint(.orange)
                     }
                     .swipeActions(
                         edge: .trailing,
@@ -435,6 +451,70 @@ struct ContentView: View {
             .textCase(nil)
             .padding(.bottom, 6)
         }
+    }
+
+    // MARK: Bundles
+
+    @ViewBuilder
+    private var bundlesSection: some View {
+        if !bundles.isEmpty {
+            Section {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(bundles.prefix(10)) { bundle in
+                            NavigationLink {
+                                BundleDetailView(bundle: bundle)
+                            } label: {
+                                bundleCard(bundle)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 2)
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            } header: {
+                HStack {
+                    Text("Bundles")
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    NavigationLink("See all") {
+                        BundleListView()
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color.centreGreen)
+                }
+                .textCase(nil)
+                .padding(.bottom, 6)
+            }
+        }
+    }
+
+    private func bundleCard(_ bundle: CentreBundle) -> some View {
+        let items = expenses.filter { $0.bundleID == bundle.id }
+        return VStack(alignment: .leading, spacing: 10) {
+            bundle.tile(size: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(bundle.name)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Text(hkd(items.reduce(0) { $0 + $1.amountInCents }))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        }
+        .frame(width: 128, alignment: .leading)
+        .padding(14)
+        .background(
+            Color(.secondarySystemGroupedBackground),
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+        )
+        .accessibilityElement(children: .combine)
     }
 
     private var emptyState: some View {

@@ -28,6 +28,9 @@ final class CentreExpense {
     // True once "Split this?" was answered or seen, so it asks only once.
     var splitPromptHandled: Bool = false
 
+    // The bundle this payment is in (CentreBundle.id), if any.
+    var bundleID: String? = nil
+
     init(
         amountInCents: Int,
         merchant: String,

@@ -16,6 +16,14 @@ struct ExpenseDetailView: View {
     @State private var showingEdit = false
     @State private var showingDelete = false
     @State private var showingSplit = false
+    @State private var showingBundle = false
+
+    @Query private var bundles: [CentreBundle]
+
+    private var currentBundle: CentreBundle? {
+        guard let id = expense.bundleID else { return nil }
+        return bundles.first { $0.id == id }
+    }
 
     @Environment(SplitStore.self)
     private var splitStore
@@ -360,6 +368,9 @@ struct ExpenseDetailView: View {
         .sheet(isPresented: $showingSplit) {
             SplitPaymentSheet(expense: expense)
         }
+        .sheet(isPresented: $showingBundle) {
+            BundlePickerSheet(expenses: [expense])
+        }
         .alert(
             "Permanently delete this transaction?",
             isPresented: $showingDelete
@@ -670,6 +681,19 @@ struct ExpenseDetailView: View {
                     time: .shortened
                 )
             )
+
+            if let currentBundle {
+                NavigationLink {
+                    BundleDetailView(bundle: currentBundle)
+                } label: {
+                    LabeledContent("Bundle") {
+                        HStack(spacing: 8) {
+                            currentBundle.tile(size: 24)
+                            Text(currentBundle.name)
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -677,6 +701,10 @@ struct ExpenseDetailView: View {
         Section {
             Button("Edit expense") {
                 showingEdit = true
+            }
+
+            Button(currentBundle == nil ? "Add to bundle" : "Move to another bundle") {
+                showingBundle = true
             }
 
             Button(

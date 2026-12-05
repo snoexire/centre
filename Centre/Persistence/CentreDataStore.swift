@@ -12,6 +12,7 @@ enum CentreDataStore {
                 for: CentreExpense.self,
                 PaymentImportEvent.self,
                 PaymentSourceSettings.self,
+                CentreBundle.self,
                 configurations: configuration
             )
         } catch {
