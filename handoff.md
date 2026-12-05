@@ -1,54 +1,66 @@
-# Centre Beta 1: Capture Log handoff (1 December 2026)
+# Centre handoff (5 Dec 2026)
 
-## Scope
-I added a local-only "Capture Log" diagnostics screen. It does not use Firebase, network upload, analytics or crash reporting. It does not change the SwiftData schema, migrate data or delete data. The log is a separate JSON file. The original Shortcut was not modified (SHA256 `c3336c8c…169a`, same as before). No commit, archive or upload was made.
+Read this first. It replaces the 1 Dec Capture Log handoff (still in git history).
+Last commit: `d815ad0`. Working tree clean except `Centre.storekit` (Xcode keeps touching it; leave it out of commits unless asked).
 
-## Files
-New:
-- `Centre/Diagnostics/CaptureLogFeature.swift`: the visibility flag (`CENTRE_PUBLIC_RELEASE`).
-- `Centre/Diagnostics/CaptureLogEntry.swift`: the entry model and the plain-text "Copy details" output.
-- `Centre/Diagnostics/CapturePlaceDecision.swift`: candidates, chosen place and reason.
-- `Centre/Diagnostics/CaptureLogStore.swift`: the JSON store with a 200-entry cap, stored at `Application Support/Diagnostics/CaptureLog.json`.
-- `Centre/Diagnostics/CaptureLogRecorder.swift`: builds entries for payments, location samples and manual expenses.
-- `Centre/Features/Diagnostics/CaptureLogView.swift`: the list, detail screen, map, Copy, Clear and Test capture.
-- `CentreTests/CaptureLogTests.swift`
+Full diary, code review and a one-line description of every file: Notion → Centre → "Dev Diary · 4 Dec 2026".
+Task lists: Notion → Centre → "Release 1" and "Centre Split" (Centre Split Tasks). Feature idea: Notion → Centre → "Bundles".
 
-Modified:
-- `Payments/RecordPaymentIntent.swift`: logs every call. Adds an optional **Capture Source** parameter (Wallet Transaction / Shortcut input). The default is Shortcut input.
-- `Payments/Import/PaymentImportService.swift`: adds one line that marks when a card-discovery alert was handed to iOS.
-- `Features/Transactions/ExpenseEditor.swift`: logs new manual expenses, whether they save or fail.
-- `Features/Transactions/ExpensePlacePicker.swift`: logs one location sample each time "Nearby on campus" is tapped.
-- `Features/Overview/ControlPanelView.swift`: adds a "Beta diagnostics → Capture Log" link.
+## What Centre is
+iOS expense tracker for Hong Kong students (CUHK). A Shortcut automation calls the App Intent **Record Payment in Centre** after each Apple Pay / Octopus-in-Wallet payment, passing the notification text, date and (optionally) location. Centre records it, guesses the place on campus, and tracks a monthly budget. Free, no account, no ads. Payments stay on the phone.
 
-## How to open
-Open Centre, tap the slider button (top left) to open the Control panel, then **Beta diagnostics → Capture Log**. It shows in Debug and in the current Release (beta) build. To hide it and disable all logging for a public release, add `CENTRE_PUBLIC_RELEASE` to the Release Swift Active Compilation Conditions.
+## The person you're working with
+- Builds in Xcode, also uses Claude in Xcode on the same files. Xcode can overwrite your edits with an older buffer: ask them to save in Xcode before you edit, and re-read a file if an edit seems to have vanished.
+- Writes quickly with typos; wants plain, short answers. Tests on a real iPhone and pastes build errors.
+- Commits: they've approved committing after they confirm it builds/runs. Use the previous commit's author identity (`git -c user.name=... -c user.email=...`), the repo has no git identity set.
+- Brand/contact: centreinfo@nonauthors.com (iCloud+ custom domain). Developer team 8H6N82M36C, bundle `com.nonauthors.centre`.
 
-## Fields
-- **Timestamp / Time zone**: when Centre wrote the entry, in ISO-8601 with the device time zone ID.
-- **Kind**: Payment event, or Location sample (a location fix or place decision without a payment).
-- **Source**: Shortcut input (App Intent default), Wallet Transaction (only if a Shortcut passes Capture Source), Manual (the + editor or the Nearby button in the picker), Test capture, Other. *Quick-add* exists as a label but nothing produces it yet, because Centre has no quick-add flow.
-- **Raw input**: payment entries show the notification title (card label), subtitle, body and date exactly as received, plus the parser's merchant, amount, method and parser ID. Manual entries show the typed fields.
-- **Location at capture**: latitude, longitude, horizontal accuracy (m), the time of the fix, and the fix age (capture time minus fix time, in seconds).
-- **Origin**: *From the payment input* means the Shortcut's Location. *From the phone* means Centre's own location request. *Missing* comes with a note giving the reason.
-- **Permission**: Centre's own location authorization (Always / While Using / Denied / Restricted / Not determined, and Reduced Accuracy). The Shortcut's location access is a separate iOS permission and is not shown here.
-- **Place matching**: catalog places within 300 m, each with distance, radius and whether it falls within radius + accuracy (the existing matcher rule). Also shows the chosen place and the reason: Merchant alias, Closest within radius, No match, Accuracy too broad (>100 m), Location missing, or Chosen by user. This is the suggestion Centre would make at capture time. Expenses themselves still do not store a chosen place.
-- **What Centre did**: Saved, Saved for review, Saved for review with notification requested, Skipped or Error, plus Centre's exact result message or error text.
-- **Map**: the captured point, its accuracy circle (indigo), and nearby place circles (orange; the chosen place is green).
+## Project setup
+- Xcode project with folder-synchronised groups: new files in `Centre/` are picked up automatically. Project file is `Centre.xcodeproj/project.xcproj` (JSON-like).
+- iOS deployment target 27.0, Swift 5 mode, **default MainActor isolation** (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`) and **member import visibility** (import every module you use, e.g. `CoreLocation`, `Combine`). Pure data/maths types are marked `nonisolated`.
+- Asset catalog generates Swift symbols: a colour set `CentreGreen` already gives you `Color.centreGreen`. Don't declare your own (that caused "invalid redeclaration").
+- Tests: Swift Testing (`@Test`, `#expect`). SwiftData tests use `ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)`.
+- iCloud capability with CloudKit container `iCloud.com.nonauthors.centre` (`Centre/Centre.entitlements`).
+- **The payments database must stay local.** `CentreDataStore` uses `ModelConfiguration(cloudKitDatabase: .none)`. Without it SwiftData tries to sync to iCloud and crashes on launch (non-optional attributes).
 
-## Verification (all run on 1 December 2026)
-- Xcode BuildProject (build-for-testing): **PASS**. The new code has no warnings after the isolation fixes.
-- Xcode RunAllTests: **PASS**, 134/134, 0 failed or skipped. The new suite covers creation and persistence, the 200 cap, the disabled store, missing location, no match, merchant alias, broad accuracy and outcome mapping.
-- `xcodebuild … -configuration Debug -destination 'generic/platform=iOS Simulator' build`: **PASS** (`/tmp/centre-capturelog-debug.log`)
-- `xcodebuild … -configuration Release -destination 'generic/platform=iOS' build`: **PASS** (`/tmp/centre-capturelog-release.log`)
-- Release with `CENTRE_PUBLIC_RELEASE` (throwaway DerivedData `/tmp/centre-public-flag-dd`): **compiles**. I did not check whether the screen is hidden at runtime.
+## Layout (short)
+- `App/`: `CentreApp` (stores, launch tasks), `RootTabView` (Spending | Split tabs; tab bar black, content tinted blue).
+- `DesignSystem/CentreStyle.swift`: the look. `centrePrimary` / `centreSmall` button styles, `.centreCard()`, `IconBadge`, `StepNumber`, `StepProgressBar`, `CircleBackButton`, `CentreRing` (logo drawn like the app icon, animatable) and `CentreMark` (logo in its tile).
+- `Payments/`: intent, routers, parsers; `Import/PaymentImportService.swift` is the single recording path (Shortcut and Payment Simulator both use it). Shortcut input is untrusted: length limits, no future dates, coordinate checks. Raw notification text is not stored.
+- `Location/`: `CentrePlaceCatalog` (49 CUHK places from OpenStreetMap + CUHK lists, student names like "Morningside Canteen", "Ebeneezer's"; My college), `CentrePlaceMatcher`, `CampusMerchantAliases` (FOTD, Social Corner, IVM with refunded HK$1 hold, Ebeneezer's, Keeta), `ExpensePlaceAnnotation` (short names "Social Corner · Morningside Café"), `LearnedMerchants`, `LearnedVendingMachines`, `PlaceReporter`.
+- `Split/`: `SplitModels` (change log), `SplitEngine` (maths), `SplitLedger` (replay + conflict rules), `SplitStore` (one JSON file per group in Application Support/Split). `Features/Split/`: Split tab, group page, add/edit expense.
+- `Features/Onboarding/`: startup flow (v3 design), permission state, `PermissionWarnings` (shown in Control panel and Payment Setup).
+- `Features/Support/`: StoreKit 2 tips `centre.support.milktea/.lunch/.dinner` (test file `Centre.storekit`).
+- `Admin/PaymentSimulatorView.swift`: DEBUG-only fake payments.
+- `Design/Centre Onboarding v3.html`: the design reference the whole app should follow.
 
-## Not verified / open items
-- I did not run the screen in the simulator or on a device. Layout, the map, Copy, Clear and Test capture are untested by hand.
-- I did not test a real Shortcut or Wallet run. I don't know whether the Shortcut's `CLPlacemark` carries a real fix timestamp. If it doesn't, the fix age will be wrong.
-- The original Shortcut targets bundle `com.anvaykemkarpersonalteam.Centre`, but the project is now `com.nonauthors.centre`. A Shortcut copy would need to point at the new app (and could set Capture Source). I did not create that copy.
-- The Shortcut uses a **notification trigger**, not the Wallet Transaction trigger. Shortcuts reads that notification and passes the text in. Centre itself reads no notifications.
-- The "notification requested" result means Centre asked iOS to post the alert. Whether iOS actually showed it is not known.
-- There is no "online/delivery merchant" reason, because the app has no list of such merchants.
-- The admin demo purchases (Debug admin tools) are not logged.
-- The MapKit map loads Apple map tiles for the shown area. The Location Test and transaction detail screens already do this.
-- New files show as staged ("A") in git. I did not stage them myself; the existing mixed index needs review before any commit.
+## Design rules (from the user)
+- Follow `Design/Centre Onboarding v3.html`: grey grouped background, white rounded cards, bold left-aligned titles, pill buttons, round tinted icons.
+- App colour: **Apple blue** (AccentColor). Black looked bad in places. Tab bar is black.
+- Green (`Color.centreGreen`) only for small things: logo, rings, "View breakdown", "See all". Not everywhere.
+- Spending tab icon: `CentreGlyph` (logo, joined ring, hollow dot). Split tab icon: `SplitGlyph` (torn banknote).
+- Don't copy other companies' illustrations (a Wise-like ribbon art was removed for that).
+- Animations respect Reduce Motion.
+
+## Decisions already made
+- Split is in **Release 1**; free for everyone; its own tab; FPS details set once in Control panel; budget will show both your share and what's owed back.
+- SwiftData can't do CKShare, so Split phase 2 uses CloudKit directly (custom zone per group, CKShare). Not built yet; Split is local-only now with friends as named guests.
+- Startup flow: no Skip on permissions, no test-payment step.
+- Learned places are **sent automatically** to the CloudKit **public** database (`PlaceReporter`): record types `LearnedMerchant` (name, group, service, appVersion) and `VendingMachine` (group, location, appVersion). Never amounts/dates/cards/payments. On by default, switch "Help improve places" in Control panel; in-app privacy text and the onboarding legal screen say so. Email sharing was removed. Note: CloudKit private data is NOT visible to the developer; only the public DB is.
+
+## Open work (priority order)
+1. **UI changes** the user has noted but not sent yet. Ask for them.
+2. Before release (from the code review):
+   - Update Notion Privacy Policy and the App Store privacy label (learned places are sent).
+   - Round vending machine coordinates (~10 m) in `PlaceReporter` before sending.
+   - CloudKit Console: add a queryable `recordName` index for both record types; Deploy Schema Changes to Production.
+   - Confirm the automation demo wording (Notify When Run, Run Immediately) against a real iPhone.
+3. Tests missing for `SplitStore`, `PlaceReporter`, `LearnedMerchants/LearnedVendingMachines.unsent/markSent`, `PermissionWarnings`.
+4. `SplitStore.load()` silently skips unreadable group files and `lastError` is never shown; "Paid" can only record the full amount.
+5. Next features: "Split this" from a payment (swipe + prompt over HK$300), then Bundles (swipe/Select, hold-and-gather animation, link to a Split group). Spec on the Notion Bundles page.
+6. Split phase 2: CloudKit sharing.
+7. Tidy: big files (OnboardingView ~810 lines, ExpenseDetailView ~740, PaymentImportService ~745); old handoff docs in the repo root.
+
+## For the user to do
+- App Store Connect: tip products and Paid Apps agreement; select `Centre.storekit` in the scheme for local testing.
+- Turn on Precise Location for Shortcuts (Shortcut locations were ±100 m).
