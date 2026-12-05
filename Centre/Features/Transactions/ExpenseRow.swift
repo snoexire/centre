@@ -27,8 +27,8 @@ struct ExpenseRow: View {
             .background {
                 RoundedRectangle(cornerRadius: 12)
                     .fill(
-                        Color.accentColor.opacity(
-                            showingArrivalHighlight ? 0.12 : 0
+                        Color.primary.opacity(
+                            showingArrivalHighlight ? 0.08 : 0
                         )
                     )
                     .padding(.horizontal, -6)
@@ -86,79 +86,69 @@ struct ExpenseRow: View {
     
     private var rowContent: some View {
         HStack(alignment: .center, spacing: 12) {
-            categoryIcon
+            CategoryIcon(category: expense.category)
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text(ExpensePlaceAnnotation.displayText(in: expense.merchant))
-                    .font(.body.weight(.medium))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Self.title(for: expense))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
-
-                Text("\(expense.category) · \(expense.paymentMethod)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                     .lineLimit(1)
 
-                Text(
-                    expense.date,
-                    format: .dateTime
-                        .day()
-                        .month(.abbreviated)
-                        .year()
-                        .hour()
-                        .minute()
-                )
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                Text(Self.subtitle(for: expense))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 8)
 
             Text(hkd(expense.amountInCents))
-                .font(.subheadline.weight(.semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(.primary)
                 .monospacedDigit()
-                .fixedSize(
-                    horizontal: true,
-                    vertical: false
-                )
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .accessibilityElement(children: .combine)
+    }
 
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(
-                    needsDetails
-                        ? Color.accentColor
-                        : Color.secondary.opacity(0.5)
-                )
-                .accessibilityHidden(true)
+    // "Social Corner", or the place when the recipient is unknown.
+    static func title(for expense: CentreExpense) -> String {
+        let recipient = ExpensePlaceAnnotation.merchant(in: expense.merchant)
+        if !recipient.isEmpty { return recipient }
+        return ExpensePlaceAnnotation.placeName(in: expense.merchant) ?? "Payment"
+    }
+
+    // "Morningside Café · Card · 10:05", "Food · Octopus · Yesterday",
+    // or "Near Shaw College · tap to add details".
+    static func subtitle(for expense: CentreExpense, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let place = ExpensePlaceAnnotation.placeName(in: expense.merchant)
+        if expense.category == "Needs details" {
+            return [place.map { "Near \($0)" }, "tap to add details"]
+                .compactMap { $0 }
+                .joined(separator: " · ")
+        }
+        let recipient = ExpensePlaceAnnotation.merchant(in: expense.merchant)
+        let firstPart = (place != nil && !recipient.isEmpty) ? place! : expense.category
+        return [firstPart, shortMethod(expense.paymentMethod), when(expense.date, now: now, calendar: calendar)]
+            .joined(separator: " · ")
+    }
+
+    static func shortMethod(_ method: String) -> String {
+        switch method {
+        case "Credit card", "Debit card": "Card"
+        default: method
         }
     }
-    
-    private var categoryIcon: some View {
-        Image(
-            systemName: categorySymbol(expense.category)
-        )
-        .font(.system(size: 17, weight: .semibold))
-        .foregroundStyle(.white)
-        .frame(width: 40, height: 40)
-        .background(
-            categoryColor(expense.category).gradient,
-            in: RoundedRectangle(cornerRadius: 13, style: .continuous)
-        )
-        .overlay(alignment: .topLeading) {
-            if needsDetails {
-                Circle()
-                    .fill(Color.accentColor)
-                    .frame(width: 14, height: 14)
-                    .overlay {
-                        Circle()
-                            .stroke(
-                                Color(.secondarySystemGroupedBackground),
-                                lineWidth: 2
-                            )
-                    }
-                    .offset(x: -5, y: -5)
-            }
+
+    // "12:41" today, "Yesterday", otherwise "4 Dec".
+    static func when(_ date: Date, now: Date, calendar: Calendar) -> String {
+        if calendar.isDate(date, inSameDayAs: now) {
+            return date.formatted(.dateTime.hour().minute())
         }
-        .accessibilityHidden(true)
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+           calendar.isDate(date, inSameDayAs: yesterday) {
+            return "Yesterday"
+        }
+        return date.formatted(.dateTime.day().month(.abbreviated))
     }
 }

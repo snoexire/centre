@@ -75,6 +75,12 @@ enum ExpensePlaceAnnotation {
         return "\(recipient) · \(placeName)"
     }
 
+    // The place alone, as the user sees it: "Morningside Café".
+    static func placeName(in value: String) -> String? {
+        guard let place = place(in: value) else { return nil }
+        return catalogName(for: place) ?? place
+    }
+
     // "MC — Café" → "Morningside Café" when one catalog place offers that
     // service in the group, otherwise a generic "New Asia Canteen".
     // Uses all bundled pins, so laundry and air-con never lose their name.
