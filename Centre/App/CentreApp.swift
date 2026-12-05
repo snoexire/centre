@@ -19,6 +19,13 @@ struct CentreApp: App {
         PaymentImportService.clearStoredNotificationText(
             container: CentreDataStore.container
         )
+        #if DEBUG
+        // For screenshots: launch with -centreSampleData to fill an empty
+        // app with sample payments.
+        if ProcessInfo.processInfo.arguments.contains("-centreSampleData") {
+            SampleTransactions.addIfNone(to: ModelContext(CentreDataStore.container))
+        }
+        #endif
     }
 
     var body: some Scene {
@@ -31,6 +38,11 @@ struct CentreApp: App {
                 .environment(supporterStore)
                 .environment(splitStore)
                 .task {
+                    #if DEBUG
+                    if ProcessInfo.processInfo.arguments.contains("-centreSampleData") {
+                        SampleTransactions.addSampleGroups(to: splitStore)
+                    }
+                    #endif
                     await supporterStore.load()
                     await PlaceReporter.sendPending()
                 }

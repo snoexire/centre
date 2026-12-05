@@ -26,6 +26,8 @@ struct LocationTestView: View {
                     )
                 }
 
+                AdminSetupSection()
+
                 AdminSampleDataView()
 
                 AdminTransactionCleanupView()

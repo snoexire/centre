@@ -50,6 +50,11 @@ enum CentrePlaceGroup: String, CaseIterable, Identifiable {
     case na = "NA"
     case shaw = "SHAW"
 
+    // Halls outside the colleges. No pins yet, so for now they are only
+    // home choices; add their places to bundledPlaces to match them.
+    case ihouse = "IHOUSE"
+    case pgh = "PGH"
+
     // Campus buildings and University Station shops outside the colleges.
     case cuhk = "CUHK"
 
@@ -61,6 +66,8 @@ enum CentrePlaceGroup: String, CaseIterable, Identifiable {
     var name: String {
         switch self {
         case .cuhk: "CUHK campus"
+        case .ihouse: "International House (I-House)"
+        case .pgh: "Postgraduate Halls"
         case .shho: "S.H. Ho College"
         default: "\(shortName) College"
         }
@@ -78,6 +85,8 @@ enum CentrePlaceGroup: String, CaseIterable, Identifiable {
         case .uc: "United"
         case .na: "New Asia"
         case .shaw: "Shaw"
+        case .ihouse: "I-House"
+        case .pgh: "PGH"
         case .cuhk: "CUHK"
         }
     }
@@ -634,5 +643,17 @@ enum HomeCollege {
             .flatMap(CentrePlaceGroup.init(rawValue:))
     }
 
-    static let choices = CentrePlaceGroup.allCases.filter { $0 != .cuhk }
+    // In the order students know them, as on the Centre Board.
+    static let colleges: [CentrePlaceGroup] = [.cc, .na, .uc, .shaw, .mc, .shho, .lws, .wys, .cwc]
+    static let halls: [CentrePlaceGroup] = [.ihouse, .pgh]
+    static let choices = colleges + halls
+
+    // "Morningside", "S.H. Ho", "C.W. Chu", "International House (I-House)".
+    static func label(for group: CentrePlaceGroup) -> String {
+        switch group {
+        case .cwc: "C.W. Chu"
+        case .ihouse, .pgh: group.name
+        default: group.shortName
+        }
+    }
 }

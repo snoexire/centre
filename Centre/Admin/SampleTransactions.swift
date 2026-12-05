@@ -85,6 +85,118 @@ enum SampleTransactions {
         try context.save()
     }
 
+    static func addIfNone(to context: ModelContext) {
+        let prefix = idPrefix
+        let existing = (try? context.fetchCount(FetchDescriptor<CentreExpense>(
+            predicate: #Predicate { $0.notificationID.starts(with: prefix) }
+        ))) ?? 0
+        if existing == 0 {
+            try? add(to: context)
+            addSampleCards(to: context)
+            addSampleBundles(to: context)
+        }
+    }
+
+    // Screenshots only: Split groups where you're owed, owe, and are settled.
+    static func addSampleGroups(to store: SplitStore) {
+        guard store.groups.isEmpty else { return }
+        func equal(_ title: String, cents: Int, paidBy: UUID, in group: UUID) {
+            guard let members = store.groups[group]?.members.keys else { return }
+            store.save(SplitExpense(title: title, amountCents: cents, paidBy: paidBy, splitType: .equal,
+                                    shares: members.map { SplitShare(memberID: $0, value: 1) },
+                                    date: Date().addingTimeInterval(-86_400)), in: group)
+        }
+        let hotpot = store.createGroup(name: "Hotpot Friday", myName: "Anvay K", guests: ["Greg Kwok", "Mei Chan", "Yuki Tam"])
+        if let me = store.me(in: hotpot), let members = store.groups[hotpot]?.members.values,
+           let yuki = members.first(where: { $0.displayName == "Yuki Tam" }),
+           let mei = members.first(where: { $0.displayName == "Mei Chan" }),
+           let greg = members.first(where: { $0.displayName == "Greg Kwok" }) {
+            equal("Hotpot King", cents: 128_000, paidBy: me, in: hotpot)
+            // Link the sample Hotpot King payment to this group expense.
+            if let shared = store.groups[hotpot]?.activeExpenses.first(where: { $0.title == "Hotpot King" }) {
+                let context = ModelContext(CentreDataStore.container)
+                let prefix = idPrefix
+                let payments = (try? context.fetch(FetchDescriptor<CentreExpense>(
+                    predicate: #Predicate { $0.notificationID.starts(with: prefix) && $0.merchant == "Hotpot King" }
+                ))) ?? []
+                for payment in payments {
+                    payment.splitGroupID = hotpot.uuidString
+                    payment.splitExpenseID = shared.id.uuidString
+                    payment.splitPromptHandled = true
+                }
+                try? context.save()
+            }
+            store.save(SplitExpense(title: "Taxi home", amountCents: 16_000, paidBy: yuki.id, splitType: .equal,
+                                    shares: [me, yuki.id].map { SplitShare(memberID: $0, value: 1) }), in: hotpot)
+            store.save(SplitExpense(title: "Bubble tea", amountCents: 12_000, paidBy: greg.id, splitType: .equal,
+                                    shares: [greg.id, mei.id].map { SplitShare(memberID: $0, value: 1) },
+                                    date: Date().addingTimeInterval(-2 * 86_400)), in: hotpot)
+            store.recordPayment(from: mei.id, to: greg.id, amountCents: 5_000, in: hotpot)
+        }
+
+        let hall = store.createGroup(name: "Hall 6/F", myName: "Anvay K",
+                                     guests: ["Jason Lee", "Kit Ho", "Ling Ma", "Nora Ip", "Ray Fu", "Sue Lo", "Tom Yu"])
+        if let jason = store.groups[hall]?.members.values.first(where: { $0.displayName == "Jason Lee" }) {
+            equal("Cleaning supplies", cents: 68_000, paidBy: jason.id, in: hall)
+        }
+
+        let lunch = store.createGroup(name: "Tutorial lunch", myName: "Anvay K", guests: ["Sam Wong", "Bo Chu"])
+        if let me = store.me(in: lunch),
+           let sam = store.groups[lunch]?.members.values.first(where: { $0.displayName == "Sam Wong" }) {
+            equal("Tsui Wah", cents: 30_000, paidBy: sam.id, in: lunch)
+            store.recordPayment(from: me, to: sam.id, amountCents: 10_000, in: lunch)
+        }
+    }
+
+    // Screenshots only: two bundles, one holding the big group meals.
+    private static func addSampleBundles(to context: ModelContext) {
+        let prefix = idPrefix
+        let samples = (try? context.fetch(FetchDescriptor<CentreExpense>(
+            predicate: #Predicate { $0.notificationID.starts(with: prefix) }
+        ))) ?? []
+        let dinners = CentreBundle(name: "Friday nights", symbol: "fork.knife", colorName: "orange")
+        let mongKok = CentreBundle(name: "Saturday in Mong Kok", symbol: "bag.fill", colorName: "purple")
+        context.insert(dinners)
+        context.insert(mongKok)
+        for expense in samples where ["Hotpot King", "Tsui Wah", "Keeta"].contains(expense.merchant) {
+            expense.bundleID = dinners.id
+        }
+        for expense in samples where ["Muji", "Uniqlo", "7-Eleven"].contains(expense.merchant) {
+            expense.bundleID = mongKok.id
+        }
+        try? context.save()
+    }
+
+    // Screenshots only: three set-up cards that own this month's card
+    // samples, and one new card waiting to be set up.
+    private static func addSampleCards(to context: ModelContext) {
+        let cards: [(String, String, Bool)] = [
+            ("Mox", "Debit card", false), ("ZA Card", "Debit card", true), ("HSBC Red", "Credit card", true)
+        ]
+        for (index, card) in cards.enumerated() {
+            let source = PaymentSourceSettings(notificationLabel: card.0, paymentType: card.1, recordingEnabled: card.2)
+            source.hasReviewedDiscovery = true
+            source.hasEverEnabledRecording = card.2
+            source.createdAt = Date().addingTimeInterval(Double(index - 10))
+            context.insert(source)
+        }
+        let prefix = idPrefix
+        let samples = (try? context.fetch(FetchDescriptor<CentreExpense>(
+            predicate: #Predicate { $0.notificationID.starts(with: prefix) }
+        ))) ?? []
+        for expense in samples where expense.paymentMethod == "Credit card" {
+            expense.paymentSourceLabel = "hsbc red"
+        }
+        for expense in samples where expense.paymentMethod == "Debit card" {
+            expense.paymentSourceLabel = "za card"
+        }
+        try? context.save()
+        _ = try? PaymentImportService.record(
+            title: "BOC Visa", subtitle: "Uniqlo", body: "HK$45.00",
+            date: Date().addingTimeInterval(-3600), source: "admin-simulator", context: context
+        )
+    }
+
     @discardableResult
     static func removeAll(from context: ModelContext) throws -> Int {
         let prefix = idPrefix
@@ -94,6 +206,31 @@ enum SampleTransactions {
         samples.forEach(context.delete)
         try context.save()
         return samples.count
+    }
+}
+
+// Run Setup Again and the Capture Log moved here from the Control panel.
+struct AdminSetupSection: View {
+    @AppStorage(OnboardingView.completedKey)
+    private var onboardingCompleted = true
+
+    var body: some View {
+        Section {
+            Button {
+                onboardingCompleted = false
+            } label: {
+                Label("Run Setup Again", systemImage: "arrow.counterclockwise")
+            }
+            if CaptureLogFeature.isEnabled {
+                NavigationLink {
+                    CaptureLogView()
+                } label: {
+                    Label("Capture Log", systemImage: "list.bullet.rectangle")
+                }
+            }
+        } header: {
+            Text("Setup")
+        }
     }
 }
 

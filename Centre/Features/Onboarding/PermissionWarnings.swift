@@ -13,31 +13,33 @@ struct PermissionWarnings: View {
         if permissions.notifications != .allowed || permissions.location != .allowed {
             Section {
                 if permissions.notifications != .allowed {
-                    row(icon: "bell.slash", tint: .red,
+                    row(icon: "bell.slash.fill",
                         title: "Notifications are off",
                         detail: "You won't know when a payment is recorded, or when one needs a category.",
                         status: permissions.notifications,
                         allow: { Task { await permissions.requestNotifications() } })
                 }
                 if permissions.location != .allowed {
-                    row(icon: "location.slash", tint: .blue,
+                    row(icon: "location.slash.fill",
                         title: "Location is off",
-                        detail: "Payments are saved without a place, so Octopus payments can't be matched to a shop or canteen.",
+                        detail: "Octopus payments can't be matched to a canteen or shop.",
                         status: permissions.location,
                         allow: permissions.requestLocation)
                 }
-            } header: {
-                Text("Needs your attention")
             }
         }
     }
 
     private func row(
-        icon: String, tint: Color, title: String, detail: String,
+        icon: String, title: String, detail: String,
         status: OnboardingPermissions.Status, allow: @escaping () -> Void
     ) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            IconBadge(systemName: icon, tint: tint, size: 40)
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundStyle(Color.moneyOwe)
+                .frame(width: 30)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)

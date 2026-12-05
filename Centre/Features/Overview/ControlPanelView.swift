@@ -1,14 +1,15 @@
 import SwiftUI
+import SwiftData
 
+// Settings. A settings-style list, so tappable text is blue (the
+// presenter applies .settingsTint()). Row icons are plain symbols in
+// the text colour.
 struct ControlPanelView: View {
     @Environment(\.dismiss)
     private var dismiss
 
     @AppStorage(HomeCollege.key)
     private var homeCollege = ""
-
-    @AppStorage(OnboardingView.completedKey)
-    private var onboardingCompleted = true
 
     @State private var permissions = OnboardingPermissions()
 
@@ -21,126 +22,155 @@ struct ControlPanelView: View {
     @AppStorage(SplitStore.fpsKey)
     private var fps = ""
 
-    @AppStorage(SplitPrompt.thresholdKey)
-    private var splitThresholdCents = SplitPrompt.defaultThresholdCents
+    @Query private var sources: [PaymentSourceSettings]
+
+    @AppStorage(MonthlyBudget.key)
+    private var usualBudgetCents = 0
+
+    @AppStorage(MonthlyBudget.overridesKey)
+    private var budgetOverrides = ""
+
+    @State private var editingBudget = false
+
+    private var thisMonthBudget: Int {
+        MonthlyBudget.cents(for: Date(), usual: usualBudgetCents, overrides: budgetOverrides)
+    }
+
+    private var recordingCards: Int {
+        sources.filter { $0.recordingEnabled && !$0.isRemoved }.count
+    }
+
+    private var collegeLabel: String {
+        CentrePlaceGroup(rawValue: homeCollege).map(HomeCollege.label(for:)) ?? "Not set"
+    }
 
     var body: some View {
         List {
             PermissionWarnings(permissions: permissions)
 
-            Section("Payments") {
+            Section {
                 NavigationLink {
                     PaymentSourcesView()
                 } label: {
-                    Label("Cards to record", systemImage: "creditcard")
+                    row("Cards to record", symbol: "creditcard.fill",
+                        value: recordingCards > 0 ? "\(recordingCards)" : nil)
                 }
-
                 NavigationLink {
                     PaymentSetupView()
                 } label: {
-                    Label("Payment Setup", systemImage: "questionmark.circle")
+                    row("Payment Setup", symbol: "wand.and.stars")
                 }
-
                 Button {
-                    dismiss()
-                    onboardingCompleted = false
+                    editingBudget = true
                 } label: {
-                    Label("Run Setup Again", systemImage: "arrow.counterclockwise")
+                    HStack {
+                        row("Monthly budget", symbol: "chart.pie.fill",
+                            value: thisMonthBudget > 0 ? hkdWhole(thisMonthBudget) : "Not set")
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
                 }
+                .foregroundStyle(.primary)
             }
 
             Section {
-                TextField("Your name", text: $splitName)
-                    .textContentType(.givenName)
-                TextField("FPS ID or phone", text: $fps)
-                    .keyboardType(.numbersAndPunctuation)
-                Picker("Ask to split over", selection: $splitThresholdCents) {
-                    ForEach(SplitPrompt.thresholdChoices, id: \.self) { cents in
-                        Text(cents == 0 ? "Off" : hkd(cents)).tag(cents)
-                    }
+                NavigationLink {
+                    MyCollegeView()
+                } label: {
+                    row("My college", symbol: "graduationcap.fill", value: collegeLabel)
+                }
+                NavigationLink {
+                    SplitProfileView()
+                } label: {
+                    row("Split profile", symbol: "person.crop.circle.fill",
+                        value: SplitProfileView.summary(name: splitName, fps: fps) ?? "Not set")
                 }
             } header: {
-                Text("Split")
+                Text("You")
             } footer: {
-                Text("Your FPS details are added to reminders you send, so friends can pay you back. Centre asks once if you'd like to split a payment over this amount.")
+                Text("Laundry and air-con are only offered in your college. Your Split name and FPS details are shown to people in your groups.")
             }
 
             Section {
-                Picker("My college", selection: $homeCollege) {
-                    Text("Not set").tag("")
-                    ForEach(HomeCollege.choices) { group in
-                        Text(group.name).tag(group.rawValue)
+                Toggle(isOn: $sendLearnedPlaces) {
+                    Label {
+                        Text("Help improve places")
+                    } icon: {
+                        Image(systemName: "mappin.and.ellipse")
+                            .foregroundStyle(.primary)
                     }
                 }
+                // Switches stay Apple green, as on the board.
+                .tint(.green)
             } footer: {
-                Text("Laundry and air-con are only offered for payments in your college.")
-            }
-
-            Section {
-                Toggle("Help improve places", isOn: $sendLearnedPlaces)
-                Button("Forget learned places", role: .destructive) {
-                    LearnedMerchants.forgetAll()
-                    LearnedVendingMachines.forgetAll()
-                }
-            } footer: {
-                Text("Shops and vending machines you teach Centre are recognised next time. With Help improve places on, they're also sent to Centre so they can be added for everyone: shop name, college and place type, or a vending machine's spot. Never amounts, dates, cards or payments.")
-            }
-
-            if CaptureLogFeature.isEnabled {
-                Section("Beta diagnostics") {
-                    NavigationLink {
-                        CaptureLogView()
-                    } label: {
-                        Label("Capture Log", systemImage: "list.bullet.rectangle")
-                    }
-                }
+                Text("New shops and vending machines you teach Centre are sent to Centre so they can be added for everyone. Never amounts, dates or cards.")
             }
 
             Section {
                 NavigationLink {
                     SupportCentreView()
                 } label: {
-                    Label("Support Centre", systemImage: "heart")
+                    row("Support Centre", symbol: "heart.fill")
                 }
-            } footer: {
-                Text("Centre is free. Supporters chip in once and get a few extras.")
             }
 
             Section {
-                LabeledContent("Centre Beta 1") {
+                NavigationLink("Privacy Policy") { CentrePrivacyView() }
+                NavigationLink("Terms of Use") { BetaTermsView() }
+                LabeledContent("Contact") { CentreContactLink() }
+                LabeledContent("Version") {
                     Text(CentreVersion.description(info: Bundle.main.infoDictionary ?? [:]))
-                }
-                NavigationLink("Beta Terms") {
-                    BetaTermsView()
-                }
-                NavigationLink("Privacy") {
-                    CentrePrivacyView()
+                        .monospacedDigit()
                 }
             } header: {
                 Text("About")
             } footer: {
-                Text("Campus place data © OpenStreetMap contributors, ODbL.")
+                Text("Campus places include data from © OpenStreetMap contributors.")
             }
 
             #if DEBUG
-            Section("Development") {
+            Section {
                 NavigationLink {
                     LocationTestView()
                 } label: {
-                    Label("Admin Tools", systemImage: "wrench.and.screwdriver")
+                    row("Admin Tools", symbol: "wrench.and.screwdriver.fill")
                 }
+            } header: {
+                Text("Debug builds only")
+            } footer: {
+                Text("Payment Simulator, Run Setup Again, Capture Log.")
             }
             #endif
         }
         .listStyle(.insetGrouped)
         .modifier(RefreshPermissions(permissions: permissions))
         .navigationTitle("Control panel")
-        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $editingBudget) {
+            MonthlyBudgetEditor()
+        }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") {
-                    dismiss()
-                }
+                Button("Done") { dismiss() }
+                    .fontWeight(.semibold)
+            }
+        }
+    }
+
+    // A plain symbol in the text colour, the title, and an optional value.
+    private func row(_ title: String, symbol: String, value: String? = nil) -> some View {
+        LabeledContent {
+            if let value {
+                Text(value)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        } label: {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: symbol)
+                    .foregroundStyle(.primary)
             }
         }
     }
