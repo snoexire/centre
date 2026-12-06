@@ -4,6 +4,15 @@ enum ExpensePlaceAnnotation {
     private static let marker = " · Place: "
     private static let standalonePrefix = "Place: "
 
+    // What the parsers call a payment when the notification names no one
+    // (Octopus never does). Shown only until a place is known.
+    static let unnamedRecipients: Set<String> = ["Octopus purchase"]
+
+    static func isUnnamed(_ recipient: String) -> Bool {
+        let trimmed = recipient.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty || unnamedRecipients.contains(trimmed)
+    }
+
     static func applying(
         group: CentrePlaceGroup,
         service: String? = nil,
@@ -63,13 +72,14 @@ enum ExpensePlaceAnnotation {
         return CentrePlaceGroup(rawValue: groupValue)
     }
 
-    // What the user sees: "Social Corner · Morningside Café".
+    // What the user sees: "Social Corner · Morningside Café", or the place
+    // alone when no one is named ("Morningside College · Laundry").
     // Presentation only; equality never establishes recipient ownership.
     static func displayText(in value: String) -> String {
         let recipient = merchant(in: value)
         guard let place = place(in: value) else { return value }
         let placeName = catalogName(for: place) ?? place
-        if recipient.isEmpty || recipient == place || recipient == placeName {
+        if isUnnamed(recipient) || recipient == place || recipient == placeName {
             return placeName
         }
         return "\(recipient) · \(placeName)"
@@ -83,12 +93,18 @@ enum ExpensePlaceAnnotation {
 
     // "MC — Café" → "Morningside Café" when one catalog place offers that
     // service in the group, otherwise a generic "New Asia Canteen".
+    // Laundry and air-con are named with the college ("Morningside
+    // College · Laundry"), as their pin is the college itself.
     // Uses all bundled pins, so laundry and air-con never lose their name.
     private static func catalogName(for place: String) -> String? {
         let parts = place.components(separatedBy: " — ")
         guard parts.count == 2,
               let group = CentrePlaceGroup(rawValue: parts[0]) else {
             return nil
+        }
+        if let service = CentrePlaceService(rawValue: parts[1]),
+           service == .laundry || service == .airConditioning {
+            return "\(group.name) · \(service.rawValue)"
         }
         let names = Set(
             (CentrePlaceCatalog.bundledPlaces + LearnedVendingMachines.places)

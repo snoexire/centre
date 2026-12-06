@@ -22,13 +22,15 @@ struct GroupDetailView: View {
     @State private var settling: SplitEngine.Transfer?
     @State private var confirmingLeave = false
     @State private var inviting = false
+    // A guest, and who in the group they turned out to be.
+    @State private var merging: (guest: SplitMember, into: SplitMember)?
 
     var body: some View {
         if let ledger = store.groups[groupID], let group = ledger.group, let me = store.me(in: groupID) {
             content(ledger, group: group, summary: GroupSummary(me: me, ledger: ledger))
         } else if store.groups[groupID]?.group != nil {
-            // Joined, but not yet said which member is you.
-            ClaimMemberView(groupID: groupID)
+            // Joined; you're added as soon as the group has loaded.
+            ProgressView("Joining…")
         } else {
             ContentUnavailableView("Group not found", systemImage: "person.2.slash")
         }
@@ -117,7 +119,7 @@ struct GroupDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("More", systemImage: "ellipsis") {
-                    Button(store.cloud[groupID]?.shareURL == nil ? "Invite with link or code" : "Show invite",
+                    Button(store.cloud[groupID]?.joinCode == nil ? "Invite with link or code" : "Show invite",
                            systemImage: "link") { inviting = true }
                     Button("Add people", systemImage: "person.badge.plus") { addingPeople = true }
                     if !ledger.isPair(me: me) {
@@ -151,6 +153,17 @@ struct GroupDetailView: View {
         }
         .sheet(isPresented: $addingPeople) {
             NavigationStack { AddPeopleView(groupID: groupID) }
+        }
+        .confirmationDialog(
+            merging.map { "Is \($0.guest.displayName) \($0.into.id == me ? "you" : $0.into.displayName)?" } ?? "",
+            isPresented: Binding(get: { merging != nil }, set: { if !$0 { merging = nil } }),
+            titleVisibility: .visible,
+            presenting: merging
+        ) { pick in
+            Button("Yes, merge them") { store.merge(pick.guest.id, into: pick.into.id, in: groupID) }
+            Button("Cancel", role: .cancel) {}
+        } message: { pick in
+            Text("Everything \(pick.guest.displayName) paid or owes moves to \(pick.into.id == me ? "you" : pick.into.displayName), for everyone in the group.")
         }
         .alert("Rename group", isPresented: $renaming) {
             TextField("Name", text: $newName)
@@ -252,8 +265,8 @@ struct GroupDetailView: View {
                 MemberAvatar(name: member.displayName, id: member.id, size: 34)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text)
-                    if !member.isOnCentre {
-                        Text("Not on Centre")
+                    if let detail = member.isOnCentre ? member.collegeName : "Not on Centre" {
+                        Text(detail)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -268,15 +281,31 @@ struct GroupDetailView: View {
             }
             .accessibilityElement(children: .combine)
             if !member.isOnCentre {
-                NotOnCentreShareButton(
+                NotOnCentreMenu(
                     name: member.displayName,
                     owesYouCents: max(pair, 0),
                     groupName: ledger.isPair(me: summary.me) ? nil : ledger.group?.name,
+                    joinedAs: ledger.members.values
+                        .filter { $0.isOnCentre }
+                        .sorted { $0.displayName < $1.displayName },
+                    me: summary.me,
+                    onJoinedAs: { merging = (member, $0) },
+                    onCentre: friendOnCentre(named: member.displayName).map { friend in
+                        { store.link(member.id, to: friend, in: groupID) }
+                    },
                     onInvite: { inviting = true }
                 )
             }
         }
         .buttonStyle(.borderless)
+    }
+
+    // A friend on Centre with this guest's name, from another group: most
+    // likely them. Nil if it can't be shared with them or it's ambiguous.
+    private func friendOnCentre(named name: String) -> String? {
+        let matches = store.friends(except: groupID)
+            .filter { $0.isOnCentre && $0.nameKey == SplitFriend.key(name) }
+        return matches.count == 1 ? matches[0].participantID : nil
     }
 
     // "Greg pays you HK$180.00" with Remind and Mark paid.

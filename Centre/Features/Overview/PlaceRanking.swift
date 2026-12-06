@@ -24,7 +24,7 @@ enum PlaceRanking {
     static func name(for merchant: String) -> String {
         let recipient = ExpensePlaceAnnotation.merchant(in: merchant)
             .trimmingCharacters(in: .whitespaces)
-        if !recipient.isEmpty, recipient != "Octopus purchase" {
+        if !ExpensePlaceAnnotation.isUnnamed(recipient) {
             return recipient
         }
         if let place = ExpensePlaceAnnotation.place(in: merchant) {

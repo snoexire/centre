@@ -34,6 +34,10 @@ final class CentreExpense {
     // Empty for Octopus, manual entries and payments from older builds.
     var paymentSourceLabel: String? = nil
 
+    // Off campus: the area the payment was made in ("Mong Kok"), looked
+    // up once with Apple Maps from the saved location.
+    var areaName: String? = nil
+
     init(
         amountInCents: Int,
         merchant: String,

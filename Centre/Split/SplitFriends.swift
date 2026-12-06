@@ -1,0 +1,152 @@
+import Foundation
+
+// Someone from your groups. Friends on Centre are known by their hidden
+// iCloud ID, so the same person is one friend in every group, and new
+// groups with them are shared with them automatically. Guests (added by
+// name, no Centre) are known by name only.
+nonisolated struct SplitFriend: Identifiable, Equatable {
+    let name: String
+    // Their member in the newest group they're in, for the avatar colour.
+    let memberID: UUID
+    let fromGroup: String
+    // Only known from a split with just the two of you.
+    let isPair: Bool
+    // Their hidden iCloud ID; nil for a guest.
+    let participantID: String?
+    // Someone new, typed by name: never matched to an existing person.
+    var isNew = false
+
+    var id: String {
+        if let participantID { return participantID }
+        return isNew ? "new:\(memberID)" : "guest:\(nameKey)"
+    }
+    var isOnCentre: Bool { participantID != nil }
+    var nameKey: String { Self.key(name) }
+
+    // "On Centre · from Hotpot", "from Hotpot" or "Split with just you".
+    var summary: String {
+        if isNew { return "New" }
+        let parts = [isOnCentre ? "On Centre" : nil, isPair ? nil : "from \(fromGroup)"].compactMap { $0 }
+        return parts.isEmpty ? "Split with just you" : parts.joined(separator: " · ")
+    }
+
+    // Someone new, typed by name.
+    static func guest(named name: String) -> SplitFriend {
+        SplitFriend(name: name, memberID: UUID(), fromGroup: "", isPair: false, participantID: nil, isNew: true)
+    }
+
+    static func key(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespaces).lowercased()
+    }
+}
+
+extension SplitStore {
+    // A member's hidden iCloud ID. The host of a group you joined was added
+    // before sharing, so theirs is the owner of the group's iCloud zone.
+    func participantID(of member: SplitMember, in groupID: UUID) -> String? {
+        if let id = member.participantID { return id }
+        guard !member.isGuest, member.id != me(in: groupID),
+              let info = cloud[groupID], info.scope == .joined else { return nil }
+        return info.ownerName
+    }
+
+    // Everyone from your groups (newest group first), once each. A guest
+    // with the same name as a friend on Centre is taken to be them.
+    func friends(except groupID: UUID? = nil) -> [SplitFriend] {
+        var result: [SplitFriend] = []
+        let ledgers = groups.values
+            .filter { $0.group.map { !$0.archived && $0.id != groupID } ?? false }
+            .sorted { $0.lastUsed > $1.lastUsed }
+        for ledger in ledgers {
+            guard let group = ledger.group else { continue }
+            let me = me(in: group.id)
+            for member in ledger.members.values.sorted(by: { $0.displayName < $1.displayName })
+            where member.id != me {
+                let friend = SplitFriend(name: member.displayName, memberID: member.id, fromGroup: group.name,
+                                         isPair: isPair(ledger),
+                                         participantID: participantID(of: member, in: group.id))
+                if let id = friend.participantID {
+                    guard !result.contains(where: { $0.participantID == id }) else { continue }
+                    if let guest = result.firstIndex(where: { $0.participantID == nil && $0.nameKey == friend.nameKey }) {
+                        result[guest] = friend
+                    } else {
+                        result.append(friend)
+                    }
+                } else if !result.contains(where: { $0.nameKey == friend.nameKey }) {
+                    result.append(friend)
+                }
+            }
+        }
+        return result
+    }
+
+    // Hidden IDs of everyone on Centre you share a group with, including
+    // groups you left: where friends' invites are looked for.
+    var friendIDs: Set<String> {
+        var ids = Set<String>()
+        for (groupID, ledger) in groups {
+            let me = me(in: groupID)
+            for member in ledger.members.values where member.id != me {
+                if let id = participantID(of: member, in: groupID) { ids.insert(id) }
+            }
+        }
+        return ids
+    }
+
+    // Shared groups you and this friend are both in, smallest first: where
+    // an invite to a new group is left for them.
+    func sharedGroups(with friendID: String) -> [UUID] {
+        groups.compactMap { groupID, ledger -> (UUID, Int)? in
+            guard cloud[groupID] != nil, !leftGroups.contains(groupID), ledger.group?.archived == false,
+                  ledger.members.values.contains(where: {
+                      $0.id != me(in: groupID) && participantID(of: $0, in: groupID) == friendID
+                  }) else { return nil }
+            return (groupID, ledger.members.count)
+        }
+        .sorted { $0.1 < $1.1 }
+        .map(\.0)
+    }
+
+    // The split with just you and this friend, if there is one. For a
+    // friend on Centre, a split with a guest of the same name counts: it's
+    // them from before they were on Centre.
+    func pairGroup(with friend: SplitFriend) -> UUID? {
+        guard !friend.isNew else { return nil }
+        let pairs = sortedPairs.sorted { $0.lastUsed > $1.lastUsed }
+        func other(_ ledger: SplitLedger) -> (member: SplitMember, id: String?)? {
+            guard let groupID = ledger.group?.id, let member = ledger.other(than: me(in: groupID)) else { return nil }
+            return (member, participantID(of: member, in: groupID))
+        }
+        if let id = friend.participantID,
+           let match = pairs.first(where: { other($0)?.id == id }) {
+            return match.group?.id
+        }
+        return pairs.first { ledger in
+            guard let other = other(ledger) else { return false }
+            return SplitFriend.key(other.member.displayName) == friend.nameKey
+                && (other.id == nil || friend.participantID == nil)
+        }?.group?.id
+    }
+
+    // A friend as a new member. Friends on Centre keep their hidden ID, so
+    // the group is shared with them.
+    func member(for friend: SplitFriend) -> SplitMember {
+        SplitMember(displayName: friend.name, isGuest: !friend.isOnCentre, participantID: friend.participantID)
+    }
+}
+
+extension SplitMember {
+    // "Morningside", shown next to the name to tell people apart.
+    var collegeName: String? {
+        college.flatMap(CentrePlaceGroup.init(rawValue:)).map(HomeCollege.label(for:))
+    }
+}
+
+extension SplitLedger {
+    // When the group was last used: its newest expense, or when it was made.
+    var lastUsed: Date {
+        let made = group?.createdAt ?? .distantPast
+        guard let newest = activeExpenses.first?.date else { return made }
+        return max(newest, made)
+    }
+}

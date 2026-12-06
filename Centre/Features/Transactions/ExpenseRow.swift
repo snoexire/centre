@@ -23,6 +23,7 @@ struct ExpenseRow: View {
     
     var body: some View {
         rowContent
+            .task(id: expense.notificationID) { await AreaLookup.fillArea(of: expense) }
             .padding(.vertical, 5)
             .background {
                 RoundedRectangle(cornerRadius: 12)
@@ -111,24 +112,28 @@ struct ExpenseRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    // "Social Corner", or the place when the recipient is unknown.
+    // "Social Corner", or the place when no one is named
+    // ("Morningside College · Laundry" for an Octopus payment).
     static func title(for expense: CentreExpense) -> String {
         let recipient = ExpensePlaceAnnotation.merchant(in: expense.merchant)
-        if !recipient.isEmpty { return recipient }
-        return ExpensePlaceAnnotation.placeName(in: expense.merchant) ?? "Payment"
+        if !ExpensePlaceAnnotation.isUnnamed(recipient) { return recipient }
+        return ExpensePlaceAnnotation.placeName(in: expense.merchant)
+            ?? (recipient.isEmpty ? "Payment" : recipient)
     }
 
-    // "Morningside Café · Card · 10:05", "Food · Octopus · Yesterday",
-    // or "Near Shaw College · tap to add details".
+    // "Morningside Café · Card · 10:05", "Near Mong Kok · Octopus · 10:05",
+    // "Food · Octopus · Yesterday", or "Near Shaw College · tap to add details".
     static func subtitle(for expense: CentreExpense, now: Date = Date(), calendar: Calendar = .current) -> String {
         let place = ExpensePlaceAnnotation.placeName(in: expense.merchant)
+        let area = expense.areaName.map { "Near \($0)" }
         if expense.category == "Needs details" {
-            return [place.map { "Near \($0)" }, "tap to add details"]
+            return [place.map { "Near \($0)" } ?? area, "tap to add details"]
                 .compactMap { $0 }
                 .joined(separator: " · ")
         }
         let recipient = ExpensePlaceAnnotation.merchant(in: expense.merchant)
-        let firstPart = (place != nil && !recipient.isEmpty) ? place! : expense.category
+        let firstPart = (place != nil && !ExpensePlaceAnnotation.isUnnamed(recipient)) ? place!
+            : (place == nil ? area : nil) ?? expense.category
         return [firstPart, shortMethod(expense.paymentMethod), when(expense.date, now: now, calendar: calendar)]
             .joined(separator: " · ")
     }

@@ -7,10 +7,11 @@ struct OnboardingView: View {
     static let completedKey = "centre.onboarding.completed"
 
     private enum Step: Int, CaseIterable {
-        case welcome, legal, permissions, shortcut, automation, done
+        case welcome, legal, permissions, shortcut, automation, aboutYou, done
 
-        // Five segments: welcome … automation.
-        var progress: Int { min(rawValue + 1, 5) }
+        // Six segments: welcome … automation.
+        static let segments = 6
+        var progress: Int { min(rawValue + 1, Self.segments) }
     }
 
     @Environment(\.dismiss)
@@ -26,6 +27,7 @@ struct OnboardingView: View {
     @State private var forward = true
     @State private var permissions = OnboardingPermissions()
     @State private var shortcutFailed = false
+    @State private var profile = AboutYou.Profile.saved
 
     var body: some View {
         NavigationStack {
@@ -49,7 +51,7 @@ struct OnboardingView: View {
                 if step != .welcome {
                     CircleBackButton(action: back)
                 }
-                StepProgressBar(current: step.progress, total: 5)
+                StepProgressBar(current: step.progress, total: Step.segments)
             }
             .frame(minHeight: 44)
             .padding(.horizontal, 24)
@@ -62,6 +64,7 @@ struct OnboardingView: View {
         switch step {
         case .welcome: welcome
         case .legal: legal
+        case .aboutYou: aboutYou
         case .permissions: permissionsStep
         case .shortcut:
             if shortcutFailed { shortcutFailedStep } else { shortcutStep }
@@ -256,14 +259,31 @@ struct OnboardingView: View {
             AutomationDemo()
         } footer: {
             OnboardingFooter(
-                secondaryTitle: "Done", secondaryAction: next,
+                secondaryTitle: "I've turned it on", secondaryAction: next,
                 title: "Open Shortcuts", symbol: "arrow.up.right",
                 action: { if let url = URL(string: "shortcuts://") { openURL(url) } }
             )
         }
     }
 
-    // MARK: - 6 Done
+    // MARK: - 6 About you
+
+    private var aboutYou: some View {
+        OnboardingPage(
+            title: "About you",
+            subtitle: AboutYou.subtitle
+        ) {
+            AboutYouFields(profile: $profile)
+        } footer: {
+            OnboardingFooter(title: "Next", symbol: "chevron.right") {
+                profile.save()
+                next()
+            }
+            .disabled(!profile.isComplete)
+        }
+    }
+
+    // MARK: - 7 Done
 
     private var done: some View {
         VStack(spacing: 0) {
@@ -301,7 +321,7 @@ struct OnboardingView: View {
 
 // MARK: - Building blocks
 
-private struct OnboardingPage<Content: View, Footer: View>: View {
+struct OnboardingPage<Content: View, Footer: View>: View {
     var title: String
     var subtitle: String?
     @ViewBuilder let content: Content
@@ -330,7 +350,7 @@ private struct OnboardingPage<Content: View, Footer: View>: View {
 
 // Note, then either one full-width button or "secondary · Primary",
 // then an optional small link.
-private struct OnboardingFooter: View {
+struct OnboardingFooter: View {
     var note: String?
     var secondaryTitle: String?
     var secondaryAction: () -> Void = {}

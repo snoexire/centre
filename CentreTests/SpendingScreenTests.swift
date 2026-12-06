@@ -55,6 +55,15 @@ struct SpendingScreenTests {
         let unknown = CentreExpense(amountInCents: 4_500, merchant: "Card payment", category: "Needs details",
                                     paymentMethod: "Credit card", date: date(1))
         #expect(ExpenseRow.subtitle(for: unknown, now: now, calendar: calendar) == "tap to add details")
+
+        // Off campus: Octopus names no one, so the area is shown under it.
+        let offCampus = CentreExpense(amountInCents: 3_200, merchant: "Octopus purchase", category: "Needs details",
+                                      paymentMethod: "Octopus", date: date(4))
+        offCampus.areaName = "Mong Kok"
+        #expect(ExpenseRow.title(for: offCampus) == "Octopus purchase")
+        #expect(ExpenseRow.subtitle(for: offCampus, now: now, calendar: calendar) == "Near Mong Kok · tap to add details")
+        offCampus.category = "Food"
+        #expect(ExpenseRow.subtitle(for: offCampus, now: now, calendar: calendar) == "Near Mong Kok · Octopus · Yesterday")
     }
 }
 
@@ -182,12 +191,12 @@ struct AddPeopleTests {
         _ = store.createGroup(name: "Hall", myName: "Me", guests: ["Jason", "sam "])
         let trip = store.createGroup(name: "Trip", myName: "Me", guests: [])
 
-        let friends = AddPeopleView.friends(of: trip, in: store)
+        let friends = store.friends(except: trip)
         let names = Set(friends.map { $0.name.trimmingCharacters(in: .whitespaces).lowercased() })
         #expect(names == ["jason", "sam"])
         #expect(friends.count == 2)
         #expect(!friends.contains { $0.name == "Me" })
-        #expect(AddPeopleView.friends(of: lunch, in: store).allSatisfy { $0.fromGroup != "Lunch" })
+        #expect(store.friends(except: lunch).allSatisfy { $0.fromGroup != "Lunch" })
     }
 }
 

@@ -45,6 +45,8 @@ struct CentrePrivacyView: View {
             Section("Split") {
                 Text("Split groups, their members, expenses and payments are kept on this iPhone. Your own spending is never part of a group.")
                 Text("When you invite friends, the group is stored in your iCloud and shared with everyone who joins with its link or code. They see the group's names, expenses and payments and can add their own. The join code is kept in Centre's public iCloud database together with the group's link, so anyone with the code can join; send it only to people in the group.")
+                Text("People in your groups see your name and, if you're a CUHK student, your college. Anyone in a group can share its link or code; whoever joins comes in with their own name, and anyone in the group can say a guest is someone who joined.")
+                Text("When you add a friend who is on Centre to a group, Centre shares it with them automatically: the group's link is left for them in a shared group you're both in, so only that group's members can see it.")
                 Text("For an expense in another currency, Centre asks frankfurter.app for that day's exchange rate. Only the two currency codes and the date are sent.")
             }
             Section("Shortcuts and permissions") {

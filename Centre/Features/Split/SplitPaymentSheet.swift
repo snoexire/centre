@@ -24,8 +24,6 @@ struct SplitPaymentSheet: View {
 
     @State private var mode = Mode.group
     @State private var creatingGroup = false
-    @State private var addingPerson = false
-    @State private var newPersonName = ""
     @State private var path: [UUID] = []
     // A group of just you and one person, made for this split. Put away
     // again if you go back without saving.
@@ -92,15 +90,6 @@ struct SplitPaymentSheet: View {
         .sheet(isPresented: $creatingGroup) {
             NavigationStack {
                 NewGroupView(onCreated: { path.append($0) })
-            }
-        }
-        .alert("Add someone", isPresented: $addingPerson) {
-            TextField("Their name", text: $newPersonName)
-            Button("Cancel", role: .cancel) { newPersonName = "" }
-            Button("Next") {
-                let name = newPersonName
-                newPersonName = ""
-                splitWith(name)
             }
         }
     }
@@ -230,51 +219,19 @@ struct SplitPaymentSheet: View {
         }
     }
 
-    // People from your groups, then Add someone.
+    // Your friends, searchable; typing a new name splits with someone new.
     private var peopleSection: some View {
-        Section {
-            ForEach(AddPeopleView.friends(of: UUID(), in: store)) { friend in
-                Button {
-                    splitWith(friend.name)
-                } label: {
-                    HStack(spacing: 12) {
-                        MemberAvatar(name: friend.name, id: friend.id, size: 34)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(friend.name)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.primary)
-                            personDetail(friend)
-                                .font(.footnote)
-                                .monospacedDigit()
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.forward")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .padding(.vertical, 2)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            Button {
-                addingPerson = true
-            } label: {
-                Label("Add someone", systemImage: "plus")
-                    .font(.body.weight(.semibold))
-            }
-        } header: {
-            Text("Your friends")
-        }
+        PeopleSearch(title: "Your friends", friends: store.friends(), action: .open,
+                     detail: personDetail, onPick: splitWith)
     }
 
     // "Not on Centre · owes you HK$40.00", or the group they're from.
-    private func personDetail(_ friend: AddPeopleView.Friend) -> Text {
+    private func personDetail(_ friend: SplitFriend) -> Text {
         var parts: [Text] = []
         if !friend.isOnCentre {
             parts.append(Text("Not on Centre").foregroundStyle(.secondary))
         }
-        if let pair = Self.pairGroup(with: friend.name, in: store),
+        if let pair = store.pairGroup(with: friend),
            let me = store.me(in: pair),
            let balance = store.groups[pair]?.balances[me] {
             if balance > 0 {
@@ -297,18 +254,22 @@ struct SplitPaymentSheet: View {
     // MARK: Actions
 
     // Splitting with one person uses the two of you's own group, made the
-    // first time.
-    private func splitWith(_ name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        if let existing = Self.pairGroup(with: trimmed, in: store) {
+    // first time and shared with them if they're on Centre. A split with
+    // them from before they were on Centre is shared with them now.
+    private func splitWith(_ friend: SplitFriend) {
+        if let existing = store.pairGroup(with: friend) {
+            if let id = friend.participantID,
+               let other = store.groups[existing]?.other(than: store.me(in: existing)) {
+                store.link(other.id, to: id, in: existing)
+            }
             path.append(existing)
             return
         }
         let groupID = store.createGroup(
-            name: trimmed,
+            name: friend.name,
             myName: myName.trimmingCharacters(in: .whitespaces).isEmpty ? "Me" : myName,
-            guests: [trimmed],
+            guests: friend.isOnCentre ? [] : [friend.name],
+            friends: friend.isOnCentre ? [friend] : [],
             pair: true
         )
         newPairGroup = groupID
@@ -346,25 +307,8 @@ struct SplitPaymentSheet: View {
 
     // MARK: Helpers
 
-    // When the group was last used: its newest expense, or when it was made.
-    static func lastUsed(_ ledger: SplitLedger) -> Date {
-        let made = ledger.group?.createdAt ?? .distantPast
-        guard let newest = ledger.activeExpenses.first?.date else { return made }
-        return max(newest, made)
-    }
-
     static func recentGroups(in store: SplitStore) -> [SplitLedger] {
-        store.sortedRealGroups.sorted { lastUsed($0) > lastUsed($1) }
-    }
-
-    // An existing group of just you and this person, if there is one.
-    static func pairGroup(with name: String, in store: SplitStore) -> UUID? {
-        let key = name.trimmingCharacters(in: .whitespaces).lowercased()
-        return store.sortedPairs.sorted { lastUsed($0) > lastUsed($1) }.first { ledger in
-            guard let group = ledger.group else { return false }
-            let name = ledger.other(than: store.me(in: group.id))?.displayName ?? ""
-            return name.trimmingCharacters(in: .whitespaces).lowercased() == key
-        }?.group?.id
+        store.sortedRealGroups.sorted { $0.lastUsed > $1.lastUsed }
     }
 
     private static func others(in ledger: SplitLedger, me: UUID?) -> [SplitMember] {

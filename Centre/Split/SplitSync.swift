@@ -12,6 +12,25 @@ nonisolated enum SplitCloud {
     static let containerID = "iCloud.com.nonauthors.centre"
     static let changeType = "SplitChange"
     static let joinCodeType = "JoinCode"
+    // A new group's link for a friend on Centre, left in a group the two
+    // of you are already in (the smallest one), so only its members see it.
+    static let inviteType = "FriendInvite"
+
+    static func inviteRecord(url: URL, groupID: UUID, to recipient: String, zoneID: CKRecordZone.ID) -> CKRecord {
+        let record = CKRecord(recordType: inviteType,
+                              recordID: CKRecord.ID(recordName: "Invite-\(groupID.uuidString)-\(recipient)", zoneID: zoneID))
+        record["to"] = recipient as NSString
+        record["url"] = url.absoluteString as NSString
+        return record
+    }
+
+    // The link in an invite for `recipient`, if it is one.
+    static func inviteURL(from record: CKRecord, to recipient: String) -> URL? {
+        guard record.recordType == inviteType, record["to"] as? String == recipient,
+              let text = record["url"] as? String, text.count <= 512,
+              let url = URL(string: text), url.scheme == "https" else { return nil }
+        return url
+    }
 
     static func zoneName(_ groupID: UUID) -> String { "Group-\(groupID.uuidString)" }
 
@@ -87,8 +106,6 @@ final class SplitSync {
     static private(set) var shared: SplitSync?
 
     let store: SplitStore
-    // Set after joining, so Split can ask which member is you.
-    var justJoined: UUID?
     private(set) var lastError: String?
 
     @ObservationIgnored private let folder: URL
@@ -97,6 +114,10 @@ final class SplitSync {
     @ObservationIgnored private var sharedEngine: CKSyncEngine?
     @ObservationIgnored private lazy var delegate = SplitSyncDelegate(sync: self)
     @ObservationIgnored private var zoneTokens: [UUID: CKServerChangeToken] = [:]
+    @ObservationIgnored private var myID: String?
+    // Invite links already tried this session, so a bad one isn't retried.
+    @ObservationIgnored private var triedInvites: Set<URL> = []
+    @ObservationIgnored private var inviting: Set<UUID> = []
 
     init(store: SplitStore,
          folder: URL = URL.applicationSupportDirectory.appending(path: "Split", directoryHint: .isDirectory)) {
@@ -105,6 +126,7 @@ final class SplitSync {
         Self.shared = self
         store.onAppend = { [weak self] changes, groupID in
             self?.queue(changes, in: groupID)
+            self?.inviteNewFriends(in: groupID)
         }
         if !store.cloud.isEmpty { start() }
     }
@@ -162,28 +184,59 @@ final class SplitSync {
     // reads each shared group's zone straight from iCloud. A change token
     // per group means only what's new comes down.
     func fetch() async {
-        for (groupID, info) in store.cloud {
-            let database = info.scope == .hosted ? container.privateCloudDatabase : container.sharedCloudDatabase
-            let zone = zoneID(groupID, info)
-            do {
-                var token = zoneTokens[groupID]
-                var moreComing = true
-                while moreComing {
-                    let result = try await database.recordZoneChanges(inZoneWith: zone, since: token)
-                    let changes = result.modificationResultsByID.values
-                        .compactMap { try? $0.get().record }
-                        .compactMap(SplitCloud.change(from:))
-                    store.mergeRemote(changes.filter { $0.groupID == groupID }, in: groupID)
-                    token = result.changeToken
-                    moreComing = result.moreComing
-                }
-                zoneTokens[groupID] = token
-            } catch {
-                // Offline or the zone is gone; the engine and the next try cover it.
-            }
+        for groupID in store.cloud.keys {
+            await fetchZone(groupID)
         }
         // New groups shared with you show up as database changes.
         try? await sharedEngine?.fetchChanges()
+        // Invites that failed before, for example while offline.
+        for groupID in store.groups.keys where !uninvitedFriends(in: groupID).isEmpty {
+            await inviteFriends(in: groupID)
+        }
+    }
+
+    private func fetchZone(_ groupID: UUID) async {
+        guard let info = store.cloud[groupID] else { return }
+        let database = info.scope == .hosted ? container.privateCloudDatabase : container.sharedCloudDatabase
+        let zone = zoneID(groupID, info)
+        var invites: [CKRecord] = []
+        var fetched = false
+        do {
+            var token = zoneTokens[groupID]
+            var moreComing = true
+            while moreComing {
+                let result = try await database.recordZoneChanges(inZoneWith: zone, since: token)
+                let records = result.modificationResultsByID.values.compactMap { try? $0.get().record }
+                let changes = records.compactMap(SplitCloud.change(from:))
+                store.mergeRemote(changes.filter { $0.groupID == groupID }, in: groupID)
+                invites += records.filter { $0.recordType == SplitCloud.inviteType }
+                token = result.changeToken
+                moreComing = result.moreComing
+            }
+            zoneTokens[groupID] = token
+            fetched = true
+        } catch {
+            // Offline or the zone is gone; the engine and the next try cover it.
+        }
+        if fetched { await findMe(in: groupID) }
+        for invite in invites {
+            await follow(invite, in: database)
+        }
+    }
+
+    // In a group you joined: the member with your hidden ID is you (a
+    // friend added you). Otherwise you're added with your name from setup;
+    // if a guest was you, anyone in the group can merge them.
+    private func findMe(in groupID: UUID) async {
+        guard store.me(in: groupID) == nil, store.cloud[groupID]?.scope == .joined,
+              let myID = await currentUserID() else { return }
+        if let member = store.groups[groupID]?.members.values.first(where: { $0.participantID == myID }) {
+            store.setMe(member.id, in: groupID)
+        } else {
+            let name = UserDefaults.standard.string(forKey: SplitStore.myNameKey)?
+                .trimmingCharacters(in: .whitespaces) ?? ""
+            store.join(as: name.isEmpty ? "Me" : name, participantID: myID, in: groupID)
+        }
     }
 
     // While a Split screen is open: check every 15 seconds, in case a push
@@ -197,27 +250,49 @@ final class SplitSync {
 
     // MARK: - Sharing a group
 
-    // Puts the group in your iCloud, shares it and makes a join code.
+    // The group's link and a join code, for anyone in the group to send.
+    // The first time, a group of yours is put in your iCloud and shared.
     // Safe to call again: it returns the existing link and code.
     func share(_ groupID: UUID) async throws -> SplitStore.CloudInfo {
         if let info = store.cloud[groupID], info.shareURL != nil, info.joinCode != nil { return info }
+        let url = try await link(for: groupID)
+        var info = store.cloud[groupID] ?? SplitStore.CloudInfo(scope: .hosted)
+        info.joinCode = try await saveJoinCode(for: url)
+        store.setCloud(info, for: groupID)
+        return info
+    }
+
+    // The group's share link. A group you joined has its host's link; a
+    // group of yours is put in your iCloud and shared with anyone who has
+    // the link. CloudKit can't add a friend by their hidden ID, so friends
+    // get the link instead (see inviteFriends).
+    private func link(for groupID: UUID) async throws -> URL {
+        if let url = store.cloud[groupID]?.shareURL { return url }
         guard try await container.accountStatus() == .available else { throw SplitSyncError.noAccount }
+        if var info = store.cloud[groupID], info.scope == .joined {
+            let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID(groupID, info))
+            guard let share = try await container.sharedCloudDatabase.record(for: shareID) as? CKShare,
+                  let url = share.url else { throw SplitSyncError.notAGroup }
+            info.shareURL = url
+            store.setCloud(info, for: groupID)
+            return url
+        }
         start()
         let database = container.privateCloudDatabase
         let zone = CKRecordZone(zoneName: SplitCloud.zoneName(groupID))
         do {
-            _ = try await database.modifyRecordZones(saving: [zone], deleting: [])
-            var info = store.cloud[groupID] ?? SplitStore.CloudInfo(scope: .hosted)
-            store.setCloud(info, for: groupID)
-            queue(store.changes(in: groupID), in: groupID)
-            try await privateEngine?.sendChanges()
-
+            if store.cloud[groupID] == nil {
+                _ = try await database.modifyRecordZones(saving: [zone], deleting: [])
+                store.setCloud(SplitStore.CloudInfo(scope: .hosted), for: groupID)
+                queue(store.changes(in: groupID), in: groupID)
+                try await privateEngine?.sendChanges()
+            }
             let share = try await zoneShare(zone.zoneID, title: store.groups[groupID]?.group?.name ?? "Centre group")
             guard let url = share.url else { throw SplitSyncError.notAGroup }
+            var info = store.cloud[groupID] ?? SplitStore.CloudInfo(scope: .hosted)
             info.shareURL = url
-            info.joinCode = try await saveJoinCode(for: url)
             store.setCloud(info, for: groupID)
-            return info
+            return url
         } catch let error as CKError where error.code == .quotaExceeded {
             throw SplitSyncError.noStorage
         }
@@ -226,12 +301,81 @@ final class SplitSync {
     private func zoneShare(_ zoneID: CKRecordZone.ID, title: String) async throws -> CKShare {
         let database = container.privateCloudDatabase
         let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)
-        if let existing = try? await database.record(for: shareID) as? CKShare { return existing }
-        let share = CKShare(recordZoneID: zoneID)
-        share[CKShare.SystemFieldKey.title] = title as NSString
+        let share: CKShare
+        if let existing = try? await database.record(for: shareID) as? CKShare {
+            guard existing.publicPermission != .readWrite else { return existing }
+            share = existing
+        } else {
+            share = CKShare(recordZoneID: zoneID)
+            share[CKShare.SystemFieldKey.title] = title as NSString
+        }
         share.publicPermission = .readWrite
         let saved = try await database.modifyRecords(saving: [share], deleting: []).saveResults[share.recordID]
         return try (saved?.get() as? CKShare) ?? share
+    }
+
+    // MARK: - Friends
+
+    // After a change in a group: friends on Centre in it who haven't been
+    // invited get it shared with them.
+    private func inviteNewFriends(in groupID: UUID) {
+        guard !inviting.contains(groupID),
+              !uninvitedFriends(in: groupID).isEmpty else { return }
+        Task { await inviteFriends(in: groupID) }
+    }
+
+    private func uninvitedFriends(in groupID: UUID) -> Set<String> {
+        guard let ledger = store.groups[groupID], ledger.group?.archived == false,
+              !store.leftGroups.contains(groupID) else { return [] }
+        let me = store.me(in: groupID)
+        let ids = ledger.members.values.filter { $0.id != me }.compactMap(\.participantID)
+        return Set(ids).subtracting(store.cloud[groupID]?.invited ?? [])
+    }
+
+    // Shares the group and leaves each friend on Centre in it an invite in
+    // a group you're both in; their Centre joins by itself.
+    func inviteFriends(in groupID: UUID) async {
+        guard inviting.insert(groupID).inserted else { return }
+        defer { inviting.remove(groupID) }
+        guard let myID = await currentUserID() else { return }
+        let friends = uninvitedFriends(in: groupID).subtracting([myID])
+        guard !friends.isEmpty else { return }
+        do {
+            let url = try await link(for: groupID)
+            var sent: [String] = []
+            for friend in friends.sorted() {
+                guard let carrier = store.sharedGroups(with: friend).first(where: { $0 != groupID }),
+                      let info = store.cloud[carrier] else { continue }
+                let database = info.scope == .hosted ? container.privateCloudDatabase : container.sharedCloudDatabase
+                let record = SplitCloud.inviteRecord(url: url, groupID: groupID, to: friend,
+                                                     zoneID: zoneID(carrier, info))
+                _ = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+                sent.append(friend)
+            }
+            var info = store.cloud[groupID] ?? SplitStore.CloudInfo(scope: .hosted)
+            info.invited = Array(Set(info.invited ?? []).union(sent)).sorted()
+            store.setCloud(info, for: groupID)
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    // An invite for you from a friend: joins the group if a friend wrote it
+    // and you haven't been in it (a group you left stays left).
+    private func follow(_ invite: CKRecord, in database: CKDatabase) async {
+        guard let myID = await currentUserID(),
+              let url = SplitCloud.inviteURL(from: invite, to: myID),
+              let sender = invite.creatorUserRecordID?.recordName, sender != CKCurrentUserDefaultName,
+              store.friendIDs.contains(sender),
+              !store.cloud.values.contains(where: { $0.shareURL == url }),
+              triedInvites.insert(url).inserted,
+              let metadata = try? await container.shareMetadata(for: url),
+              let groupID = SplitCloud.groupID(zoneName: metadata.share.recordID.zoneID.zoneName),
+              store.cloud[groupID] == nil else { return }
+        if (try? await accept(metadata)) != nil {
+            // Followed; nobody else in the group needs to see it.
+            _ = try? await database.deleteRecord(withID: invite.recordID)
+        }
     }
 
     // A new code pointing at the link. Codes are random, so try again if
@@ -278,7 +422,6 @@ final class SplitSync {
         guard let groupID = SplitCloud.groupID(zoneName: zoneID.zoneName) else { throw SplitSyncError.notAGroup }
         // Your own group's link: nothing to join.
         if metadata.participantRole == .owner || store.cloud[groupID]?.scope == .hosted {
-            justJoined = nil
             return groupID
         }
         if metadata.participantStatus != .accepted {
@@ -287,14 +430,14 @@ final class SplitSync {
         store.setCloud(SplitStore.CloudInfo(scope: .joined, ownerName: zoneID.ownerName,
                                             shareURL: metadata.share.url), for: groupID)
         start()
-        try? await sharedEngine?.fetchChanges()
-        if store.me(in: groupID) == nil { justJoined = groupID }
+        await fetchZone(groupID)
         return groupID
     }
 
-    // Your hidden iCloud ID, saved on the member that's you.
-    func myParticipantID() async -> String {
-        (try? await container.userRecordID().recordName) ?? "unknown"
+    private func currentUserID() async -> String? {
+        if let myID { return myID }
+        myID = try? await container.userRecordID().recordName
+        return myID
     }
 
     // MARK: - Engine events (from SplitSyncDelegate)

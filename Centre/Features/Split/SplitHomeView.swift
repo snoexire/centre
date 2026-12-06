@@ -60,15 +60,6 @@ struct SplitHomeView: View {
             .sheet(isPresented: $joining) {
                 NavigationStack { JoinWithCodeView() }
             }
-            .sheet(item: Binding(
-                get: { sync.justJoined.map(JoinedGroup.init) },
-                set: { if $0 == nil { sync.justJoined = nil } }
-            )) { joined in
-                NavigationStack {
-                    ClaimMemberView(groupID: joined.id) { sync.justJoined = nil }
-                }
-                .interactiveDismissDisabled()
-            }
             .task { await store.fillMissingEstimates() }
             .task { await sync.keepFresh() }
         }
@@ -267,6 +258,7 @@ struct NewGroupView: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    // Your name from setup; change it in Control panel › Split profile.
     @AppStorage(SplitStore.myNameKey)
     private var myName = ""
 
@@ -275,8 +267,13 @@ struct NewGroupView: View {
     var onCreated: ((UUID) -> Void)?
 
     @State private var name = ""
-    @State private var guests: [String] = []
-    @State private var newGuest = ""
+    @State private var people: [SplitFriend] = []
+    @State private var myAvatarID = UUID()
+
+    private var you: String {
+        let trimmed = myName.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? "Me" : trimmed
+    }
 
     var body: some View {
         Form {
@@ -284,26 +281,22 @@ struct NewGroupView: View {
                 TextField("Name, like Hotpot Friday", text: $name)
             }
             Section {
-                TextField("Your name", text: $myName)
-            } header: {
-                Text("You")
-            } footer: {
-                Text("Friends see this name in the group.")
-            }
-            Section {
-                ForEach(guests, id: \.self) { Text($0) }
-                    .onDelete { guests.remove(atOffsets: $0) }
-                HStack {
-                    TextField("Friend's name", text: $newGuest)
-                        .onSubmit(addGuest)
-                    Button("Add", action: addGuest)
-                        .disabled(newGuest.trimmingCharacters(in: .whitespaces).isEmpty)
+                MemberLine(name: you, id: myAvatarID, detail: "You")
+                ForEach(people) { person in
+                    MemberLine(name: person.name, id: person.memberID, detail: person.summary)
                 }
+                .onDelete { people.remove(atOffsets: $0) }
             } header: {
-                Text("Friends")
+                Text("People")
             } footer: {
-                Text("Add friends by name. To let them see the group in their own Centre, invite them from the group's page.")
+                Text("Friends on Centre see the group in their own Centre straight away.")
             }
+            PeopleSearch(
+                title: "Add people",
+                friends: store.friends().filter { friend in !people.contains { $0.id == friend.id } },
+                takenNames: Set(people.map(\.nameKey)),
+                onPick: { people.append($0) }
+            )
         }
         .navigationTitle("New Group")
         .navigationBarTitleDisplayMode(.inline)
@@ -311,11 +304,11 @@ struct NewGroupView: View {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create") {
-                    addGuest()
                     let groupID = store.createGroup(
                         name: name.trimmingCharacters(in: .whitespaces),
-                        myName: myName.trimmingCharacters(in: .whitespaces).isEmpty ? "Me" : myName,
-                        guests: guests
+                        myName: you,
+                        guests: [],
+                        friends: people
                     )
                     dismiss()
                     onCreated?(groupID)
@@ -325,14 +318,20 @@ struct NewGroupView: View {
         }
     }
 
-    private func addGuest() {
-        let trimmed = newGuest.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, !guests.contains(trimmed) else { return }
-        guests.append(trimmed)
-        newGuest = ""
-    }
-}
+    private struct MemberLine: View {
+        let name: String
+        let id: UUID
+        let detail: String
 
-private struct JoinedGroup: Identifiable {
-    let id: UUID
+        var body: some View {
+            HStack(spacing: 12) {
+                MemberAvatar(name: name, id: id, size: 30)
+                Text(name)
+                Spacer()
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
 }

@@ -18,7 +18,11 @@ nonisolated struct SplitLedger: Equatable {
         for change in ordered {
             apply(change)
         }
+        applyMerges()
     }
+
+    // Guest → the member they turned out to be.
+    private var merges: [UUID: UUID] = [:]
 
     private mutating func apply(_ change: SplitChange) {
         // Kinds from a newer Centre are skipped, not guessed at.
@@ -30,7 +34,15 @@ nonisolated struct SplitLedger: Equatable {
             if let group = change.group, group.id == change.groupID { self.group = group }
 
         case .memberAdded, .memberClaimed:
-            if let member = change.member { members[member.id] = member }
+            if let member = change.member, merges[member.id] == nil { members[member.id] = member }
+
+        case .memberMerged:
+            // Only a guest can be merged, into someone else in the group.
+            guard let member = change.member, let target = member.mergedInto, target != member.id,
+                  let guest = members[member.id], guest.isGuest, guest.participantID == nil,
+                  members[target] != nil else { return }
+            merges[member.id] = target
+            members[member.id] = nil
 
         case .expenseAdded, .expenseEdited, .expenseDeleted:
             guard let incoming = change.expense else { return }
@@ -42,6 +54,40 @@ nonisolated struct SplitLedger: Equatable {
 
         case .paymentRecorded, .paymentDeleted:
             if let payment = change.payment { payments[payment.id] = payment }
+        }
+    }
+
+    // Moves a merged guest's expenses and payments to the person they are.
+    private mutating func applyMerges() {
+        guard !merges.isEmpty else { return }
+        let merges = self.merges
+        func resolve(_ id: UUID) -> UUID {
+            var id = id
+            var seen: Set<UUID> = []
+            while let next = merges[id], seen.insert(id).inserted { id = next }
+            return id
+        }
+        expenses = expenses.mapValues { expense in
+            var expense = expense
+            expense.paidBy = resolve(expense.paidBy)
+            var shares: [SplitShare] = []
+            for share in expense.shares {
+                let memberID = resolve(share.memberID)
+                if let index = shares.firstIndex(where: { $0.memberID == memberID }) {
+                    // Both were in it: one equal share, or the two parts added.
+                    if expense.splitType != .equal { shares[index].value += share.value }
+                } else {
+                    shares.append(SplitShare(memberID: memberID, value: share.value))
+                }
+            }
+            expense.shares = shares
+            return expense
+        }
+        payments = payments.compactMapValues { payment in
+            var payment = payment
+            payment.from = resolve(payment.from)
+            payment.to = resolve(payment.to)
+            return payment.from == payment.to ? nil : payment
         }
     }
 

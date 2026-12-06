@@ -2,8 +2,9 @@ import Foundation
 import CoreLocation
 import MapKit
 
-// Names for places off campus, looked up with Apple Maps when a payment
-// screen opens. Only shown as hints; nothing is saved or sent anywhere else.
+// Names for places off campus, looked up with Apple Maps. The area is kept
+// on the payment on this iPhone and shown as "Near Mong Kok"; nothing is
+// sent anywhere else.
 enum AreaLookup {
     // Off-campus hints accept rougher locations than campus matching.
     static let maximumAccuracy: Double = 1000
@@ -20,6 +21,21 @@ enum AreaLookup {
             return nil
         }
         return CLLocation(latitude: latitude, longitude: longitude)
+    }
+
+    // Names the area of an off-campus payment once: one with a usable
+    // location, no place chosen and no campus place nearby.
+    static func fillArea(of expense: CentreExpense) async {
+        guard expense.areaName == nil,
+              ExpensePlaceAnnotation.place(in: expense.merchant) == nil,
+              !CampusMerchantAliases.isOnline(merchant: expense.merchant),
+              ExpensePlaceAnnotation.merchant(in: expense.merchant) != "MTR",
+              let location = location(latitude: expense.latitude, longitude: expense.longitude,
+                                      accuracy: expense.locationAccuracy),
+              CentrePlaceMatcher.matches(latitude: expense.latitude, longitude: expense.longitude,
+                                         accuracy: expense.locationAccuracy).isEmpty,
+              let name = await areaName(near: location) else { return }
+        expense.areaName = String(name.prefix(60))
     }
 
     // A general area such as "Central" or "Sha Tin".

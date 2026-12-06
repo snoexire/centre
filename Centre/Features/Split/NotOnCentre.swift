@@ -1,12 +1,19 @@
 import SwiftUI
 
-// A Share button for someone who isn't on Centre: invite them, or remind
-// them what they owe you (only when they do).
-struct NotOnCentreShareButton: View {
+// The ⋯ button on someone who isn't on Centre here: say they joined
+// under another name, share the group with them if a friend with their
+// name is on Centre, invite them, or remind them what they owe you.
+struct NotOnCentreMenu: View {
     let name: String
     let owesYouCents: Int
     // The group the reminder is for; nil for a split with just them.
     let groupName: String?
+    // People on Centre in the group this guest could be.
+    var joinedAs: [SplitMember] = []
+    var me: UUID?
+    var onJoinedAs: (SplitMember) -> Void = { _ in }
+    // Set when a friend with this name is on Centre: share with them.
+    var onCentre: (() -> Void)?
     let onInvite: () -> Void
 
     private var firstName: String {
@@ -15,6 +22,17 @@ struct NotOnCentreShareButton: View {
 
     var body: some View {
         Menu {
+            if !joinedAs.isEmpty {
+                Menu("\(firstName) joined as…", systemImage: "person.2") {
+                    ForEach(joinedAs) { member in
+                        Button(member.id == me ? "You" : member.displayName) { onJoinedAs(member) }
+                    }
+                }
+            }
+            if let onCentre {
+                Button("Share with \(firstName) on Centre", systemImage: "person.crop.circle.badge.checkmark",
+                       action: onCentre)
+            }
             Button("Invite to Centre", systemImage: "person.badge.plus", action: onInvite)
             if owesYouCents > 0 {
                 ShareLink(item: SplitStore.reminder(to: firstName, amountCents: owesYouCents, group: groupName)) {
@@ -22,10 +40,11 @@ struct NotOnCentreShareButton: View {
                 }
             }
         } label: {
-            Text("Share")
+            Image(systemName: "ellipsis")
+                .frame(height: 20)
         }
         .buttonStyle(.centreSmallSecondary)
-        .accessibilityLabel("Share with \(name)")
+        .accessibilityLabel("More for \(name)")
     }
 }
 

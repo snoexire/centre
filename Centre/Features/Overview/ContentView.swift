@@ -36,6 +36,7 @@ struct ContentView: View {
     @AppStorage(OnboardingView.completedKey)
     private var onboardingCompleted = false
     @State private var showingOnboarding = false
+    @State private var askingAboutYou = false
     @State private var arrivingExpenseID: String?
 
     @State private var expensePendingDeletion: CentreExpense?
@@ -134,6 +135,9 @@ struct ContentView: View {
             }
             .fullScreenCover(isPresented: $showingOnboarding) {
                 OnboardingView()
+            }
+            .sheet(isPresented: $askingAboutYou) {
+                AboutYouSheet()
             }
             .onAppear(perform: startOnboardingIfNeeded)
             .onChange(of: onboardingCompleted) { _, completed in
@@ -625,13 +629,16 @@ struct ContentView: View {
 
     // New installs see the startup flow; existing testers skip it.
     private func startOnboardingIfNeeded() {
-        guard !onboardingCompleted else { return }
-        let hasCards = ((try? context.fetchCount(FetchDescriptor<PaymentSourceSettings>())) ?? 0) > 0
-        if OnboardingView.isExistingUser(hasExpenses: !expenses.isEmpty, hasCards: hasCards) {
+        if !onboardingCompleted {
+            let hasCards = ((try? context.fetchCount(FetchDescriptor<PaymentSourceSettings>())) ?? 0) > 0
+            guard OnboardingView.isExistingUser(hasExpenses: !expenses.isEmpty, hasCards: hasCards) else {
+                showingOnboarding = true
+                return
+            }
             onboardingCompleted = true
-        } else {
-            showingOnboarding = true
         }
+        // Set up before setup asked for a name and college.
+        askingAboutYou = AboutYou.isMissing
     }
 
     // MARK: Deletion

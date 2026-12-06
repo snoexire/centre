@@ -82,8 +82,10 @@ struct SplitChooserTests {
 
         #expect(SplitPaymentSheet.recentGroups(in: store).compactMap(\.group?.id) == [old])
         #expect(store.sortedPairs.compactMap(\.group?.id) == [pair])
-        #expect(SplitPaymentSheet.pairGroup(with: " ann ", in: store) == pair)
-        #expect(SplitPaymentSheet.pairGroup(with: "Ben", in: store) == nil)
+        let ann = try #require(store.friends().first { $0.nameKey == "ann" })
+        #expect(store.pairGroup(with: ann) == pair)
+        // Someone typed as new never reuses another person's split.
+        #expect(store.pairGroup(with: .guest(named: "Ann")) == nil)
     }
 
     @Test("One person is a pair until a third joins; old pairs are recognised by name")

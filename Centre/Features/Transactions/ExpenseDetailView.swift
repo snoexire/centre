@@ -32,7 +32,6 @@ struct ExpenseDetailView: View {
     @State private var selectedGroup: CentrePlaceGroup?
     @State private var choosingLocation = false
     @State private var showingAllServices = false
-    @State private var areaName: String?
     @State private var journeyFrom: String?
     @State private var journeyTo: String?
     @State private var journeyLookupDone = false
@@ -757,20 +756,12 @@ struct ExpenseDetailView: View {
 
     // MARK: - Area lookup (off campus)
 
+    private var areaName: String? { expense.areaName }
+
+    // No hint is shown if the lookup fails or is offline.
     private func lookupArea() async {
-        guard !isOnline,
-              !isMTRJourney,
-              nearbyGroups.isEmpty,
-              areaName == nil,
-              let location = AreaLookup.location(
-                latitude: expense.latitude,
-                longitude: expense.longitude,
-                accuracy: expense.locationAccuracy
-              ) else {
-            return
-        }
-        // No hint is shown if the lookup fails or is offline.
-        areaName = await AreaLookup.areaName(near: location)
+        guard !isOnline, !isMTRJourney, nearbyGroups.isEmpty else { return }
+        await AreaLookup.fillArea(of: expense)
     }
 
     private func lookupJourney() async {

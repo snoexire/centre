@@ -27,6 +27,12 @@ nonisolated struct SplitMember: Codable, Identifiable, Equatable {
     var isGuest: Bool
     // Filled in by sync once a Centre user claims the member.
     var participantID: String?
+    // Their college or hall from setup (HomeCollege raw value), shown next
+    // to the name to tell people apart. Nil for guests and outside CUHK.
+    var college: String? = nil
+    // Set on a guest found to be someone already in the group: everything
+    // they paid or owe moves to that member.
+    var mergedInto: UUID? = nil
 
     // Someone added by name who hasn't joined with their own Centre.
     var isOnCentre: Bool { !isGuest || participantID != nil }
@@ -83,7 +89,7 @@ nonisolated struct SplitChange: Codable, Identifiable, Equatable {
 
     enum Kind: String, Codable {
         case groupCreated, groupRenamed, groupArchived
-        case memberAdded, memberClaimed
+        case memberAdded, memberClaimed, memberMerged
         case expenseAdded, expenseEdited, expenseDeleted
         case paymentRecorded, paymentDeleted
     }

@@ -577,6 +577,11 @@ struct ManualExpensePlaceSelectionTests {
         #expect(ExpensePlaceAnnotation.displayText(in: "Place: Central") == "Central")
         #expect(ExpensePlaceAnnotation.displayText(in: "Uniqlo") == "Uniqlo")
         #expect(ExpensePlaceAnnotation.displayText(in: "FOTD · Place: MC — Canteen") == "FOTD · Morningside Canteen")
+        // Octopus names no one, so the place is the name.
+        #expect(ExpensePlaceAnnotation.displayText(in: "Octopus purchase · Place: MC — Laundry")
+                == "Morningside College · Laundry")
+        #expect(ExpensePlaceAnnotation.displayText(in: "Octopus purchase · Place: MC — Canteen") == "Morningside Canteen")
+        #expect(ExpensePlaceAnnotation.displayText(in: "Octopus purchase") == "Octopus purchase")
     }
 }
 

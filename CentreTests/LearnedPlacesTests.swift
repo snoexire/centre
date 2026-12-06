@@ -14,7 +14,8 @@ struct LearnedPlacesTests {
     private func reset() {
         LearnedVendingMachines.defaults = UserDefaults(suiteName: "LearnedPlacesTests")!
         LearnedVendingMachines.forgetAll()
-        UserDefaults.standard.removeObject(forKey: HomeCollege.key)
+        HomeCollege.defaults = UserDefaults(suiteName: "LearnedPlacesTests")!
+        HomeCollege.defaults.removeObject(forKey: HomeCollege.key)
     }
 
     @Test("A precise vending machine payment is learned and then matched")
@@ -58,8 +59,8 @@ struct LearnedPlacesTests {
         #expect(!CentrePlaceCatalog.places.contains { $0.id == "mc-residential-services" })
         #expect(CentrePlaceCatalog.generalPlace(in: .mc).services == [.vendingMachine])
 
-        UserDefaults.standard.set("MC", forKey: HomeCollege.key)
-        defer { UserDefaults.standard.removeObject(forKey: HomeCollege.key) }
+        HomeCollege.defaults.set("MC", forKey: HomeCollege.key)
+        defer { HomeCollege.defaults.removeObject(forKey: HomeCollege.key) }
 
         #expect(CentrePlaceCatalog.places.contains { $0.id == "mc-residential-services" })
         #expect(CentrePlaceCatalog.generalPlace(in: .mc).services

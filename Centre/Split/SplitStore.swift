@@ -18,6 +18,8 @@ final class SplitStore {
         var ownerName: String?
         var shareURL: URL?
         var joinCode: String?
+        // Friends on Centre this group was shared with automatically.
+        var invited: [String]? = nil
     }
 
     private struct GroupFile: Codable {
@@ -68,25 +70,41 @@ final class SplitStore {
     // MARK: - Changes
 
     @discardableResult
-    func createGroup(name: String, myName: String, guests: [String], pair: Bool = false) -> UUID {
+    func createGroup(name: String, myName: String, guests: [String], friends: [SplitFriend] = [],
+                     pair: Bool = false) -> UUID {
         let group = SplitGroup(name: name, isPair: pair)
-        let me = SplitMember(displayName: myName, isGuest: false)
+        let me = SplitMember(displayName: myName, isGuest: false, college: Self.myCollege)
         myMemberID[group.id] = me.id
-        var changes = [
+        let members = friends.map(member(for:))
+            + guests.map { SplitMember(displayName: $0, isGuest: true) }
+        append([
             SplitChange(groupID: group.id, kind: .groupCreated, author: me.id, group: group),
             SplitChange(groupID: group.id, kind: .memberAdded, author: me.id, member: me)
-        ]
-        changes += guests.map {
-            SplitChange(groupID: group.id, kind: .memberAdded, author: me.id,
-                        member: SplitMember(displayName: $0, isGuest: true))
-        }
-        append(changes, to: group.id)
+        ] + members.map {
+            SplitChange(groupID: group.id, kind: .memberAdded, author: me.id, member: $0)
+        }, to: group.id)
         return group.id
     }
 
     func addGuest(named name: String, to groupID: UUID) {
         append([SplitChange(groupID: groupID, kind: .memberAdded, author: me(in: groupID),
                             member: SplitMember(displayName: name, isGuest: true))], to: groupID)
+    }
+
+    func add(_ friend: SplitFriend, to groupID: UUID) {
+        append([SplitChange(groupID: groupID, kind: .memberAdded, author: me(in: groupID),
+                            member: member(for: friend))], to: groupID)
+    }
+
+    // A guest turns out to be a friend on Centre: the group can now be
+    // shared with them, and their Centre picks this member as them.
+    func link(_ memberID: UUID, to participantID: String, in groupID: UUID) {
+        guard var member = groups[groupID]?.members[memberID],
+              member.participantID == nil, memberID != me(in: groupID) else { return }
+        member.participantID = participantID
+        member.isGuest = false
+        append([SplitChange(groupID: groupID, kind: .memberClaimed, author: me(in: groupID), member: member)],
+               to: groupID)
     }
 
     func save(_ expense: SplitExpense, in groupID: UUID) {
@@ -186,15 +204,6 @@ final class SplitStore {
         return new.count
     }
 
-    // After joining: you're this guest. Your expenses as a guest stay yours.
-    func claim(_ memberID: UUID, participantID: String, in groupID: UUID) {
-        guard var member = groups[groupID]?.members[memberID] else { return }
-        member.isGuest = false
-        member.participantID = participantID
-        myMemberID[groupID] = memberID
-        append([SplitChange(groupID: groupID, kind: .memberClaimed, author: memberID, member: member)], to: groupID)
-    }
-
     // Your name in a group, e.g. before inviting friends to a group you
     // made as "Me".
     func setMyName(_ name: String, in groupID: UUID) {
@@ -205,9 +214,35 @@ final class SplitStore {
         append([SplitChange(groupID: groupID, kind: .memberClaimed, author: me, member: member)], to: groupID)
     }
 
-    // After joining: you're not one of the guests, so you're added.
+    // A friend added you to their group by your hidden ID: that member is you.
+    func setMe(_ memberID: UUID, in groupID: UUID) {
+        guard groups[groupID]?.members[memberID] != nil else { return }
+        myMemberID[groupID] = memberID
+        persist(groupID)
+    }
+
+    // A guest turns out to be someone already in the group (they joined
+    // under another name): their expenses and payments become that
+    // person's, for everyone in the group.
+    func merge(_ guestID: UUID, into memberID: UUID, in groupID: UUID) {
+        guard guestID != memberID, var guest = groups[groupID]?.members[guestID],
+              guest.isGuest, guest.participantID == nil,
+              groups[groupID]?.members[memberID] != nil else { return }
+        guest.mergedInto = memberID
+        append([SplitChange(groupID: groupID, kind: .memberMerged, author: me(in: groupID), member: guest)],
+               to: groupID)
+    }
+
+    // Your college from setup, shown next to your name in groups.
+    static var myCollege: String? {
+        HomeCollege.current?.rawValue
+    }
+
+    // After joining a group: you're added as yourself, with your name from
+    // setup. If a guest was you, anyone in the group can merge them.
     func join(as name: String, participantID: String, in groupID: UUID) {
-        let me = SplitMember(displayName: String(name.prefix(40)), isGuest: false, participantID: participantID)
+        let me = SplitMember(displayName: String(name.prefix(40)), isGuest: false, participantID: participantID,
+                             college: Self.myCollege)
         myMemberID[groupID] = me.id
         append([SplitChange(groupID: groupID, kind: .memberAdded, author: me.id, member: me)], to: groupID)
     }

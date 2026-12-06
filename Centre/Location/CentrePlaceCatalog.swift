@@ -637,9 +637,11 @@ enum CentrePlaceCatalog {
 // The college the user lives in, chosen in the Control panel.
 enum HomeCollege {
     static let key = "centre.homeCollege"
+    // Tests use their own suite, so they never change the app's setting.
+    static var defaults: UserDefaults = .standard
 
     static var current: CentrePlaceGroup? {
-        UserDefaults.standard.string(forKey: key)
+        defaults.string(forKey: key)
             .flatMap(CentrePlaceGroup.init(rawValue:))
     }
 
