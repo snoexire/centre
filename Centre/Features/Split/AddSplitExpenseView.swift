@@ -115,8 +115,11 @@ struct AddSplitExpenseView: View {
         .navigationTitle(editing == nil ? "Add expense" : "Edit expense")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+            // Filled in from a payment, this screen is pushed and has Back.
+            if prefill == nil {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save", action: save)

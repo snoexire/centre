@@ -1,9 +1,10 @@
 import SwiftUI
 import SwiftData
 
-// "Split this": pick a group, then a group expense is filled in from the
-// payment (amount, name, date, you paid, split equally). The payment
-// itself stays in your spending and is never shared.
+// Swipe → Split: the payment at the top, then who it's split with, a
+// group or one person. Picking one opens Add expense filled in from the
+// payment (name, amount, date, you paid). The payment itself stays in your
+// spending and is never shared.
 struct SplitPaymentSheet: View {
     let expense: CentreExpense
 
@@ -16,8 +17,19 @@ struct SplitPaymentSheet: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    @AppStorage(SplitStore.myNameKey)
+    private var myName = ""
+
+    enum Mode: Hashable { case group, person }
+
+    @State private var mode = Mode.group
     @State private var creatingGroup = false
+    @State private var addingPerson = false
+    @State private var newPersonName = ""
     @State private var path: [UUID] = []
+    // A group of just you and one person, made for this split. Put away
+    // again if you go back without saving.
+    @State private var newPairGroup: UUID?
 
     // The group expense made from this payment, if it still exists.
     private var linked: (groupID: UUID, expense: SplitExpense)? {
@@ -42,56 +54,85 @@ struct SplitPaymentSheet: View {
                         onSaved: { _ in dismiss() }
                     )
                 } else {
-                    groupList
+                    chooser
                 }
             }
             .navigationDestination(for: UUID.self) { groupID in
                 AddSplitExpenseView(
                     groupID: groupID,
-                    prefill: SplitPrompt.prefill(for: expense),
+                    prefill: SplitPrefill(expense: expense),
                     onSaved: { saved in link(saved, groupID: groupID) }
                 )
             }
         }
+        .onChange(of: path) {
+            guard path.isEmpty, let groupID = newPairGroup else { return }
+            newPairGroup = nil
+            if store.groups[groupID]?.activeExpenses.isEmpty == true {
+                store.archive(groupID)
+            }
+        }
         .sheet(isPresented: $creatingGroup) {
-            NavigationStack { NewGroupView() }
+            NavigationStack {
+                NewGroupView(onCreated: { path.append($0) })
+            }
+        }
+        .alert("Add someone", isPresented: $addingPerson) {
+            TextField("Their name", text: $newPersonName)
+            Button("Cancel", role: .cancel) { newPersonName = "" }
+            Button("Next") {
+                let name = newPersonName
+                newPersonName = ""
+                splitWith(name)
+            }
         }
     }
 
-    private var groupList: some View {
+    // MARK: Chooser
+
+    private var chooser: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(ExpensePlaceAnnotation.displayText(in: expense.merchant))
-                        .font(.headline)
+                VStack(spacing: 2) {
+                    Text(Self.whenText(
+                        place: ExpensePlaceAnnotation.displayText(in: expense.merchant),
+                        date: expense.date
+                    ))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
                     Text(hkd(expense.amountInCents))
-                        .font(.title2.weight(.semibold))
+                        .font(.system(size: 40, weight: .bold))
                         .monospacedDigit()
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                    Text("Who are you splitting it with?")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 2)
                 }
-                .padding(.vertical, 4)
-            } footer: {
-                Text("Only the name, amount and date go into the group. Your payment stays private.")
-            }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 14, trailing: 0))
 
-            Section("Split with") {
-                ForEach(store.sortedGroups, id: \.group?.id) { ledger in
-                    if let group = ledger.group {
-                        NavigationLink(value: group.id) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(group.name)
-                                Text("\(ledger.members.count) people")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
+                HStack(spacing: 10) {
+                    modeTile(.group, title: "A group", symbol: "person.3.fill")
+                    modeTile(.person, title: "One person", symbol: "person.fill")
                 }
-                Button("New Group", systemImage: "plus.circle.fill") {
-                    creatingGroup = true
-                }
+                .listRowInsets(EdgeInsets())
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+
+            switch mode {
+            case .group: groupsSection
+            case .person: peopleSection
             }
         }
-        .navigationTitle("Split this")
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(16)
+        .contentMargins(.top, 4, for: .scrollContent)
+        .navigationTitle("Split")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -100,12 +141,180 @@ struct SplitPaymentSheet: View {
         }
     }
 
+    private func modeTile(_ value: Mode, title: String, symbol: String) -> some View {
+        let selected = mode == value
+        return Button {
+            withAnimation(.snappy) { mode = value }
+        } label: {
+            VStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.title2)
+                    .frame(height: 28)
+                Text(title)
+                    .font(.body.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background(Color.centreCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.primary, lineWidth: selected ? 2.5 : 0)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    // Your groups, the most recently used first, then New group.
+    private var groupsSection: some View {
+        Section {
+            ForEach(Self.recentGroups(in: store), id: \.group?.id) { ledger in
+                if let group = ledger.group {
+                    NavigationLink(value: group.id) {
+                        HStack(spacing: 12) {
+                            AvatarStack(members: Self.others(in: ledger, me: store.me(in: group.id)))
+                                .frame(width: 76, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(group.name)
+                                    .font(.body.weight(.semibold))
+                                    .lineLimit(1)
+                                Text(Self.groupDetail(ledger))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+            }
+            Button {
+                creatingGroup = true
+            } label: {
+                Label("New group", systemImage: "plus")
+                    .font(.body.weight(.semibold))
+            }
+        } header: {
+            Text("Your groups")
+        }
+    }
+
+    // People from your groups, then Add someone.
+    private var peopleSection: some View {
+        Section {
+            ForEach(AddPeopleView.friends(of: UUID(), in: store)) { friend in
+                Button {
+                    splitWith(friend.name)
+                } label: {
+                    HStack(spacing: 12) {
+                        MemberAvatar(name: friend.name, id: friend.id, size: 34)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(friend.name)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text(friend.fromGroup)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(.vertical, 2)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Button {
+                addingPerson = true
+            } label: {
+                Label("Add someone", systemImage: "plus")
+                    .font(.body.weight(.semibold))
+            }
+        } header: {
+            Text("Your friends")
+        }
+    }
+
+    // MARK: Actions
+
+    // Splitting with one person uses the two of you's own group, made the
+    // first time.
+    private func splitWith(_ name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if let existing = Self.pairGroup(with: trimmed, in: store) {
+            path.append(existing)
+            return
+        }
+        let groupID = store.createGroup(
+            name: trimmed,
+            myName: myName.trimmingCharacters(in: .whitespaces).isEmpty ? "Me" : myName,
+            guests: [trimmed]
+        )
+        newPairGroup = groupID
+        path.append(groupID)
+    }
+
     private func link(_ saved: SplitExpense, groupID: UUID) {
         expense.splitGroupID = groupID.uuidString
         expense.splitExpenseID = saved.id.uuidString
-        expense.splitPromptHandled = true
         try? context.save()
         dismiss()
+    }
+
+    // MARK: Helpers
+
+    // When the group was last used: its newest expense, or when it was made.
+    static func lastUsed(_ ledger: SplitLedger) -> Date {
+        let made = ledger.group?.createdAt ?? .distantPast
+        guard let newest = ledger.activeExpenses.first?.date else { return made }
+        return max(newest, made)
+    }
+
+    static func recentGroups(in store: SplitStore) -> [SplitLedger] {
+        store.sortedGroups.sorted { lastUsed($0) > lastUsed($1) }
+    }
+
+    // An existing group of just you and this person, if there is one.
+    static func pairGroup(with name: String, in store: SplitStore) -> UUID? {
+        let key = name.trimmingCharacters(in: .whitespaces).lowercased()
+        return recentGroups(in: store).first { ledger in
+            guard let group = ledger.group, ledger.members.count == 2 else { return false }
+            let me = store.me(in: group.id)
+            return ledger.members.values.contains {
+                $0.id != me && $0.displayName.trimmingCharacters(in: .whitespaces).lowercased() == key
+            }
+        }?.group?.id
+    }
+
+    private static func others(in ledger: SplitLedger, me: UUID?) -> [SplitMember] {
+        ledger.members.values
+            .filter { $0.id != me }
+            .sorted { $0.displayName < $1.displayName }
+    }
+
+    private static func groupDetail(_ ledger: SplitLedger) -> String {
+        let people = "\(ledger.members.count) people"
+        guard let used = ledger.activeExpenses.first?.date else { return people }
+        let relative = used.formatted(.relative(presentation: .named, unitsStyle: .wide))
+        return "\(people) · used \(relative)"
+    }
+
+    // "Hotpot King · Today 20:14"
+    static func whenText(place: String, date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        let day: String
+        if calendar.isDate(date, inSameDayAs: now) {
+            day = "Today"
+        } else if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+                  calendar.isDate(date, inSameDayAs: yesterday) {
+            day = "Yesterday"
+        } else {
+            day = date.formatted(.dateTime.day().month(.abbreviated))
+        }
+        return "\(place) · \(day) \(time)"
     }
 }
 

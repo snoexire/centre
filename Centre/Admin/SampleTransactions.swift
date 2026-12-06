@@ -3,7 +3,7 @@ import SwiftData
 
 #if DEBUG
 // Fake payments to play with: a mix of campus places, MTR, delivery,
-// shops and a few big ones for "Split this?". They are marked with a
+// shops and a few big ones to split. They are marked with a
 // "sample-" ID so they can be removed again without touching real ones.
 enum SampleTransactions {
     static let idPrefix = "sample-"
@@ -38,7 +38,7 @@ enum SampleTransactions {
         ]
     }
 
-    // Big group meals, for "Split this?" and Split.
+    // Big group meals, for Split.
     private static let bigOnes = [
         ("Hotpot King", 128_000), ("Tsui Wah", 46_000), ("Hall dinner", 82_000)
     ]
@@ -122,7 +122,6 @@ enum SampleTransactions {
                 for payment in payments {
                     payment.splitGroupID = hotpot.uuidString
                     payment.splitExpenseID = shared.id.uuidString
-                    payment.splitPromptHandled = true
                 }
                 try? context.save()
             }

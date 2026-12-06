@@ -707,12 +707,12 @@ struct ExpenseDetailView: View {
                 showingBundle = true
             }
 
-            Button(
-                SplitSummary(expense: expense, store: splitStore) == nil
-                    ? "Split this payment"
-                    : "Edit split"
-            ) {
-                showingSplit = true
+            // New splits start from the swipe action in the list; a payment
+            // that is already split can still be edited here.
+            if SplitSummary(expense: expense, store: splitStore) != nil {
+                Button("Edit split") {
+                    showingSplit = true
+                }
             }
 
             Button(

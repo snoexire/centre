@@ -208,6 +208,10 @@ struct NewGroupView: View {
     @AppStorage(SplitStore.myNameKey)
     private var myName = ""
 
+    // Called with the new group instead of only closing, when making a
+    // group is one step of a larger flow (splitting a payment).
+    var onCreated: ((UUID) -> Void)?
+
     @State private var name = ""
     @State private var guests: [String] = []
     @State private var newGuest = ""
@@ -246,12 +250,13 @@ struct NewGroupView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create") {
                     addGuest()
-                    store.createGroup(
+                    let groupID = store.createGroup(
                         name: name.trimmingCharacters(in: .whitespaces),
                         myName: myName.trimmingCharacters(in: .whitespaces).isEmpty ? "Me" : myName,
                         guests: guests
                     )
                     dismiss()
+                    onCreated?(groupID)
                 }
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }

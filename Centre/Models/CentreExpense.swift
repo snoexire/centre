@@ -25,8 +25,6 @@ final class CentreExpense {
     // the group expense made from it. The payment itself stays private.
     var splitGroupID: String? = nil
     var splitExpenseID: String? = nil
-    // True once "Split this?" was answered or seen, so it asks only once.
-    var splitPromptHandled: Bool = false
 
     // The bundle this payment is in (CentreBundle.id), if any.
     var bundleID: String? = nil
