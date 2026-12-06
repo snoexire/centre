@@ -18,10 +18,14 @@ struct GroupDetailView: View {
     @State private var newName = ""
     @State private var settling: SplitEngine.Transfer?
     @State private var confirmingLeave = false
+    @State private var inviting = false
 
     var body: some View {
         if let ledger = store.groups[groupID], let group = ledger.group, let me = store.me(in: groupID) {
             content(ledger, group: group, summary: GroupSummary(me: me, ledger: ledger))
+        } else if store.groups[groupID]?.group != nil {
+            // Joined, but not yet said which member is you.
+            ClaimMemberView(groupID: groupID)
         } else {
             ContentUnavailableView("Group not found", systemImage: "person.2.slash")
         }
@@ -110,6 +114,8 @@ struct GroupDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("More", systemImage: "ellipsis") {
+                    Button(store.cloud[groupID]?.shareURL == nil ? "Invite with link or code" : "Show invite",
+                           systemImage: "link") { inviting = true }
                     Button("Add people", systemImage: "person.badge.plus") { addingPeople = true }
                     if !ledger.isPair(me: me) {
                         Button("Rename group", systemImage: "pencil") {
@@ -135,6 +141,9 @@ struct GroupDetailView: View {
         }
         .sheet(item: $editing) { expense in
             NavigationStack { AddSplitExpenseView(groupID: groupID, editing: expense) }
+        }
+        .sheet(isPresented: $inviting) {
+            NavigationStack { InviteView(groupID: groupID) }
         }
         .sheet(isPresented: $addingPeople) {
             NavigationStack { AddPeopleView(groupID: groupID) }
@@ -258,7 +267,8 @@ struct GroupDetailView: View {
                 NotOnCentreShareButton(
                     name: member.displayName,
                     owesYouCents: max(pair, 0),
-                    groupName: ledger.isPair(me: summary.me) ? nil : ledger.group?.name
+                    groupName: ledger.isPair(me: summary.me) ? nil : ledger.group?.name,
+                    onInvite: { inviting = true }
                 )
             }
         }

@@ -13,6 +13,7 @@ struct AddPeopleView: View {
 
     @State private var adding: [String] = []
     @State private var guestName = ""
+    @State private var inviting = false
 
     private var ledger: SplitLedger? { store.groups[groupID] }
     private var groupName: String { ledger?.group?.name ?? "this group" }
@@ -98,6 +99,9 @@ struct AddPeopleView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .sheet(isPresented: $inviting) {
+            NavigationStack { InviteView(groupID: groupID) }
+        }
         .navigationTitle("Add people")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -111,26 +115,28 @@ struct AddPeopleView: View {
         }
     }
 
-    // Codes and links need iCloud sharing, which comes later. Until then
-    // the card says so instead of showing a code that wouldn't work.
+    // Friends with Centre join with the group's link or code.
     private var inviteCard: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "person.2.badge.plus")
-                .font(.title)
-                .foregroundStyle(.secondary)
-                .padding(.bottom, 4)
-            Text("Invite codes for \(Text(groupName).bold()) are coming")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Text("With iCloud sharing, friends will join with a code like K7Q-2MX or a link. For now, add them below.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+        Button {
+            inviting = true
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: "person.2.badge.plus")
+                    .font(.title)
+                    .padding(.bottom, 4)
+                Text("Invite with a link or code")
+                    .font(.body.weight(.semibold))
+                Text("Friends with Centre join \(Text(groupName).bold()) and see every change straight away.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(.primary)
+            .frame(maxWidth: .infinity)
+            .padding(20)
+            .background(Color.centreCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .frame(maxWidth: .infinity)
-        .padding(20)
-        .background(Color.centreCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .buttonStyle(.plain)
     }
 
     private func friendRow(_ friend: Friend) -> some View {

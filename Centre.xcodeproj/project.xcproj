@@ -46,6 +46,7 @@
         "ENABLE_PREVIEWS": "YES",
         "ENABLE_USER_SELECTED_FILES": "readonly",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "CentreInfo.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "Centre",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.finance",
         "INFOPLIST_KEY_NSLocationWhenInUseUsageDescription": "Suggest where a purchase happened.",

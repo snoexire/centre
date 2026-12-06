@@ -7,6 +7,7 @@ struct NotOnCentreShareButton: View {
     let owesYouCents: Int
     // The group the reminder is for; nil for a split with just them.
     let groupName: String?
+    let onInvite: () -> Void
 
     private var firstName: String {
         String(name.split(separator: " ").first ?? Substring(name))
@@ -14,9 +15,7 @@ struct NotOnCentreShareButton: View {
 
     var body: some View {
         Menu {
-            ShareLink(item: SplitStore.invite(to: firstName)) {
-                Label("Invite to Centre", systemImage: "person.badge.plus")
-            }
+            Button("Invite to Centre", systemImage: "person.badge.plus", action: onInvite)
             if owesYouCents > 0 {
                 ShareLink(item: SplitStore.reminder(to: firstName, amountCents: owesYouCents, group: groupName)) {
                     Label("Remind about \(hkd(owesYouCents))", systemImage: "bell")
@@ -43,7 +42,10 @@ struct LetThemKnowView: View {
     // The group the reminder is for; nil for a split with just them.
     let groupName: String?
     let people: [Person]
+    let groupID: UUID
     let onDone: () -> Void
+
+    @State private var inviting = false
 
     private func firstName(_ name: String) -> String {
         String(name.split(separator: " ").first ?? Substring(name))
@@ -88,7 +90,21 @@ struct LetThemKnowView: View {
                     }
                     .padding(.vertical, 2)
                 }
+            } footer: {
+                Text("Send tells them what they owe.")
             }
+            Section {
+                Button {
+                    inviting = true
+                } label: {
+                    Label(people.count == 1 ? "Invite \(firstName(people[0].name)) to see it in Centre" : "Invite them to see it in Centre",
+                          systemImage: "person.badge.plus")
+                        .font(.body.weight(.semibold))
+                }
+            }
+        }
+        .sheet(isPresented: $inviting) {
+            NavigationStack { InviteView(groupID: groupID) }
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Split")

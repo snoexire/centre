@@ -5,6 +5,9 @@ struct SplitHomeView: View {
     @Environment(SplitStore.self)
     private var store
 
+    @Environment(SplitSync.self)
+    private var sync
+
     @State private var creatingGroup = false
     @State private var joining = false
 
@@ -56,6 +59,15 @@ struct SplitHomeView: View {
             }
             .sheet(isPresented: $joining) {
                 NavigationStack { JoinWithCodeView() }
+            }
+            .sheet(item: Binding(
+                get: { sync.justJoined.map(JoinedGroup.init) },
+                set: { if $0 == nil { sync.justJoined = nil } }
+            )) { joined in
+                NavigationStack {
+                    ClaimMemberView(groupID: joined.id) { sync.justJoined = nil }
+                }
+                .interactiveDismissDisabled()
             }
             .task { await store.fillMissingEstimates() }
         }
@@ -289,7 +301,7 @@ struct NewGroupView: View {
             } header: {
                 Text("Friends")
             } footer: {
-                Text("Friends are added by name for now. Inviting them to the group in their own Centre comes with iCloud sharing.")
+                Text("Add friends by name. To let them see the group in their own Centre, invite them from the group's page.")
             }
         }
         .navigationTitle("New Group")
@@ -320,33 +332,6 @@ struct NewGroupView: View {
     }
 }
 
-// Join a friend's group with their 6-character code (K7Q-2MX). Joining
-// needs iCloud sharing (Split phase 2), so for now this explains that.
-struct JoinWithCodeView: View {
-    @Environment(\.dismiss)
-    private var dismiss
-
-    @State private var code = ""
-
-    var body: some View {
-        Form {
-            Section {
-                TextField("K7Q-2MX", text: $code)
-                    .font(.title2.monospaced().weight(.semibold))
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .multilineTextAlignment(.center)
-                    .disabled(true)
-            } footer: {
-                Text("Joining a friend's group with a code comes with iCloud sharing in a later update. For now, ask them to add you to their group by name.")
-            }
-        }
-        .navigationTitle("Join with code")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
-            }
-        }
-    }
+private struct JoinedGroup: Identifiable {
+    let id: UUID
 }

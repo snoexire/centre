@@ -9,14 +9,35 @@ final class SplitStore {
     static let myNameKey = "centre.split.myName"
     static let fpsKey = "centre.split.fps"
 
+    // Where a shared group lives in iCloud. Hosted groups are in your own
+    // iCloud and shared with a link; joined ones are in a friend's.
+    nonisolated struct CloudInfo: Codable, Equatable {
+        enum Scope: String, Codable { case hosted, joined }
+        var scope: Scope
+        // The host's iCloud user, for joined groups.
+        var ownerName: String?
+        var shareURL: URL?
+        var joinCode: String?
+    }
+
     private struct GroupFile: Codable {
-        var me: UUID
+        var groupID: UUID?
+        // Nil after joining until you pick which member is you.
+        var me: UUID?
         var changes: [SplitChange]
+        var cloud: CloudInfo?
+        // Left on this phone only; a shared group carries on for others.
+        var left: Bool?
     }
 
     private(set) var groups: [UUID: SplitLedger] = [:]
     private(set) var myMemberID: [UUID: UUID] = [:]
+    private(set) var cloud: [UUID: CloudInfo] = [:]
+    private(set) var leftGroups: Set<UUID> = []
     private(set) var lastError: String?
+
+    // Called with every change made on this phone, so sync can send it.
+    var onAppend: ((_ changes: [SplitChange], _ groupID: UUID) -> Void)?
 
     private var logs: [UUID: [SplitChange]] = [:]
     private let folder: URL
@@ -28,7 +49,7 @@ final class SplitStore {
 
     var sortedGroups: [SplitLedger] {
         groups.values
-            .filter { $0.group?.archived == false }
+            .filter { $0.group.map { !$0.archived && !leftGroups.contains($0.id) } ?? false }
             .sorted { ($0.group?.createdAt ?? .distantPast) > ($1.group?.createdAt ?? .distantPast) }
     }
 
@@ -118,7 +139,12 @@ final class SplitStore {
     func leave(_ groupID: UUID) {
         guard let ledger = groups[groupID], let me = me(in: groupID),
               (ledger.balances[me] ?? 0) == 0 else { return }
-        archive(groupID)
+        if cloud[groupID] != nil {
+            leftGroups.insert(groupID)
+            persist(groupID)
+        } else {
+            archive(groupID)
+        }
     }
 
     func archive(_ groupID: UUID) {
@@ -134,17 +160,60 @@ final class SplitStore {
         logs[groupID, default: []] += changes
         groups[groupID] = SplitLedger(changes: logs[groupID] ?? [])
         persist(groupID)
+        onAppend?(changes, groupID)
     }
+
+    // MARK: - Sharing
+
+    func changes(in groupID: UUID) -> [SplitChange] { logs[groupID] ?? [] }
+
+    func setCloud(_ info: CloudInfo, for groupID: UUID) {
+        cloud[groupID] = info
+        persist(groupID)
+    }
+
+    // Changes from other phones. Ones already here are skipped, so the same
+    // change arriving twice is harmless. Returns how many were new.
+    @discardableResult
+    func mergeRemote(_ incoming: [SplitChange], in groupID: UUID) -> Int {
+        let known = Set((logs[groupID] ?? []).map(\.id))
+        var seen = Set<UUID>()
+        let new = incoming.filter { !known.contains($0.id) && seen.insert($0.id).inserted }
+        guard !new.isEmpty else { return 0 }
+        logs[groupID, default: []] += new
+        groups[groupID] = SplitLedger(changes: logs[groupID] ?? [])
+        persist(groupID)
+        return new.count
+    }
+
+    // After joining: you're this guest. Your expenses as a guest stay yours.
+    func claim(_ memberID: UUID, participantID: String, in groupID: UUID) {
+        guard var member = groups[groupID]?.members[memberID] else { return }
+        member.isGuest = false
+        member.participantID = participantID
+        myMemberID[groupID] = memberID
+        append([SplitChange(groupID: groupID, kind: .memberClaimed, author: memberID, member: member)], to: groupID)
+    }
+
+    // After joining: you're not one of the guests, so you're added.
+    func join(as name: String, participantID: String, in groupID: UUID) {
+        let me = SplitMember(displayName: String(name.prefix(40)), isGuest: false, participantID: participantID)
+        myMemberID[groupID] = me.id
+        append([SplitChange(groupID: groupID, kind: .memberAdded, author: me.id, member: me)], to: groupID)
+    }
+
 
     private func fileURL(_ groupID: UUID) -> URL {
         folder.appending(path: "\(groupID.uuidString).json")
     }
 
     private func persist(_ groupID: UUID) {
-        guard let me = myMemberID[groupID] else { return }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let data = try JSONEncoder().encode(GroupFile(me: me, changes: logs[groupID] ?? []))
+            let data = try JSONEncoder().encode(GroupFile(
+                groupID: groupID, me: myMemberID[groupID], changes: logs[groupID] ?? [], cloud: cloud[groupID],
+                left: leftGroups.contains(groupID) ? true : nil
+            ))
             try data.write(to: fileURL(groupID), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             lastError = nil
         } catch {
@@ -157,9 +226,11 @@ final class SplitStore {
         for url in files where url.pathExtension == "json" {
             guard let data = try? Data(contentsOf: url),
                   let file = try? JSONDecoder().decode(GroupFile.self, from: data),
-                  let groupID = file.changes.first?.groupID else { continue }
+                  let groupID = file.groupID ?? file.changes.first?.groupID else { continue }
             logs[groupID] = file.changes
             myMemberID[groupID] = file.me
+            cloud[groupID] = file.cloud
+            if file.left == true { leftGroups.insert(groupID) }
             groups[groupID] = SplitLedger(changes: file.changes)
         }
     }
@@ -185,7 +256,7 @@ final class SplitStore {
 
     // Where friends get Centre. Set once there's a public TestFlight or
     // App Store link; until then the invite asks them to ask you for one.
-    static let appLink: URL? = nil
+    nonisolated static let appLink: URL? = nil
 
     static func invite(to name: String, link: URL? = appLink) -> String {
         var text = "Hi \(name), I'm using Centre to split what we spend."

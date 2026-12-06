@@ -34,6 +34,7 @@ struct SplitPaymentSheet: View {
     @State private var letKnow: LetKnow?
 
     struct LetKnow {
+        let groupID: UUID
         let title: String
         let groupName: String?
         let people: [LetThemKnowView.Person]
@@ -60,6 +61,7 @@ struct SplitPaymentSheet: View {
                         title: letKnow.title,
                         groupName: letKnow.groupName,
                         people: letKnow.people,
+                        groupID: letKnow.groupID,
                         onDone: { dismiss() }
                     )
                 } else if let linked {
@@ -339,7 +341,7 @@ struct SplitPaymentSheet: View {
                                        owesCents: saved.paidBy == me ? (owed[member.id] ?? 0) : 0)
             }
         guard !people.isEmpty else { return nil }
-        return LetKnow(title: saved.title, groupName: saved.title, people: people)
+        return LetKnow(groupID: groupID, title: saved.title, groupName: saved.title, people: people)
     }
 
     // MARK: Helpers

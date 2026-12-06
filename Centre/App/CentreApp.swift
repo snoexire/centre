@@ -10,9 +10,16 @@ struct CentreApp: App {
     private let expenseEditingRepository: any ExpenseEditingRepository
 
     @State private var supporterStore = SupporterStore()
-    @State private var splitStore = SplitStore()
+    @State private var splitStore: SplitStore
+    @State private var splitSync: SplitSync
+
+    @Environment(\.scenePhase)
+    private var scenePhase
 
     init() {
+        let store = SplitStore()
+        _splitStore = State(initialValue: store)
+        _splitSync = State(initialValue: SplitSync(store: store))
         expenseEditingRepository = LocalExpenseEditingRepository(
             container: CentreDataStore.container
         )
@@ -37,6 +44,7 @@ struct CentreApp: App {
                 )
                 .environment(supporterStore)
                 .environment(splitStore)
+                .environment(splitSync)
                 .task {
                     #if DEBUG
                     if ProcessInfo.processInfo.arguments.contains("-centreSampleData") {
@@ -48,5 +56,10 @@ struct CentreApp: App {
                 }
         }
         .modelContainer(CentreDataStore.container)
+        .onChange(of: scenePhase) {
+            if scenePhase == .active {
+                Task { await splitSync.fetch() }
+            }
+        }
     }
 }
