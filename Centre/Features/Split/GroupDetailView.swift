@@ -8,6 +8,9 @@ struct GroupDetailView: View {
     @Environment(SplitStore.self)
     private var store
 
+    @Environment(SplitSync.self)
+    private var sync
+
     @Environment(\.dismiss)
     private var dismiss
 
@@ -142,6 +145,7 @@ struct GroupDetailView: View {
         .sheet(item: $editing) { expense in
             NavigationStack { AddSplitExpenseView(groupID: groupID, editing: expense) }
         }
+        .task { await sync.keepFresh() }
         .sheet(isPresented: $inviting) {
             NavigationStack { InviteView(groupID: groupID) }
         }

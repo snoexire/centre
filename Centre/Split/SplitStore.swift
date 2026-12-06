@@ -195,6 +195,16 @@ final class SplitStore {
         append([SplitChange(groupID: groupID, kind: .memberClaimed, author: memberID, member: member)], to: groupID)
     }
 
+    // Your name in a group, e.g. before inviting friends to a group you
+    // made as "Me".
+    func setMyName(_ name: String, in groupID: UUID) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let me = me(in: groupID),
+              var member = groups[groupID]?.members[me] else { return }
+        member.displayName = String(trimmed.prefix(40))
+        append([SplitChange(groupID: groupID, kind: .memberClaimed, author: me, member: member)], to: groupID)
+    }
+
     // After joining: you're not one of the guests, so you're added.
     func join(as name: String, participantID: String, in groupID: UUID) {
         let me = SplitMember(displayName: String(name.prefix(40)), isGuest: false, participantID: participantID)

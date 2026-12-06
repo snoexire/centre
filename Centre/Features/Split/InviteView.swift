@@ -15,9 +15,19 @@ struct InviteView: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    @AppStorage(SplitStore.myNameKey)
+    private var myName = ""
+
     @State private var info: SplitStore.CloudInfo?
     @State private var error: String?
     @State private var copied = false
+
+    // Friends would see "Me", so ask for a real name first.
+    private var needsName: Bool {
+        guard let me = store.me(in: groupID), let member = ledger?.members[me] else { return false }
+        let name = member.displayName.trimmingCharacters(in: .whitespaces)
+        return name.isEmpty || name == "Me"
+    }
 
     private var ledger: SplitLedger? { store.groups[groupID] }
 
@@ -50,7 +60,20 @@ struct InviteView: View {
                 .listRowBackground(Color.clear)
             }
 
-            if let info, let url = info.shareURL, let code = info.joinCode {
+            if needsName {
+                Section {
+                    TextField("Your name", text: $myName)
+                        .textContentType(.name)
+                        .onSubmit(saveName)
+                    Button("Continue", action: saveName)
+                        .font(.body.weight(.semibold))
+                        .disabled(myName.trimmingCharacters(in: .whitespaces).isEmpty)
+                } header: {
+                    Text("Your name")
+                } footer: {
+                    Text("Friends in the group see this name.")
+                }
+            } else if let info, let url = info.shareURL, let code = info.joinCode {
                 Section {
                     VStack(spacing: 4) {
                         Text("Code")
@@ -107,7 +130,14 @@ struct InviteView: View {
                 Button("Done") { dismiss() }
             }
         }
-        .task { await load() }
+        .task { if !needsName { await load() } }
+    }
+
+    private func saveName() {
+        let name = myName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        store.setMyName(name, in: groupID)
+        Task { await load() }
     }
 
     private func load() async {
@@ -207,6 +237,18 @@ struct ClaimMemberView: View {
     @State private var addingMe = false
     @State private var busy = false
 
+    private var ledger: SplitLedger? { store.groups[groupID] }
+
+    // "Hotpot Friday", or "splits with Anvay" for a group of two.
+    private var joinedName: String {
+        guard let ledger else { return "the group" }
+        if ledger.group?.isPair == true || ledger.members.count == 2,
+           let host = ledger.members.values.first(where: { !$0.isGuest }) {
+            return "splits with \(host.displayName)"
+        }
+        return ledger.group?.name ?? "the group"
+    }
+
     private var guests: [SplitMember] {
         (store.groups[groupID]?.members.values ?? [:].values)
             .filter { !$0.isOnCentre }
@@ -219,7 +261,7 @@ struct ClaimMemberView: View {
                 VStack(spacing: 6) {
                     Text("Which one is you?")
                         .font(.title2.bold())
-                    Text("You joined \(store.groups[groupID]?.group?.name ?? "the group"). Pick your name to keep what you were added to.")
+                    Text("You joined \(joinedName). Pick your name to keep what you were added to.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

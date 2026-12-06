@@ -70,6 +70,7 @@ struct SplitHomeView: View {
                 .interactiveDismissDisabled()
             }
             .task { await store.fillMissingEstimates() }
+            .task { await sync.keepFresh() }
         }
     }
 

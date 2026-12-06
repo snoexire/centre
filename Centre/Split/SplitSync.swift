@@ -85,6 +85,7 @@ final class SplitSync {
     @ObservationIgnored private var privateEngine: CKSyncEngine?
     @ObservationIgnored private var sharedEngine: CKSyncEngine?
     @ObservationIgnored private lazy var delegate = SplitSyncDelegate(sync: self)
+    @ObservationIgnored private var zoneTokens: [UUID: CKServerChangeToken] = [:]
 
     init(store: SplitStore,
          folder: URL = URL.applicationSupportDirectory.appending(path: "Split", directoryHint: .isDirectory)) {
@@ -143,11 +144,43 @@ final class SplitSync {
         })
     }
 
-    // Called when Centre comes to the front, as well as by push.
+    // Called when Centre comes to the front and while Split is open, as
+    // well as by push. The sync engine only fetches after a push, and a
+    // push can be late or missing (simulators never get them), so this
+    // reads each shared group's zone straight from iCloud. A change token
+    // per group means only what's new comes down.
     func fetch() async {
-        guard let privateEngine, let sharedEngine else { return }
-        try? await privateEngine.fetchChanges()
-        try? await sharedEngine.fetchChanges()
+        for (groupID, info) in store.cloud {
+            let database = info.scope == .hosted ? container.privateCloudDatabase : container.sharedCloudDatabase
+            let zone = zoneID(groupID, info)
+            do {
+                var token = zoneTokens[groupID]
+                var moreComing = true
+                while moreComing {
+                    let result = try await database.recordZoneChanges(inZoneWith: zone, since: token)
+                    let changes = result.modificationResultsByID.values
+                        .compactMap { try? $0.get().record }
+                        .compactMap(SplitCloud.change(from:))
+                    store.mergeRemote(changes.filter { $0.groupID == groupID }, in: groupID)
+                    token = result.changeToken
+                    moreComing = result.moreComing
+                }
+                zoneTokens[groupID] = token
+            } catch {
+                // Offline or the zone is gone; the engine and the next try cover it.
+            }
+        }
+        // New groups shared with you show up as database changes.
+        try? await sharedEngine?.fetchChanges()
+    }
+
+    // While a Split screen is open: check every 15 seconds, in case a push
+    // is late or missing.
+    func keepFresh() async {
+        while !Task.isCancelled, !store.cloud.isEmpty {
+            await fetch()
+            try? await Task.sleep(for: .seconds(15))
+        }
     }
 
     // MARK: - Sharing a group
