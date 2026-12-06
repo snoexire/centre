@@ -35,7 +35,7 @@ struct PaymentSourcesView: View {
             && (source.hasReviewedDiscovery || source.hasEverEnabledRecording || source.recordingEnabled)
     }
 
-    private var trackedSources: [PaymentSourceSettings] { sources.filter(Self.isTracked) }
+    private var trackedSources: [PaymentSourceSettings] { sources.filter { Self.isTracked($0) } }
     private var newSources: [PaymentSourceSettings] {
         sources.filter { !Self.isTracked($0) && !$0.isRemoved }
     }

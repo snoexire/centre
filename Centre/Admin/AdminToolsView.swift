@@ -5,9 +5,9 @@ import MapKit
 // MARK: - Development admin tools
 
 #if DEBUG
-struct LocationTestView: View {
+struct AdminToolsView: View {
     @StateObject
-    private var tester = CentreLocationTester()
+    private var tester = CurrentLocationProvider()
 
     var body: some View {
         List {

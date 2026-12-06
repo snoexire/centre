@@ -155,15 +155,6 @@ nonisolated enum BubblePacker {
         }
     }
 
-    static func overlaps(_ bubbles: [Bubble], tolerance: Double = 0.5) -> Bool {
-        for i in bubbles.indices {
-            for j in bubbles.indices where j > i {
-                let a = bubbles[i], b = bubbles[j]
-                if hypot(a.x - b.x, a.y - b.y) < a.r + b.r - tolerance { return true }
-            }
-        }
-        return false
-    }
 
     private static func fits(_ candidate: Bubble, _ placed: [Bubble], gap: Double) -> Bool {
         placed.allSatisfy { hypot($0.x - candidate.x, $0.y - candidate.y) >= $0.r + candidate.r + gap - 0.001 }

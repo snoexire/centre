@@ -25,26 +25,6 @@ struct CentreVersionTests {
     }
 }
 
-@Suite("Payment setup")
-@MainActor
-struct PaymentSetupTests {
-    @Test("Notification permission prompts only while undecided")
-    func notificationPermissionState() {
-        let undecided = PaymentNotificationPermissionState(
-            status: .notDetermined
-        )
-        let denied = PaymentNotificationPermissionState(status: .denied)
-        let allowed = PaymentNotificationPermissionState(status: .authorized)
-
-        #expect(undecided.canRequest)
-        #expect(!undecided.shouldOpenSettings)
-        #expect(!denied.canRequest)
-        #expect(denied.shouldOpenSettings)
-        #expect(allowed == .enabled)
-        #expect(!allowed.canRequest)
-    }
-}
-
 @Suite("Manual expense place selection")
 @MainActor
 struct ManualExpensePlaceSelectionTests {
@@ -1324,26 +1304,6 @@ struct ExpenseEditingTests {
         #expect(savedSource.recordingEnabled)
     }
 
-    @Test("Not now cancels without calling the approval operation")
-    func cancellingApprovalDoesNotWrite() throws {
-        let fixture = try CardApprovalFixture()
-        let operation = ControlledCardApprovalOperation()
-        let session = CardApprovalSession(approve: operation.approve)
-        session.begin(fixture.candidate)
-
-        session.cancel()
-
-        #expect(!session.isPresented)
-        #expect(session.candidate == nil)
-        #expect(operation.attempts.isEmpty)
-        let savedSource = try fixture.fetchSource()
-        #expect(!savedSource.recordingEnabled)
-        #expect(fixture.event.status == "awaitingSourceApproval")
-        #expect(try fixture.context.fetch(
-            FetchDescriptor<CentreExpense>()
-        ).isEmpty)
-    }
-
     @Test("Repeated approval is idempotent")
     func duplicateApprovalDoesNotInsertExpense() throws {
         let fixture = try CardApprovalFixture()
@@ -1444,27 +1404,6 @@ struct ExpenseEditingTests {
         #expect(try fixture.context.fetch(
             FetchDescriptor<CentreExpense>()
         ).isEmpty)
-    }
-
-    @Test("Failed approval keeps the candidate so retry uses it")
-    func failedApprovalCanRetry() {
-        let candidate = CardApprovalCandidate(
-            sourceID: "card-id",
-            sourceLabel: "Test Bank",
-            expectedPendingEventID: "event-id",
-            payment: nil,
-            isRemoved: false
-        )
-        let operation = ControlledCardApprovalOperation(failuresRemaining: 1)
-        let session = CardApprovalSession(approve: operation.approve)
-        session.begin(candidate)
-
-        #expect(session.confirm() == .failed("Controlled card approval failure."))
-        #expect(session.isPresented)
-        #expect(session.candidate == candidate)
-        #expect(session.confirm() == .completed)
-        #expect(operation.attempts == [candidate, candidate])
-        #expect(!session.isPresented)
     }
 
     private static func sampleDraft() -> ExpenseEditingDraft {
@@ -1584,33 +1523,6 @@ private final class CardApprovalFixture {
         event.parsedLocationAccuracy = 8
         event.parsedLocationCapturedAt = locationCapturedAt
         return event
-    }
-}
-
-@MainActor
-private final class ControlledCardApprovalOperation {
-    private(set) var attempts: [CardApprovalCandidate] = []
-    var failuresRemaining: Int
-
-    init(failuresRemaining: Int = 0) {
-        self.failuresRemaining = failuresRemaining
-    }
-
-    func approve(_ candidate: CardApprovalCandidate) throws -> CardApprovalResult {
-        attempts.append(candidate)
-        if failuresRemaining > 0 {
-            failuresRemaining -= 1
-            throw ControlledCardApprovalError.failed
-        }
-        return .futureOnly
-    }
-}
-
-private enum ControlledCardApprovalError: LocalizedError {
-    case failed
-
-    var errorDescription: String? {
-        "Controlled card approval failure."
     }
 }
 

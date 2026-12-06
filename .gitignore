@@ -1,17 +1,11 @@
+# macOS
+.DS_Store
 
-# Xcode local files
-.DS_Store
+# Xcode
 DerivedData/
 build/
 xcuserdata/
 *.xcuserstate
-.DS_Store
-DerivedData/
-build/
-xcuserdata/
-*.xcuserstate
-.DS_Store
-DerivedData/
-build/
-xcuserdata/
-*.xcuserstate
+
+# Local StoreKit testing configuration
+Centre.storekit

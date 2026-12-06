@@ -327,12 +327,12 @@ private struct BubbleView: View {
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
         }
-        .foregroundStyle(colorIndex.map(PlaceColors.ink) ?? Color.secondary)
+        .foregroundStyle(colorIndex.map { PlaceColors.ink($0) } ?? Color.secondary)
         // At least 12 pt clear of the edge: the text box is the square
         // inside the circle, less 12 pt each side.
         .frame(width: max((diameter - 24) * 0.707, 20), height: max((diameter - 24) * 0.707, 20))
         .frame(width: diameter, height: diameter)
-        .background(colorIndex.map(PlaceColors.fill) ?? Color.gray.opacity(0.16), in: Circle())
+        .background(colorIndex.map { PlaceColors.fill($0) } ?? Color.gray.opacity(0.16), in: Circle())
         .contentShape(Circle())
         .offset(x: up ? (order.isMultiple(of: 2) ? -1.5 : 1.5) : 0, y: up ? -3 : 0)
         .onAppear {

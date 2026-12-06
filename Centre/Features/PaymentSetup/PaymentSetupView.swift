@@ -3,37 +3,6 @@ import SwiftData
 import UIKit
 import UserNotifications
 
-enum PaymentNotificationPermissionState: Equatable {
-    case checking
-    case notDetermined
-    case enabled
-    case denied
-    case restricted
-
-    init(status: UNAuthorizationStatus) {
-        switch status {
-        case .notDetermined:
-            self = .notDetermined
-        case .authorized, .provisional:
-            self = .enabled
-        case .denied:
-            self = .denied
-        case .ephemeral:
-            self = .restricted
-        @unknown default:
-            self = .restricted
-        }
-    }
-
-    var canRequest: Bool {
-        self == .notDetermined
-    }
-
-    var shouldOpenSettings: Bool {
-        self == .denied || self == .restricted
-    }
-}
-
 // Is Centre recording payments, and what to fix if not: a status card,
 // four status tiles, the Shortcut buttons and short fix pages.
 struct PaymentSetupView: View {

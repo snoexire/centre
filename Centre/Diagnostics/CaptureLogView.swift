@@ -6,7 +6,7 @@ import UIKit
 // Beta diagnostics: what Centre captured for each payment or location sample.
 struct CaptureLogView: View {
     @State private var store = CaptureLogStore.shared
-    @StateObject private var tester = CentreLocationTester()
+    @StateObject private var tester = CurrentLocationProvider()
     @State private var logsNextTestResult = false
     @State private var showingClearConfirmation = false
 

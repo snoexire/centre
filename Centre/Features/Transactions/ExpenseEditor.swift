@@ -29,7 +29,7 @@ struct ExpenseEditor: View {
         case recipient
         case place
     }
-    @StateObject private var placeLocationTester = CentreLocationTester()
+    @StateObject private var placeLocationProvider = CurrentLocationProvider()
 
     init(expenseID: String? = nil) {
         self.expenseID = expenseID ?? ""
@@ -108,7 +108,7 @@ struct ExpenseEditor: View {
         }) {
             ExpensePlacePicker(
                 selection: placeSelection,
-                locationTester: placeLocationTester,
+                locationProvider: placeLocationProvider,
                 onSelect: { selection in
                     draft.acceptPlaceSelection(selection)
                     placeSelection = selection

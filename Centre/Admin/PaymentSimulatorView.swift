@@ -12,7 +12,7 @@ struct PaymentSimulatorView: View {
     private var context
 
     @StateObject
-    private var tester = CentreLocationTester()
+    private var tester = CurrentLocationProvider()
 
     enum Method: String, CaseIterable, Identifiable {
         case card = "Card"

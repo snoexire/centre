@@ -8,11 +8,6 @@ enum CardDiscoveryNotifications {
         "card-discovery-\(sourceID)"
     }
 
-    static func requestPermission() async throws -> Bool {
-        try await UNUserNotificationCenter.current()
-            .requestAuthorization(options: [.alert, .sound])
-    }
-
     static func schedule(
         sourceID: String,
         label: String

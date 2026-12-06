@@ -8,13 +8,6 @@ nonisolated struct GroupSummary {
         case notInvolved
     }
 
-    // A balance between you and one other person, or between two others.
-    struct Pair: Equatable {
-        let other: UUID
-        // Positive: they owe you. Negative: you owe them.
-        let cents: Int
-    }
-
     let me: UUID
     let ledger: SplitLedger
 

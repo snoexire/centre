@@ -1,10 +1,10 @@
 import Combine
 import CoreLocation
 
-// One-shot location request used by the place picker, the Capture Log
-// test button and the admin tools.
+// One-shot current location, used by the place picker ("Nearby"), the
+// Capture Log and Admin Tools.
 @MainActor
-final class CentreLocationTester: NSObject,
+final class CurrentLocationProvider: NSObject,
     ObservableObject,
     CLLocationManagerDelegate {
 

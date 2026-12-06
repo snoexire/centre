@@ -41,7 +41,7 @@ struct ControlPanelView: View {
     }
 
     private var collegeLabel: String {
-        CentrePlaceGroup(rawValue: homeCollege).map(HomeCollege.label(for:)) ?? "Not set"
+        CentrePlaceGroup(rawValue: homeCollege).map { HomeCollege.label(for: $0) } ?? "Not set"
     }
 
     var body: some View {
@@ -132,7 +132,7 @@ struct ControlPanelView: View {
             #if DEBUG
             Section {
                 NavigationLink {
-                    LocationTestView()
+                    AdminToolsView()
                 } label: {
                     row("Admin Tools", symbol: "wrench.and.screwdriver.fill")
                 }

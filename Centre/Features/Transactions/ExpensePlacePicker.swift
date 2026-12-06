@@ -4,7 +4,7 @@ import CoreLocation
 struct ExpensePlacePicker: View {
     @Environment(\.dismiss) private var dismiss
     @State private var state: ExpensePlacePickerState
-    @ObservedObject private var locationTester: CentreLocationTester
+    @ObservedObject private var locationProvider: CurrentLocationProvider
     // Set when the user taps Nearby, so one capture log entry is written per request.
     @State private var logsNextNearbyResult = false
 
@@ -13,12 +13,12 @@ struct ExpensePlacePicker: View {
 
     init(
         selection: ExpensePlaceSelection,
-        locationTester: CentreLocationTester,
+        locationProvider: CurrentLocationProvider,
         onSelect: @escaping (ExpensePlaceSelection) -> Void,
         onEnterDetails: @escaping () -> Void
     ) {
         _state = State(initialValue: ExpensePlacePickerState(selection: selection))
-        self.locationTester = locationTester
+        self.locationProvider = locationProvider
         self.onSelect = onSelect
         self.onEnterDetails = onEnterDetails
     }
@@ -91,12 +91,12 @@ struct ExpensePlacePicker: View {
                 }
 
                 NearbyCampusActionSection(
-                    isRequesting: locationTester.isRequesting,
+                    isRequesting: locationProvider.isRequesting,
                     message: state.nearbyMessage
                 ) {
                     state.requestNearby()
                     logsNextNearbyResult = true
-                    locationTester.requestLocation()
+                    locationProvider.requestLocation()
                     refreshNearby()
                 }
 
@@ -112,12 +112,12 @@ struct ExpensePlacePicker: View {
             }
             .onAppear {
                 // Reuse a fix already requested in this editor, without requesting another.
-                if locationTester.location != nil {
+                if locationProvider.location != nil {
                     state.requestNearby()
                     refreshNearby()
                 }
             }
-            .onChange(of: locationTester.status) {
+            .onChange(of: locationProvider.status) {
                 refreshNearby()
             }
         }
@@ -140,8 +140,8 @@ struct ExpensePlacePicker: View {
     }
 
     private func refreshNearby() {
-        guard !locationTester.isRequesting else { return }
-        let location = locationTester.location
+        guard !locationProvider.isRequesting else { return }
+        let location = locationProvider.location
         state.receiveNearby(
             latitude: location?.coordinate.latitude,
             longitude: location?.coordinate.longitude,
@@ -164,7 +164,7 @@ struct ExpensePlacePicker: View {
                 source: .manual,
                 context: "Nearby on campus in the place picker",
                 location: location,
-                locationStatus: locationTester.status,
+                locationStatus: locationProvider.status,
                 outcomeDetail: "Suggestions shown only; nothing saved.",
                 authorization: authorization
             )

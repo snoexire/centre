@@ -31,7 +31,10 @@ iOS expense tracker for Hong Kong students (CUHK). A Shortcut automation calls t
 - `Split/`: `SplitModels` (change log), `SplitEngine` (maths), `SplitLedger` (replay + conflict rules), `SplitStore` (one JSON file per group in Application Support/Split). `Features/Split/`: Split tab, group page, add/edit expense.
 - `Features/Onboarding/`: startup flow (v3 design), permission state, `PermissionWarnings` (shown in Control panel and Payment Setup).
 - `Features/Support/`: StoreKit 2 tips `centre.support.milktea/.lunch/.dinner` (test file `Centre.storekit`).
-- `Admin/PaymentSimulatorView.swift`: DEBUG-only fake payments.
+- `Admin/`: DEBUG-only tools, `AdminToolsView` (Payment Simulator, sample data, cleanup, current location).
+- `Diagnostics/`: the Capture Log (notification text and precise locations). Records only in DEBUG builds (`CaptureLogFeature`); never in TestFlight or the App Store.
+- `Config/Info.plist`: Info.plist keys Xcode can't generate (`CKSharingSupported`, `remote-notification`). Kept outside `Centre/` because everything in that synced folder is copied into the app.
+- `Docs/Archive/`: old Codex handoffs and the Beta 1 review/checklist, kept for history. Nothing in `Docs/` may be added to the app target.
 - `Design/Centre Onboarding v3.html`: the design reference the whole app should follow.
 
 ## Design rules (from the user)
@@ -44,7 +47,7 @@ iOS expense tracker for Hong Kong students (CUHK). A Shortcut automation calls t
 
 ## Decisions already made
 - Split is in **Release 1**; free for everyone; its own tab; FPS details set once in Control panel; budget will show both your share and what's owed back.
-- SwiftData can't do CKShare, so Split sharing uses CloudKit directly (`Split/SplitSync.swift`, 6 Dec): a group is local until someone taps Invite; then it becomes a zone `Group-<id>` in the host's private DB, shared zone-wide (read-write via link), one `SplitChange` record per log change (payload = JSON). Two `CKSyncEngine`s (private = hosted, shared = joined), state in `Application Support/Split/sync-*.state`; pushes + fetch on foreground. Join codes = `JoinCode` records in the public DB (record name = code, field `url`). Links open via `CentreSceneDelegate` (`CKSharingSupported` + `remote-notification` in `CentreInfo.plist`). After joining, "Which one is you?" claims a guest (`memberClaimed`) or adds you. Leaving a shared group is local. Pairs (one-person splits, `SplitGroup.isPair`) show under People. Not tested on two devices yet; before TestFlight testers use it, deploy the CloudKit schema to Production.
+- SwiftData can't do CKShare, so Split sharing uses CloudKit directly (`Split/SplitSync.swift`, 6 Dec): a group is local until someone taps Invite; then it becomes a zone `Group-<id>` in the host's private DB, shared zone-wide (read-write via link), one `SplitChange` record per log change (payload = JSON). Two `CKSyncEngine`s (private = hosted, shared = joined), state in `Application Support/Split/sync-*.state`; pushes + fetch on foreground. Join codes = `JoinCode` records in the public DB (record name = code, field `url`). Links open via `CentreSceneDelegate` (`CKSharingSupported` + `remote-notification` in `Config/Info.plist`). After joining, "Which one is you?" claims a guest (`memberClaimed`) or adds you. Leaving a shared group is local. Pairs (one-person splits, `SplitGroup.isPair`) show under People. Tested on two simulators with two Apple IDs; schema deployed to Production 6 Dec. Incoming records are checked (32 KB max, record name = change ID, zone = group) and a change can't replace its group.
 - Startup flow: no Skip on permissions, no test-payment step.
 - Learned places are **sent automatically** to the CloudKit **public** database (`PlaceReporter`): record types `LearnedMerchant` (name, group, service, appVersion) and `VendingMachine` (group, location, appVersion). Never amounts/dates/cards/payments. On by default, switch "Help improve places" in Control panel; in-app privacy text and the onboarding legal screen say so. Email sharing was removed. Note: CloudKit private data is NOT visible to the developer; only the public DB is.
 

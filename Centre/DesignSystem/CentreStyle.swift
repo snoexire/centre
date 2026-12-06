@@ -38,9 +38,9 @@ struct CentrePrimaryButtonStyle: ButtonStyle {
     }
 }
 
-// Small pills: black ("Mark paid"), grey ("Remind") and red ("Leave").
+// Small pills: black ("Mark paid") and grey ("Remind").
 struct CentreSmallButtonStyle: ButtonStyle {
-    enum Kind { case primary, secondary, destructive }
+    enum Kind { case primary, secondary }
     var kind: Kind = .primary
 
     func makeBody(configuration: Configuration) -> some View {
@@ -57,7 +57,6 @@ struct CentreSmallButtonStyle: ButtonStyle {
         switch kind {
         case .primary: Color(.systemBackground)
         case .secondary: .primary
-        case .destructive: .moneyOwe
         }
     }
 
@@ -65,7 +64,6 @@ struct CentreSmallButtonStyle: ButtonStyle {
         switch kind {
         case .primary: .primary
         case .secondary: Color(.tertiarySystemFill)
-        case .destructive: Color.moneyOwe.opacity(0.12)
         }
     }
 }
@@ -78,7 +76,6 @@ extension ButtonStyle where Self == CentrePrimaryButtonStyle {
 extension ButtonStyle where Self == CentreSmallButtonStyle {
     static var centreSmall: CentreSmallButtonStyle { CentreSmallButtonStyle() }
     static var centreSmallSecondary: CentreSmallButtonStyle { CentreSmallButtonStyle(kind: .secondary) }
-    static var centreSmallDestructive: CentreSmallButtonStyle { CentreSmallButtonStyle(kind: .destructive) }
 }
 
 extension View {

@@ -297,3 +297,16 @@ struct BreakdownPlacesTests {
         #expect(MonthlyBudget.recentAverage(of: payments, before: december, calendar: calendar) == 320_000)
     }
 }
+
+private extension BubblePacker {
+    // True if any two bubbles overlap by more than `tolerance` points.
+    static func overlaps(_ bubbles: [Bubble], tolerance: Double = 0.5) -> Bool {
+        for i in bubbles.indices {
+            for j in bubbles.indices where j > i {
+                let a = bubbles[i], b = bubbles[j]
+                if hypot(a.x - b.x, a.y - b.y) < a.r + b.r - tolerance { return true }
+            }
+        }
+        return false
+    }
+}
