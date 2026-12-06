@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Split a payment</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--ink:#111;--on:#FFF;--scrim:#8E8E93;--chev:#C4C4C7}
+.t.dark{--bg:#1C1C1E;--card:#2C2C2E;--fill:#3A3A3C;--text:#FFF;--sec:#98989F;--sep:#48484A;--ink:#FFF;--on:#000;--scrim:#000;--chev:#5A5A5E}
+a{color:inherit;text-decoration:none}
+p{margin:0}
+button{font-family:inherit;border:0}
+.av{width:38px;height:38px;border-radius:50%;color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px}
+.chev{flex:none}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--scrim);color:var(--text)">
+<div style="position:absolute;inset:24px 0 0;border-radius:22px 22px 0 0;background:var(--bg);box-sizing:border-box;padding:8px 16px 24px;display:flex;flex-direction:column;gap:16px">
+<span style="align-self:center;width:36px;height:5px;border-radius:3px;background:var(--fill)"></span>
+<div style="display:flex;align-items:center;justify-content:space-between">
+<button style="height:36px;padding:0 4px;background:none;color:var(--text);font-size:17px">Cancel</button>
+<p style="font-size:17px;font-weight:600">Split</p>
+<span style="width:56px"></span>
+</div>
+
+<div style="text-align:center;padding:4px 0 2px">
+<p style="font-size:15px;color:var(--sec)">Hotpot King · Today 20:14</p>
+<p style="font-size:40px;font-weight:700;letter-spacing:-0.02em;font-variant-numeric:tabular-nums">HK$880.00</p>
+<p style="font-size:15px;color:var(--sec);margin-top:2px">Who are you splitting it with?</p>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<button style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:18px;background:var(--card);color:var(--text);box-shadow:inset 0 0 0 2.5px var(--ink)"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4" fill="currentColor"/><path d="M2.8 19c.9-3.3 3.3-5 6.2-5s5.3 1.7 6.2 5z" fill="currentColor"/><circle cx="17" cy="9" r="2.7" fill="currentColor" opacity=".55"/><path d="M15.6 13.6c2.7-.3 5 1.2 5.8 4.4h-4.5" fill="currentColor" opacity=".55"/></svg><span style="font-size:16px;font-weight:600">A group</span></button>
+<button style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:18px;background:var(--card);color:var(--text)"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8" fill="currentColor"/><path d="M4.6 20c1.1-3.8 4-5.7 7.4-5.7s6.3 1.9 7.4 5.7z" fill="currentColor"/></svg><span style="font-size:16px;font-weight:600">One person</span></button>
+</div>
+
+<div>
+<p style="font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:.04em;padding:0 4px 6px">Your groups</p>
+<section style="background:var(--card);border-radius:18px;overflow:hidden">
+<a href="AddExpense.dc.html" class="row"><div style="display:flex;width:56px"><span class="av" style="width:30px;height:30px;font-size:11px;background:linear-gradient(#FF9F68,#F26A3D);box-shadow:0 0 0 2px var(--card)">AK</span><span class="av" style="width:30px;height:30px;font-size:11px;margin-left:-12px;background:linear-gradient(#7FB2FF,#3D7BF2);box-shadow:0 0 0 2px var(--card)">GK</span><span class="av" style="width:30px;height:30px;font-size:11px;margin-left:-12px;background:linear-gradient(#C69CFF,#8E5BEA);box-shadow:0 0 0 2px var(--card)">MC</span></div><div style="flex:1"><p style="font-size:16px;font-weight:600">Hotpot Friday</p><p style="font-size:13px;color:var(--sec)">4 people · used last week</p></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div style="height:1px;background:var(--sep);margin-left:84px"></div>
+<a href="AddExpense.dc.html" class="row"><div style="display:flex;width:56px"><span class="av" style="width:30px;height:30px;font-size:11px;background:linear-gradient(#6FD4C4,#2EA897);box-shadow:0 0 0 2px var(--card)">YT</span><span class="av" style="width:30px;height:30px;font-size:11px;margin-left:-12px;background:linear-gradient(#A9B4C2,#7C8796);box-shadow:0 0 0 2px var(--card)">+4</span></div><div style="flex:1"><p style="font-size:16px;font-weight:600">Japan trip</p><p style="font-size:13px;color:var(--sec)">5 people</p></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div style="height:1px;background:var(--sep);margin-left:84px"></div>
+<a href="AddExpense.dc.html" class="row"><div style="display:flex;width:56px"><span class="av" style="width:30px;height:30px;font-size:11px;background:linear-gradient(#FFD36E,#F0A82E);box-shadow:0 0 0 2px var(--card)">JL</span><span class="av" style="width:30px;height:30px;font-size:11px;margin-left:-12px;background:linear-gradient(#A9B4C2,#7C8796);box-shadow:0 0 0 2px var(--card)">+7</span></div><div style="flex:1"><p style="font-size:16px;font-weight:600">Hall 6/F</p><p style="font-size:13px;color:var(--sec)">8 people</p></div><svg class="chev" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div style="height:1px;background:var(--sep);margin-left:16px"></div>
+<a href="#" class="row" style="min-height:44px"><span style="font-size:16px;font-weight:600">+ New group</span></a>
+</section>
+</div>
+<p style="font-size:13px;color:var(--sec);padding:0 4px;line-height:1.35">Choosing <b>One person</b> shows your friends instead. Either way you then pick how to split it, with you as the payer.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>

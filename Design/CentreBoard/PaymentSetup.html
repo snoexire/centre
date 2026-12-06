@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment Setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E9E9EE;--text:#000;--sec:#6C6C70;--sep:#E5E5EA;--ink:#111;--on:#FFF;--blue:#0068DA;--green:#1E8A3E;--red:#D70015;--chev:#C4C4C7}
+.t.dark{--bg:#000;--card:#1C1C1E;--fill:#2C2C2E;--text:#FFF;--sec:#98989F;--sep:#38383A;--ink:#FFF;--on:#000;--blue:#0A84FF;--green:#30D158;--red:#FF453A;--chev:#5A5A5E}
+a{color:inherit;text-decoration:none}
+h1,h2,p{margin:0}
+button{font-family:inherit;border:0}
+.st{display:flex;gap:14px}
+.dotc{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--text);display:flex;align-items:center;justify-content:center;flex:none}
+.rail{display:flex;flex-direction:column;align-items:center}
+.line{width:2px;flex:1;background:var(--sep);margin:4px 0}
+.hd{font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:.04em;padding:0 4px 6px}
+.row{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:52px;font-size:17px}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:1060px;position:relative;overflow:hidden;background:var(--bg);color:var(--text);box-sizing:border-box;padding:54px 16px 40px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<a href="ControlPanel.dc.html" style="display:flex;align-items:center;gap:4px;height:36px;color:var(--blue);font-size:17px"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Control panel</a>
+<h1 style="font-size:34px;font-weight:700;letter-spacing:-0.02em;padding:0 4px">Payment Setup</h1>
+</div>
+
+<section style="background:var(--card);border-radius:22px;padding:22px 20px;display:flex;align-items:center;gap:16px">
+<span style="width:56px;height:56px;border-radius:50%;background:rgba(52,199,89,.16);display:flex;align-items:center;justify-content:center;flex:none"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="var(--green)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+<div><p style="font-size:19px;font-weight:700">Recording your payments</p><p style="font-size:14px;color:var(--sec);margin-top:2px">Last one 2 min ago · HK$32.50 Octopus</p></div>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<div style="background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z" fill="currentColor"/></svg></span><svg width="22" height="22" viewBox="0 0 24 24" aria-label="On" role="img"><circle cx="12" cy="12" r="11" fill="var(--green)"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+<p style="font-size:16px;font-weight:600">Shortcut</p><p style="font-size:13px;color:var(--sec);margin-top:-6px">Installed</p></div>
+<div style="background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-3a6 6 0 1 1-6-6z" fill="currentColor"/><path d="M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><svg width="22" height="22" viewBox="0 0 24 24" aria-label="On" role="img"><circle cx="12" cy="12" r="11" fill="var(--green)"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+<p style="font-size:16px;font-weight:600">Automation</p><p style="font-size:13px;color:var(--sec);margin-top:-6px">Running</p></div>
+<div style="background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z" fill="currentColor"/><path d="M10 19a2 2 0 0 0 4 0" fill="currentColor"/></svg></span><svg width="22" height="22" viewBox="0 0 24 24" aria-label="On" role="img"><circle cx="12" cy="12" r="11" fill="var(--green)"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+<p style="font-size:16px;font-weight:600">Notifications</p><p style="font-size:13px;color:var(--sec);margin-top:-6px">On</p></div>
+<div style="background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:inset 0 0 0 1.5px var(--red);">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L3.5 11l7.2 2.3 2.3 7.2z" fill="currentColor"/></svg></span><svg width="22" height="22" viewBox="0 0 24 24" aria-label="Off" role="img"><circle cx="12" cy="12" r="11" fill="var(--red)"/><path d="M12 6.5v7M12 17v.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+<p style="font-size:16px;font-weight:600">Location</p><button style="align-self:flex-start;height:30px;padding:0 12px;border-radius:999px;background:var(--ink);color:var(--on);font-size:14px;font-weight:600;margin-top:-4px">Turn On</button></div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<button disabled style="height:46px;border-radius:999px;background:var(--fill);color:var(--sec);font-size:15px;font-weight:600;opacity:.7;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Shortcut installed</button>
+<button style="height:46px;border-radius:999px;background:var(--card);color:var(--text);font-size:15px;font-weight:600">Open Shortcuts</button>
+</div>
+
+<div>
+<p class="hd">Something not working?</p>
+<section style="background:var(--card);border-radius:16px;overflow:hidden">
+<a href="#" class="row"><span style="flex:1">A payment didn't show up</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div style="height:1px;background:var(--sep);margin-left:16px"></div>
+<a href="#" class="row"><span style="flex:1">The place is wrong</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div style="height:1px;background:var(--sep);margin-left:16px"></div>
+<a href="CardsToRecord.dc.html" class="row"><span style="flex:1">A card isn't being recorded</span><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" fill="none" stroke="var(--chev)" stroke-width="2"/></svg></a>
+<div style="height:1px;background:var(--sep);margin-left:16px"></div>
+<a href="#" class="row"><span style="flex:1;color:var(--blue)">Open Shortcuts</span></a>
+</section>
+<p style="font-size:13px;color:var(--sec);padding:8px 16px 0;line-height:1.35">Each opens a short fix with the exact steps. Payments outside Wallet, like a physical Octopus card or AlipayHK, can be added with +.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 't dark' : 't' }; }
+}
+</script>
+</body>
+</html>
