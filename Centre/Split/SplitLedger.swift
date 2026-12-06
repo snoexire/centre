@@ -26,7 +26,8 @@ nonisolated struct SplitLedger: Equatable {
 
         switch kind {
         case .groupCreated, .groupRenamed, .groupArchived:
-            if let group = change.group { self.group = group }
+            // A change can only describe the group it belongs to.
+            if let group = change.group, group.id == change.groupID { self.group = group }
 
         case .memberAdded, .memberClaimed:
             if let member = change.member { members[member.id] = member }

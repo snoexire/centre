@@ -29,16 +29,27 @@ nonisolated enum SplitCloud {
         return record
     }
 
+    // Anyone in a shared group can write to it, so a record is only taken
+    // if it is small and is the change its record name says it is.
+    static let maxPayloadBytes = 32 * 1024
+
     static func change(from record: CKRecord) -> SplitChange? {
-        guard record.recordType == changeType, let data = record["payload"] as? Data else { return nil }
-        return try? JSONDecoder().decode(SplitChange.self, from: data)
+        guard record.recordType == changeType,
+              let data = record["payload"] as? Data,
+              data.count <= maxPayloadBytes,
+              let change = try? JSONDecoder().decode(SplitChange.self, from: data),
+              change.id.uuidString == record.recordID.recordName,
+              groupID(zoneName: record.recordID.zoneID.zoneName) == change.groupID
+        else { return nil }
+        return change
     }
 
     // Six characters without look-alikes (no 0/O, 1/I/L), shown K7Q-2MX.
     static let codeAlphabet = Array("ABCDEFGHJKMNPQRSTUVWXYZ23456789")
 
+    // Uses the system's secure random generator.
     static func newCode() -> String {
-        String((0..<6).map { _ in codeAlphabet.randomElement()! })
+        String((0..<6).map { _ in codeAlphabet[Int.random(in: codeAlphabet.indices)] })
     }
 
     static func display(_ code: String) -> String {
@@ -124,7 +135,8 @@ final class SplitSync {
     fileprivate func saveState(_ state: CKSyncEngine.State.Serialization, isShared: Bool) {
         guard let data = try? JSONEncoder().encode(state) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? data.write(to: stateURL(isShared ? "shared" : "private"), options: .atomic)
+        try? data.write(to: stateURL(isShared ? "shared" : "private"),
+                        options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
     private func engine(for info: SplitStore.CloudInfo) -> CKSyncEngine? {

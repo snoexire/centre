@@ -84,12 +84,20 @@ actor ExchangeRates {
     // 1 unit of `from` in `to`, on that day (or the latest before it).
     func rate(from: String, to: String, on date: Date) async throws -> Decimal {
         if from == to { return 1 }
+        // Currency codes are three capital letters; anything else never leaves the phone.
+        guard [from, to].allSatisfy({ $0.count == 3 && $0.allSatisfy { $0.isASCII && $0.isUppercase } }) else {
+            throw URLError(.badURL)
+        }
         let day = Self.dayFormatter.string(from: min(date, Date()))
         let key = "\(day)-\(from)-\(to)"
         if let cached = cache[key] { return cached }
-        var components = URLComponents(string: "https://api.frankfurter.app/\(day)")!
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = "api.frankfurter.app"
+        components.path = "/\(day)"
         components.queryItems = [URLQueryItem(name: "from", value: from), URLQueryItem(name: "to", value: to)]
-        let (data, response) = try await URLSession.shared.data(from: components.url!)
+        guard let url = components.url else { throw URLError(.badURL) }
+        let (data, response) = try await URLSession.shared.data(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               let rate = try JSONDecoder().decode(Response.self, from: data).rates[to],
               rate > 0 else {

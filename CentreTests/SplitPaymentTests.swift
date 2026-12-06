@@ -100,10 +100,11 @@ struct SplitChooserTests {
         #expect(!store.isPair(try #require(store.groups[pair])))
 
         // Saved before isPair existed: two people, named after the other one.
+        let samGroup = SplitGroup(name: "Sam")
         let old = SplitLedger(changes: [
-            SplitChange(groupID: UUID(), kind: .groupCreated, group: SplitGroup(name: "Sam")),
-            SplitChange(groupID: UUID(), kind: .memberAdded, member: SplitMember(displayName: "Me", isGuest: false)),
-            SplitChange(groupID: UUID(), kind: .memberAdded, member: SplitMember(displayName: "sam", isGuest: true))
+            SplitChange(groupID: samGroup.id, kind: .groupCreated, group: samGroup),
+            SplitChange(groupID: samGroup.id, kind: .memberAdded, member: SplitMember(displayName: "Me", isGuest: false)),
+            SplitChange(groupID: samGroup.id, kind: .memberAdded, member: SplitMember(displayName: "sam", isGuest: true))
         ])
         let me = try #require(old.members.values.first { $0.displayName == "Me" }?.id)
         #expect(old.isPair(me: me))

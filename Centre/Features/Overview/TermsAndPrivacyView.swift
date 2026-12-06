@@ -12,7 +12,7 @@ enum CentreVersion {
 struct BetaTermsView: View {
     var body: some View {
         Form {
-            Section("Centre Beta 1") {
+            Section("Centre Beta") {
                 Text("Centre is prerelease software and may contain bugs, including incorrect or missing records. Beta availability and features may change.")
                 Text("Check your expense records, amounts, categories and location suggestions against your own payment records. Keep any records you need independently.")
                 Text("Centre is an expense-recording aid. It is not a bank or a financial adviser.")
@@ -42,18 +42,22 @@ struct CentrePrivacyView: View {
                 Text("When you place a card payment yourself, Centre remembers the shop name with its college and place type, and the spot of a vending machine you mark. These are kept in app preferences on this iPhone and used to suggest places.")
                 Text("With Help improve places on (the default), Centre also sends each newly learned place to Centre's public iCloud database: the shop name with its college and place type, or a vending machine's college and spot. Apple attaches an iCloud identifier unique to Centre, which doesn't reveal your name or Apple Account. Amounts, dates, cards and payments are never sent. Switch it off any time in the Control panel.")
             }
+            Section("Split") {
+                Text("Split groups, their members, expenses and payments are kept on this iPhone. Your own spending is never part of a group.")
+                Text("When you invite friends, the group is stored in your iCloud and shared with everyone who joins with its link or code. They see the group's names, expenses and payments and can add their own. The join code is kept in Centre's public iCloud database together with the group's link, so anyone with the code can join; send it only to people in the group.")
+                Text("For an expense in another currency, Centre asks frankfurter.app for that day's exchange rate. Only the two currency codes and the date are sent.")
+            }
             Section("Shortcuts and permissions") {
                 Text("The external Shortcut passes notification title, subtitle, body and date into Record Payment in Centre, optionally with location. Centre rejects oversized text, future dates and invalid coordinates. It does not read Wallet notifications itself.")
                 Text("Choosing Nearby in the CUHK place picker requests location access for nearby suggestions. You can type a place or browse without it. Location suggestions may be inaccurate.")
                 Text("Centre requests notification permission for new-card review alerts. Card labels may appear in those alerts. Detected cards remain available in Cards to record.")
             }
             Section("Services and device backups") {
-                Text("This build has no cloud sync, account, analytics or remote catalog. Campus places come from the catalog bundled with Centre (© OpenStreetMap contributors).")
+                Text("Centre has no account, analytics or advertising. Your expenses are not synced to iCloud. Campus places come from the catalog bundled with Centre (© OpenStreetMap contributors).")
                 Text("For an Octopus payment with usable coordinates and no nearby campus match, opening its details can request an address hint from Apple MapKit using those coordinates.")
-                Text("When the beta Capture Log is on, it keeps up to 200 recent diagnostic entries, including notification text and locations, on this iPhone. It is excluded from device backups and can be cleared from the Capture Log.")
             }
             Section("Deletion controls") {
-                Text("Delete transactions from the transaction list or detail screen. Forget learned places in the Control panel. Removing a card stops future recording for that label and discards its waiting payment.")
+                Text("Delete transactions from the transaction list or detail screen. Leave a Split group once you're settled up; a shared group stays in iCloud for the others. Removing a card stops future recording for that label and discards its waiting payment.")
                 Text("Deleting an expense does not clear its import fingerprint, so replaying the same notification may still be treated as a duplicate.")
             }
             Section("Privacy and deletion enquiries") {

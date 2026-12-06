@@ -24,6 +24,42 @@ struct SplitSyncTests {
         #expect(SplitCloud.groupID(zoneName: "Other") == nil)
     }
 
+    @Test("A record is refused if it is too big or isn't the change it claims to be")
+    func recordChecks() throws {
+        let groupID = UUID()
+        let change = SplitChange(groupID: groupID, kind: .memberAdded,
+                                 member: SplitMember(displayName: "Bo", isGuest: true))
+        let zone = CKRecordZone.ID(zoneName: SplitCloud.zoneName(groupID), ownerName: CKCurrentUserDefaultName)
+
+        // Stored under another change's name.
+        let renamed = try SplitCloud.record(for: change, zoneID: zone)
+        let wrongName = CKRecord(recordType: SplitCloud.changeType,
+                                 recordID: CKRecord.ID(recordName: UUID().uuidString, zoneID: zone))
+        wrongName["payload"] = renamed["payload"]
+        #expect(SplitCloud.change(from: wrongName) == nil)
+
+        // In another group's zone.
+        let otherZone = CKRecordZone.ID(zoneName: SplitCloud.zoneName(UUID()), ownerName: CKCurrentUserDefaultName)
+        #expect(SplitCloud.change(from: try SplitCloud.record(for: change, zoneID: otherZone)) == nil)
+
+        // Oversized.
+        let huge = try SplitCloud.record(for: change, zoneID: zone)
+        huge["payload"] = Data(count: SplitCloud.maxPayloadBytes + 1) as NSData
+        #expect(SplitCloud.change(from: huge) == nil)
+    }
+
+    @Test("A change can't replace the group with another one")
+    func groupIDMustMatch() {
+        let group = SplitGroup(name: "Hall")
+        var impostor = SplitGroup(name: "Not Hall")
+        impostor.archived = true
+        let ledger = SplitLedger(changes: [
+            SplitChange(groupID: group.id, kind: .groupCreated, group: group),
+            SplitChange(groupID: group.id, kind: .groupArchived, at: Date().addingTimeInterval(1), group: impostor)
+        ])
+        #expect(ledger.group == group)
+    }
+
     @Test("Join codes: six clear characters, typed any way")
     func codes() {
         let code = SplitCloud.newCode()
@@ -91,7 +127,7 @@ struct SplitSyncTests {
         let oldID = UUID()
         let me = SplitMember(displayName: "Me", isGuest: false)
         let changes = [
-            SplitChange(groupID: oldID, kind: .groupCreated, author: me.id, group: SplitGroup(name: "Old")),
+            SplitChange(groupID: oldID, kind: .groupCreated, author: me.id, group: SplitGroup(id: oldID, name: "Old")),
             SplitChange(groupID: oldID, kind: .memberAdded, author: me.id, member: me)
         ]
         struct OldFile: Encodable { let me: UUID; let changes: [SplitChange] }

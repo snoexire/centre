@@ -13,7 +13,6 @@
   "files": [
     { "path": "Centre.storekit" },
     { "kind": "folder", "path": "Centre", "target-membership": [ "Centre" ] },
-    { "path": "ARCHITECTURE_REVIEW.md", "target-membership": [ "Centre/resources" ] },
     { "kind": "folder", "path": "CentreTests", "target-membership": [ "CentreTests" ] },
     {
       "kind": "group",
@@ -46,7 +45,7 @@
         "ENABLE_PREVIEWS": "YES",
         "ENABLE_USER_SELECTED_FILES": "readonly",
         "GENERATE_INFOPLIST_FILE": "YES",
-        "INFOPLIST_FILE": "CentreInfo.plist",
+        "INFOPLIST_FILE": "Config/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "Centre",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.finance",
         "INFOPLIST_KEY_NSLocationWhenInUseUsageDescription": "Suggest where a purchase happened.",
