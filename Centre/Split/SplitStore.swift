@@ -34,11 +34,21 @@ final class SplitStore {
 
     func me(in groupID: UUID) -> UUID? { myMemberID[groupID] }
 
+    func isPair(_ ledger: SplitLedger) -> Bool {
+        ledger.isPair(me: ledger.group.flatMap { me(in: $0.id) })
+    }
+
+    // Splits with one person, shown under People.
+    var sortedPairs: [SplitLedger] { sortedGroups.filter(isPair) }
+
+    // Groups of three or more, or made with New Group.
+    var sortedRealGroups: [SplitLedger] { sortedGroups.filter { !isPair($0) } }
+
     // MARK: - Changes
 
     @discardableResult
-    func createGroup(name: String, myName: String, guests: [String]) -> UUID {
-        let group = SplitGroup(name: name)
+    func createGroup(name: String, myName: String, guests: [String], pair: Bool = false) -> UUID {
+        let group = SplitGroup(name: name, isPair: pair)
         let me = SplitMember(displayName: myName, isGuest: false)
         myMemberID[group.id] = me.id
         var changes = [
@@ -156,16 +166,34 @@ final class SplitStore {
 
     // MARK: - Reminder message
 
+    // "Hi Bo, for Hotpot King you owe me HK$320.00." With no `group`
+    // (a split with just them), "Hi Bo, you owe me HK$320.00."
     static func reminder(
         to debtor: String,
         amountCents: Int,
-        group: String,
+        group: String?,
         defaults: UserDefaults = .standard
     ) -> String {
-        var text = "Hi \(debtor), for \(group) you owe me \(hkd(amountCents))."
+        var text = "Hi \(debtor), "
+        if let group, !group.isEmpty { text += "for \(group) " }
+        text += "you owe me \(hkd(amountCents))."
         if let fps = defaults.string(forKey: fpsKey)?.trimmingCharacters(in: .whitespaces), !fps.isEmpty {
             text += " You can pay me by FPS: \(fps)."
         }
         return text + " Thanks!"
+    }
+
+    // Where friends get Centre. Set once there's a public TestFlight or
+    // App Store link; until then the invite asks them to ask you for one.
+    static let appLink: URL? = nil
+
+    static func invite(to name: String, link: URL? = appLink) -> String {
+        var text = "Hi \(name), I'm using Centre to split what we spend."
+        if let link {
+            text += " Get it here to see our splits and add your own: \(link.absoluteString)"
+        } else {
+            text += " Ask me for an invite to get it, then you can see our splits and add your own."
+        }
+        return text
     }
 }

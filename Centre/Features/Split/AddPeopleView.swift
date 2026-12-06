@@ -34,6 +34,9 @@ struct AddPeopleView: View {
         let id: UUID
         let name: String
         let fromGroup: String
+        // Only known from a split with just the two of you.
+        var isPair = false
+        var isOnCentre = false
     }
 
     // People from your other groups, once each by name, newest group first.
@@ -47,7 +50,8 @@ struct AddPeopleView: View {
             where member.id != me {
                 let key = member.displayName.trimmingCharacters(in: .whitespaces).lowercased()
                 if seen.insert(key).inserted {
-                    result.append(Friend(id: member.id, name: member.displayName, fromGroup: group.name))
+                    result.append(Friend(id: member.id, name: member.displayName, fromGroup: group.name,
+                                         isPair: store.isPair(ledger), isOnCentre: member.isOnCentre))
                 }
             }
         }
@@ -138,7 +142,7 @@ struct AddPeopleView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(friend.name.split(separator: " ").first.map(String.init) ?? friend.name)
                     .font(.body.weight(.semibold))
-                Text(inGroup ? "Already in \(groupName)" : "from \(friend.fromGroup)")
+                Text(inGroup ? "Already in \(groupName)" : (friend.isPair ? "Split with just you" : "from \(friend.fromGroup)"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

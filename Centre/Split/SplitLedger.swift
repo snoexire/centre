@@ -44,6 +44,21 @@ nonisolated struct SplitLedger: Equatable {
         }
     }
 
+    // Just you and one other person. Groups saved before isPair existed
+    // count when they have two members and are named after the other one.
+    // A third person makes it a group.
+    func isPair(me: UUID?) -> Bool {
+        guard let group, members.count == 2 else { return false }
+        if let isPair = group.isPair { return isPair }
+        let key = group.name.trimmingCharacters(in: .whitespaces).lowercased()
+        return other(than: me).map { $0.displayName.trimmingCharacters(in: .whitespaces).lowercased() == key } ?? false
+    }
+
+    // The other person, in a group of two.
+    func other(than me: UUID?) -> SplitMember? {
+        members.values.first { $0.id != me }
+    }
+
     var activeExpenses: [SplitExpense] {
         expenses.values.filter { !$0.deleted }.sorted { $0.date > $1.date }
     }

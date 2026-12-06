@@ -52,7 +52,8 @@ struct GroupDetailView: View {
                 header(ledger, group: group, me: me)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                netCard(summary)
+                netCard(summary, place: ledger.isPair(me: me)
+                        ? "With \(firstName(ledger.other(than: me)?.displayName ?? group.name))" : "In this group")
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
@@ -110,9 +111,11 @@ struct GroupDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("More", systemImage: "ellipsis") {
                     Button("Add people", systemImage: "person.badge.plus") { addingPeople = true }
-                    Button("Rename group", systemImage: "pencil") {
-                        newName = group.name
-                        renaming = true
+                    if !ledger.isPair(me: me) {
+                        Button("Rename group", systemImage: "pencil") {
+                            newName = group.name
+                            renaming = true
+                        }
                     }
                     Divider()
                     Button("Leave group", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
@@ -162,22 +165,23 @@ struct GroupDetailView: View {
     // MARK: - Header and net
 
     private func header(_ ledger: SplitLedger, group: SplitGroup, me: UUID) -> some View {
-        VStack(spacing: 8) {
+        let isPair = ledger.isPair(me: me)
+        return VStack(spacing: 8) {
             AvatarStack(members: orderedMembers(ledger, me: me), size: 46, limit: 4)
-            Text(group.name)
+            Text(isPair ? (ledger.other(than: me)?.displayName ?? group.name) : group.name)
                 .font(.title.bold())
                 .multilineTextAlignment(.center)
-            Text("\(ledger.members.count) people · \(group.currency) · Created \(group.createdAt.formatted(.dateTime.day().month(.abbreviated)))")
+            Text("\(isPair ? "Just you two" : "\(ledger.members.count) people") · \(group.currency) · Created \(group.createdAt.formatted(.dateTime.day().month(.abbreviated)))")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func netCard(_ summary: GroupSummary) -> some View {
+    private func netCard(_ summary: GroupSummary, place: String) -> some View {
         let net = summary.myNet
         return VStack(spacing: 2) {
-            Text(net == 0 ? "In this group, you're settled up" : (net > 0 ? "In this group, you're owed" : "In this group, you owe"))
+            Text(net == 0 ? "\(place), you're settled up" : (net > 0 ? "\(place), you're owed" : "\(place), you owe"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             if net != 0 {
@@ -231,17 +235,34 @@ struct GroupDetailView: View {
             (text, amount, color) = ("\(first) is settled up", 0, .secondary)
         }
         return HStack(spacing: 12) {
-            MemberAvatar(name: member.displayName, id: member.id, size: 34)
-            Text(text)
-            Spacer()
-            if amount > 0 {
-                Text(hkd(amount))
-                    .font(.body.bold())
-                    .monospacedDigit()
-                    .foregroundStyle(color)
+            HStack(spacing: 12) {
+                MemberAvatar(name: member.displayName, id: member.id, size: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(text)
+                    if !member.isOnCentre {
+                        Text("Not on Centre")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                if amount > 0 {
+                    Text(hkd(amount))
+                        .font(.body.bold())
+                        .monospacedDigit()
+                        .foregroundStyle(color)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            if !member.isOnCentre {
+                NotOnCentreShareButton(
+                    name: member.displayName,
+                    owesYouCents: max(pair, 0),
+                    groupName: ledger.isPair(me: summary.me) ? nil : ledger.group?.name
+                )
             }
         }
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.borderless)
     }
 
     // "Greg pays you HK$180.00" with Remind and Mark paid.
@@ -263,7 +284,7 @@ struct GroupDetailView: View {
                 ShareLink(item: SplitStore.reminder(
                     to: firstName(ledger.members[transfer.from]?.displayName ?? from),
                     amountCents: transfer.amountCents,
-                    group: group.name
+                    group: ledger.isPair(me: me) ? nil : group.name
                 )) {
                     Text("Remind")
                 }

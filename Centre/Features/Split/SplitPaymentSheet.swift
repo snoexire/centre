@@ -30,6 +30,14 @@ struct SplitPaymentSheet: View {
     // A group of just you and one person, made for this split. Put away
     // again if you go back without saving.
     @State private var newPairGroup: UUID?
+    // Set after saving when people in the split aren't on Centre.
+    @State private var letKnow: LetKnow?
+
+    struct LetKnow {
+        let title: String
+        let groupName: String?
+        let people: [LetThemKnowView.Person]
+    }
 
     // The group expense made from this payment, if it still exists.
     private var linked: (groupID: UUID, expense: SplitExpense)? {
@@ -47,7 +55,14 @@ struct SplitPaymentSheet: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if let linked {
+                if let letKnow {
+                    LetThemKnowView(
+                        title: letKnow.title,
+                        groupName: letKnow.groupName,
+                        people: letKnow.people,
+                        onDone: { dismiss() }
+                    )
+                } else if let linked {
                     AddSplitExpenseView(
                         groupID: linked.groupID,
                         editing: linked.expense,
@@ -120,6 +135,13 @@ struct SplitPaymentSheet: View {
                     modeTile(.person, title: "One person", symbol: "person.fill")
                 }
                 .listRowInsets(EdgeInsets())
+
+                // The section's last row has its bottom corners rounded off,
+                // which would cut the selected tile's outline.
+                Color.clear
+                    .frame(height: 2)
+                    .listRowInsets(EdgeInsets())
+                    .accessibilityHidden(true)
             }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -131,6 +153,7 @@ struct SplitPaymentSheet: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(16)
+        .environment(\.defaultMinListRowHeight, 0)
         .contentMargins(.top, 4, for: .scrollContent)
         .navigationTitle("Split")
         .navigationBarTitleDisplayMode(.inline)
@@ -155,10 +178,16 @@ struct SplitPaymentSheet: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .background(Color.centreCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(Color.primary, lineWidth: selected ? 2.5 : 0)
+            // The outline is a filled shape behind an inset card: a stroke
+            // drew uneven corners here.
+            .background {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(selected ? Color.primary : Color.centreCard)
+                    RoundedRectangle(cornerRadius: 15.5, style: .continuous)
+                        .fill(Color.centreCard)
+                        .padding(2.5)
+                }
             }
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
@@ -212,9 +241,9 @@ struct SplitPaymentSheet: View {
                             Text(friend.name)
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(.primary)
-                            Text(friend.fromGroup)
+                            personDetail(friend)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
                         }
                         Spacer()
                         Image(systemName: "chevron.forward")
@@ -237,6 +266,32 @@ struct SplitPaymentSheet: View {
         }
     }
 
+    // "Not on Centre · owes you HK$40.00", or the group they're from.
+    private func personDetail(_ friend: AddPeopleView.Friend) -> Text {
+        var parts: [Text] = []
+        if !friend.isOnCentre {
+            parts.append(Text("Not on Centre").foregroundStyle(.secondary))
+        }
+        if let pair = Self.pairGroup(with: friend.name, in: store),
+           let me = store.me(in: pair),
+           let balance = store.groups[pair]?.balances[me] {
+            if balance > 0 {
+                parts.append(Text("owes you \(hkd(balance))").foregroundStyle(Color.moneyOwed))
+            } else if balance < 0 {
+                parts.append(Text("you owe \(hkd(-balance))").foregroundStyle(Color.moneyOwe))
+            } else {
+                parts.append(Text("Settled up").foregroundStyle(.secondary))
+            }
+        } else if !friend.isPair {
+            parts.append(Text("from \(friend.fromGroup)").foregroundStyle(.secondary))
+        }
+        guard var text = parts.first else { return Text("") }
+        for part in parts.dropFirst() {
+            text = Text("\(text)\(Text(" · ").foregroundStyle(.secondary))\(part)")
+        }
+        return text
+    }
+
     // MARK: Actions
 
     // Splitting with one person uses the two of you's own group, made the
@@ -251,7 +306,8 @@ struct SplitPaymentSheet: View {
         let groupID = store.createGroup(
             name: trimmed,
             myName: myName.trimmingCharacters(in: .whitespaces).isEmpty ? "Me" : myName,
-            guests: [trimmed]
+            guests: [trimmed],
+            pair: true
         )
         newPairGroup = groupID
         path.append(groupID)
@@ -261,7 +317,29 @@ struct SplitPaymentSheet: View {
         expense.splitGroupID = groupID.uuidString
         expense.splitExpenseID = saved.id.uuidString
         try? context.save()
-        dismiss()
+        if let next = Self.letKnow(about: saved, groupID: groupID, in: store) {
+            path = []
+            letKnow = next
+        } else {
+            dismiss()
+        }
+    }
+
+    // People in the split who aren't on Centre, with what each owes you.
+    static func letKnow(about saved: SplitExpense, groupID: UUID, in store: SplitStore) -> LetKnow? {
+        guard let ledger = store.groups[groupID], let me = store.me(in: groupID) else { return nil }
+        let owed = ((try? SplitEngine.owedInGroup(by: saved)) ?? nil) ?? [:]
+        let people = ledger.members.values
+            .filter { member in
+                member.id != me && !member.isOnCentre && saved.shares.contains { $0.memberID == member.id }
+            }
+            .sorted { $0.displayName < $1.displayName }
+            .map { member in
+                LetThemKnowView.Person(id: member.id, name: member.displayName,
+                                       owesCents: saved.paidBy == me ? (owed[member.id] ?? 0) : 0)
+            }
+        guard !people.isEmpty else { return nil }
+        return LetKnow(title: saved.title, groupName: saved.title, people: people)
     }
 
     // MARK: Helpers
@@ -274,18 +352,16 @@ struct SplitPaymentSheet: View {
     }
 
     static func recentGroups(in store: SplitStore) -> [SplitLedger] {
-        store.sortedGroups.sorted { lastUsed($0) > lastUsed($1) }
+        store.sortedRealGroups.sorted { lastUsed($0) > lastUsed($1) }
     }
 
     // An existing group of just you and this person, if there is one.
     static func pairGroup(with name: String, in store: SplitStore) -> UUID? {
         let key = name.trimmingCharacters(in: .whitespaces).lowercased()
-        return recentGroups(in: store).first { ledger in
-            guard let group = ledger.group, ledger.members.count == 2 else { return false }
-            let me = store.me(in: group.id)
-            return ledger.members.values.contains {
-                $0.id != me && $0.displayName.trimmingCharacters(in: .whitespaces).lowercased() == key
-            }
+        return store.sortedPairs.sorted { lastUsed($0) > lastUsed($1) }.first { ledger in
+            guard let group = ledger.group else { return false }
+            let name = ledger.other(than: store.me(in: group.id))?.displayName ?? ""
+            return name.trimmingCharacters(in: .whitespaces).lowercased() == key
         }?.group?.id
     }
 

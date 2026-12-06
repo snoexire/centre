@@ -15,6 +15,9 @@ nonisolated struct SplitGroup: Codable, Identifiable, Equatable {
     var currency = "HKD"
     var createdAt = Date()
     var archived = false
+    // Made for splitting with one person, so it shows under People, not
+    // Groups. Nil in groups saved before this existed; see SplitLedger.isPair.
+    var isPair: Bool? = nil
 }
 
 nonisolated struct SplitMember: Codable, Identifiable, Equatable {
@@ -24,6 +27,9 @@ nonisolated struct SplitMember: Codable, Identifiable, Equatable {
     var isGuest: Bool
     // Filled in by sync once a Centre user claims the member.
     var participantID: String?
+
+    // Someone added by name who hasn't joined with their own Centre.
+    var isOnCentre: Bool { !isGuest || participantID != nil }
 }
 
 nonisolated enum SplitType: String, Codable, CaseIterable {

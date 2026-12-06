@@ -73,16 +73,59 @@ struct SplitChooserTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = SplitStore(folder: folder)
         let old = store.createGroup(name: "Old", myName: "Me", guests: ["Ann", "Ben"])
-        let pair = store.createGroup(name: "Ann", myName: "Me", guests: ["Ann"])
+        let pair = store.createGroup(name: "Ann", myName: "Me", guests: ["Ann"], pair: true)
         let me = try #require(store.me(in: old))
         let members = try #require(store.groups[old]?.members.keys)
         store.save(SplitExpense(title: "Lunch", amountCents: 9_000, paidBy: me, splitType: .equal,
                                 shares: members.map { SplitShare(memberID: $0, value: 1) },
                                 date: Date().addingTimeInterval(3600)), in: old)
 
-        #expect(SplitPaymentSheet.recentGroups(in: store).compactMap(\.group?.id) == [old, pair])
+        #expect(SplitPaymentSheet.recentGroups(in: store).compactMap(\.group?.id) == [old])
+        #expect(store.sortedPairs.compactMap(\.group?.id) == [pair])
         #expect(SplitPaymentSheet.pairGroup(with: " ann ", in: store) == pair)
         #expect(SplitPaymentSheet.pairGroup(with: "Ben", in: store) == nil)
     }
 
+    @Test("One person is a pair until a third joins; old pairs are recognised by name")
+    func pairs() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = SplitStore(folder: folder)
+        let pair = store.createGroup(name: "Bo", myName: "Me", guests: ["Bo"], pair: true)
+        let twoPersonGroup = store.createGroup(name: "Gym", myName: "Me", guests: ["Bo"])
+        #expect(store.isPair(try #require(store.groups[pair])))
+        #expect(!store.isPair(try #require(store.groups[twoPersonGroup])))
+
+        store.addGuest(named: "Cat", to: pair)
+        #expect(!store.isPair(try #require(store.groups[pair])))
+
+        // Saved before isPair existed: two people, named after the other one.
+        let old = SplitLedger(changes: [
+            SplitChange(groupID: UUID(), kind: .groupCreated, group: SplitGroup(name: "Sam")),
+            SplitChange(groupID: UUID(), kind: .memberAdded, member: SplitMember(displayName: "Me", isGuest: false)),
+            SplitChange(groupID: UUID(), kind: .memberAdded, member: SplitMember(displayName: "sam", isGuest: true))
+        ])
+        let me = try #require(old.members.values.first { $0.displayName == "Me" }?.id)
+        #expect(old.isPair(me: me))
+    }
+
+    @Test("A group saved without isPair still loads")
+    func oldGroupDecodes() throws {
+        let json = #"{"id":"\#(UUID().uuidString)","name":"Hall","currency":"HKD","createdAt":0,"archived":false}"#
+        let group = try JSONDecoder().decode(SplitGroup.self, from: Data(json.utf8))
+        #expect(group.isPair == nil)
+    }
+
+    @Test("Guests aren't on Centre; invite and reminder texts")
+    func notOnCentre() {
+        #expect(!SplitMember(displayName: "Bo", isGuest: true).isOnCentre)
+        #expect(SplitMember(displayName: "Bo", isGuest: true, participantID: "_abc").isOnCentre)
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        #expect(SplitStore.reminder(to: "Bo", amountCents: 4_000, group: nil, defaults: defaults)
+                == "Hi Bo, you owe me HK$40.00. Thanks!")
+        #expect(SplitStore.reminder(to: "Bo", amountCents: 4_000, group: "Hotpot", defaults: defaults)
+                == "Hi Bo, for Hotpot you owe me HK$40.00. Thanks!")
+        #expect(SplitStore.invite(to: "Bo", link: URL(string: "https://example.com/c")).hasSuffix("https://example.com/c"))
+        #expect(SplitStore.invite(to: "Bo", link: nil).hasPrefix("Hi Bo, I'm using Centre"))
+    }
 }

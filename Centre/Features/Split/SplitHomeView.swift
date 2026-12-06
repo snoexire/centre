@@ -69,21 +69,31 @@ struct SplitHomeView: View {
                     .listRowBackground(Color.clear)
             }
 
-            Section {
-                Text("Groups")
-                    .font(.title3.bold())
-                    .accessibilityAddTraits(.isHeader)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 0, trailing: 20))
-                    .listRowBackground(Color.clear)
+            if !store.sortedPairs.isEmpty {
+                heading("People")
+                Section {
+                    ForEach(store.sortedPairs, id: \.group?.id) { ledger in
+                        if let group = ledger.group {
+                            NavigationLink {
+                                GroupDetailView(groupID: group.id)
+                            } label: {
+                                PersonRow(ledger: ledger, me: store.me(in: group.id))
+                            }
+                        }
+                    }
+                }
             }
 
-            Section {
-                ForEach(store.sortedGroups, id: \.group?.id) { ledger in
-                    if let group = ledger.group {
-                        NavigationLink {
-                            GroupDetailView(groupID: group.id)
-                        } label: {
-                            GroupRow(ledger: ledger, me: store.me(in: group.id))
+            if !store.sortedRealGroups.isEmpty {
+                heading("Groups")
+                Section {
+                    ForEach(store.sortedRealGroups, id: \.group?.id) { ledger in
+                        if let group = ledger.group {
+                            NavigationLink {
+                                GroupDetailView(groupID: group.id)
+                            } label: {
+                                GroupRow(ledger: ledger, me: store.me(in: group.id))
+                            }
                         }
                     }
                 }
@@ -93,6 +103,45 @@ struct SplitHomeView: View {
         .listSectionSpacing(12)
         .scrollContentBackground(.hidden)
         .navigationLinkIndicatorVisibility(.hidden)
+    }
+
+    private func heading(_ title: String) -> some View {
+        Section {
+            Text(title)
+                .font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
+                .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 0, trailing: 20))
+                .listRowBackground(Color.clear)
+        }
+    }
+}
+
+// A split with one person: their picture, name, and where you stand.
+private struct PersonRow: View {
+    let ledger: SplitLedger
+    let me: UUID?
+
+    var body: some View {
+        let other = ledger.other(than: me)
+        let balance = me.flatMap { ledger.balances[$0] } ?? 0
+        HStack(spacing: 12) {
+            if let other {
+                MemberAvatar(name: other.displayName, id: other.id, size: 40)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(other?.displayName ?? ledger.group?.name ?? "Someone")
+                    .font(.body.weight(.semibold))
+                    .lineLimit(1)
+                if other?.isOnCentre == false {
+                    Text("Not on Centre")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+            BalanceText(cents: balance)
+        }
+        .padding(.vertical, 2)
     }
 }
 

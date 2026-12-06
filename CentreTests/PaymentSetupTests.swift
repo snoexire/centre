@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Payment Setup")
 @MainActor
-struct PaymentSetupTests {
+struct PaymentSetupScreenTests {
     @Test("Last payment line on Payment Setup")
     func lastText() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
