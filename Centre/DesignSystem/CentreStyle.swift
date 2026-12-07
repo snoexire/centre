@@ -25,16 +25,29 @@ struct CentrePrimaryButtonStyle: ButtonStyle {
     var fullWidth = true
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .foregroundStyle(Color(.systemBackground))
-            .frame(maxWidth: fullWidth ? .infinity : nil)
-            .padding(.horizontal, 24)
-            .frame(minHeight: 56)
-            .background(Color.primary, in: Capsule())
-            .opacity(configuration.isPressed ? 0.75 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+        Label(configuration: configuration, fullWidth: fullWidth)
+    }
+
+    // Greyed out while disabled, so it doesn't look tappable.
+    private struct Label: View {
+        let configuration: Configuration
+        let fullWidth: Bool
+
+        @Environment(\.isEnabled)
+        private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .font(.headline)
+                .foregroundStyle(isEnabled ? Color(.systemBackground) : Color.secondary)
+                .frame(maxWidth: fullWidth ? .infinity : nil)
+                .padding(.horizontal, 24)
+                .frame(minHeight: 56)
+                .background(isEnabled ? Color.primary : Color(.systemGray5), in: Capsule())
+                .opacity(configuration.isPressed ? 0.75 : 1)
+                .scaleEffect(configuration.isPressed ? 0.98 : 1)
+                .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+        }
     }
 }
 

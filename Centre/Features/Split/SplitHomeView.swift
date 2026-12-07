@@ -44,6 +44,13 @@ struct SplitHomeView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Split")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        FriendsView()
+                    } label: {
+                        Label("Friends", systemImage: "person.2")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Join with code") { joining = true }
                         .fontWeight(.semibold)
@@ -65,8 +72,39 @@ struct SplitHomeView: View {
         }
     }
 
+    // Something went wrong that people should know about: a group that
+    // can't be opened, or saving or syncing that failed.
+    private var problem: String? {
+        if let error = store.lastError ?? sync.lastError { return error }
+        switch store.unreadableFiles {
+        case 0: return nil
+        case 1: return "One group couldn't be opened. It's kept on this iPhone; updating Centre may fix it."
+        default: return "\(store.unreadableFiles) groups couldn't be opened. They're kept on this iPhone; updating Centre may fix them."
+        }
+    }
+
     private var list: some View {
         List {
+            if let problem {
+                Section {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .accessibilityHidden(true)
+                        Text(problem)
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if store.lastError != nil || sync.lastError != nil {
+                            Button("OK") {
+                                store.clearError()
+                                sync.clearError()
+                            }
+                            .font(.subheadline.weight(.semibold))
+                        }
+                    }
+                }
+            }
+
             Section {
                 OverallCard(balances: myBalances)
                     .listRowInsets(EdgeInsets())
@@ -130,7 +168,7 @@ private struct PersonRow: View {
         let balance = me.flatMap { ledger.balances[$0] } ?? 0
         HStack(spacing: 12) {
             if let other {
-                MemberAvatar(name: other.displayName, id: other.id, size: 40)
+                MemberAvatar(name: other.displayName, id: other.id, size: 40, photo: other.photo)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(other?.displayName ?? ledger.group?.name ?? "Someone")

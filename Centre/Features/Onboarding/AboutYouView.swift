@@ -11,6 +11,7 @@ enum AboutYou {
         var isStudent: Bool?
         // A HomeCollege raw value, "" for none; nil until chosen.
         var college: String?
+        var photo: Data? = nil
 
         static var saved: Profile {
             let defaults = UserDefaults.standard
@@ -18,7 +19,8 @@ enum AboutYou {
             return Profile(
                 name: defaults.string(forKey: SplitStore.myNameKey) ?? "",
                 isStudent: college.flatMap { $0.isEmpty ? nil : true },
-                college: college
+                college: college,
+                photo: ProfilePhoto.data
             )
         }
 
@@ -30,6 +32,7 @@ enum AboutYou {
         func save(to defaults: UserDefaults = .standard) {
             defaults.set(String(name.trimmingCharacters(in: .whitespaces).prefix(40)), forKey: SplitStore.myNameKey)
             defaults.set(isStudent == true ? college ?? "" : "", forKey: HomeCollege.key)
+            ProfilePhoto.save(photo)
         }
     }
 
@@ -51,7 +54,7 @@ struct AboutYouFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 16) {
-                MemberAvatar(name: profile.name.isEmpty ? "?" : profile.name, id: avatarID, size: 64)
+                ProfilePhotoPicker(name: profile.name, id: avatarID, photo: $profile.photo)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your name")
                         .font(.footnote)
@@ -112,6 +115,9 @@ struct AboutYouSheet: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    @Environment(SplitStore.self)
+    private var store
+
     @State private var profile = AboutYou.Profile.saved
 
     var body: some View {
@@ -120,6 +126,7 @@ struct AboutYouSheet: View {
         } footer: {
             OnboardingFooter(title: "Save") {
                 profile.save()
+                store.setMyPhoto(profile.photo)
                 dismiss()
             }
             .disabled(!profile.isComplete)

@@ -1,5 +1,9 @@
 import Foundation
 
+nonisolated enum ProfilePhotoLimit {
+    static let bytes = 24 * 1024
+}
+
 // A group's current state, rebuilt by replaying its change log.
 // Conflict rules: each expense is its own record; the edit with the
 // later editedAt wins, and a delete beats an earlier edit.
@@ -35,6 +39,21 @@ nonisolated struct SplitLedger: Equatable {
 
         case .memberAdded, .memberClaimed:
             if let member = change.member, merges[member.id] == nil { members[member.id] = member }
+
+        case .memberRenamed:
+            // Only the name changes; everything else about the member stays.
+            guard let renamed = change.member, var member = members[renamed.id] else { return }
+            let name = renamed.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { return }
+            member.displayName = String(name.prefix(40))
+            members[renamed.id] = member
+
+        case .memberPhoto:
+            // Only the photo changes, and only a small one is taken.
+            guard let updated = change.member, var member = members[updated.id],
+                  (updated.photo?.count ?? 0) <= ProfilePhotoLimit.bytes else { return }
+            member.photo = updated.photo
+            members[updated.id] = member
 
         case .memberMerged:
             // Only a guest can be merged, into someone else in the group.

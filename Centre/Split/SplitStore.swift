@@ -20,6 +20,9 @@ final class SplitStore {
         var joinCode: String?
         // Friends on Centre this group was shared with automatically.
         var invited: [String]? = nil
+        // When this phone found a joined group's home in iCloud gone (its
+        // host left or ran out of storage). Cleared once it's re-hosted.
+        var lostAt: Date? = nil
     }
 
     private struct GroupFile: Codable {
@@ -37,6 +40,9 @@ final class SplitStore {
     private(set) var cloud: [UUID: CloudInfo] = [:]
     private(set) var leftGroups: Set<UUID> = []
     private(set) var lastError: String?
+    // Group files on this iPhone that couldn't be read (damaged, or from a
+    // newer Centre). They're left as they are, never overwritten.
+    private(set) var unreadableFiles = 0
 
     // Called with every change made on this phone, so sync can send it.
     var onAppend: ((_ changes: [SplitChange], _ groupID: UUID) -> Void)?
@@ -73,7 +79,7 @@ final class SplitStore {
     func createGroup(name: String, myName: String, guests: [String], friends: [SplitFriend] = [],
                      pair: Bool = false) -> UUID {
         let group = SplitGroup(name: name, isPair: pair)
-        let me = SplitMember(displayName: myName, isGuest: false, college: Self.myCollege)
+        let me = SplitMember(displayName: myName, isGuest: false, college: Self.myCollege, photo: ProfilePhoto.data)
         myMemberID[group.id] = me.id
         let members = friends.map(member(for:))
             + guests.map { SplitMember(displayName: $0, isGuest: true) }
@@ -221,6 +227,17 @@ final class SplitStore {
         persist(groupID)
     }
 
+    // Anyone in a group can rename anyone in it: two people with the same
+    // name, a typo, or a nickname everyone uses.
+    func rename(member memberID: UUID, to name: String, in groupID: UUID) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, var member = groups[groupID]?.members[memberID],
+              member.displayName != trimmed else { return }
+        member.displayName = String(trimmed.prefix(40))
+        append([SplitChange(groupID: groupID, kind: .memberRenamed, author: me(in: groupID), member: member)],
+               to: groupID)
+    }
+
     // A guest turns out to be someone already in the group (they joined
     // under another name): their expenses and payments become that
     // person's, for everyone in the group.
@@ -233,6 +250,16 @@ final class SplitStore {
                to: groupID)
     }
 
+    // Your new profile photo (or none) for everyone in your groups.
+    func setMyPhoto(_ photo: Data?) {
+        for groupID in groups.keys where !leftGroups.contains(groupID) {
+            guard let me = me(in: groupID), var member = groups[groupID]?.members[me],
+                  member.photo != photo else { continue }
+            member.photo = photo
+            append([SplitChange(groupID: groupID, kind: .memberPhoto, author: me, member: member)], to: groupID)
+        }
+    }
+
     // Your college from setup, shown next to your name in groups.
     static var myCollege: String? {
         HomeCollege.current?.rawValue
@@ -242,7 +269,7 @@ final class SplitStore {
     // setup. If a guest was you, anyone in the group can merge them.
     func join(as name: String, participantID: String, in groupID: UUID) {
         let me = SplitMember(displayName: String(name.prefix(40)), isGuest: false, participantID: participantID,
-                             college: Self.myCollege)
+                             college: Self.myCollege, photo: ProfilePhoto.data)
         myMemberID[groupID] = me.id
         append([SplitChange(groupID: groupID, kind: .memberAdded, author: me.id, member: me)], to: groupID)
     }
@@ -271,7 +298,10 @@ final class SplitStore {
         for url in files where url.pathExtension == "json" {
             guard let data = try? Data(contentsOf: url),
                   let file = try? JSONDecoder().decode(GroupFile.self, from: data),
-                  let groupID = file.groupID ?? file.changes.first?.groupID else { continue }
+                  let groupID = file.groupID ?? file.changes.first?.groupID else {
+                unreadableFiles += 1
+                continue
+            }
             logs[groupID] = file.changes
             myMemberID[groupID] = file.me
             cloud[groupID] = file.cloud
@@ -279,6 +309,8 @@ final class SplitStore {
             groups[groupID] = SplitLedger(changes: file.changes)
         }
     }
+
+    func clearError() { lastError = nil }
 
     // MARK: - Reminder message
 

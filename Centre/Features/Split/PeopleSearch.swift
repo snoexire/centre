@@ -59,7 +59,7 @@ struct PeopleSearch: View {
 
     private func row(_ friend: SplitFriend) -> some View {
         HStack(spacing: 12) {
-            MemberAvatar(name: friend.name, id: friend.memberID, size: 34)
+            MemberAvatar(name: friend.name, id: friend.memberID, size: 34, photo: friend.photo)
             VStack(alignment: .leading, spacing: 1) {
                 Text(friend.name)
                     .font(.body.weight(.semibold))

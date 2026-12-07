@@ -44,8 +44,14 @@ struct MyCollegeView: View {
 
 // Your name and FPS details for Split.
 struct SplitProfileView: View {
+    @Environment(SplitStore.self)
+    private var store
+
     @AppStorage(SplitStore.myNameKey)
     private var name = ""
+
+    @State private var photo = ProfilePhoto.data
+    @State private var avatarID = UUID()
 
     @AppStorage(SplitStore.fpsKey)
     private var fps = ""
@@ -53,12 +59,21 @@ struct SplitProfileView: View {
     var body: some View {
         Form {
             Section {
+                ProfilePhotoPicker(name: name, id: avatarID, photo: $photo, size: 80)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .onChange(of: photo) {
+                        ProfilePhoto.save(photo)
+                        store.setMyPhoto(photo)
+                    }
+            }
+            Section {
                 TextField("Your name", text: $name)
                     .textContentType(.givenName)
                 TextField("FPS ID or phone", text: $fps)
                     .keyboardType(.numbersAndPunctuation)
             } footer: {
-                Text("People in your groups see your name. Your FPS details are added to reminders you send, so friends can pay you back.")
+                Text("People in your groups see your photo and name. Your FPS details are added to reminders you send, so friends can pay you back.")
             }
         }
         .navigationTitle("Split profile")

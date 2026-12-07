@@ -1,12 +1,13 @@
 import SwiftUI
 
-// A person's picture: initials on a flat colour circle, like a Contacts
-// monogram. The colour comes from the member's ID so it stays the same
-// everywhere. (Photos and Memoji come with iCloud sharing.)
+// A person's picture: their photo, or initials on a flat colour circle
+// like a Contacts monogram. The colour comes from the member's ID so it
+// stays the same everywhere.
 struct MemberAvatar: View {
     let name: String
     let id: UUID
     var size: CGFloat = 32
+    var photo: Data? = nil
 
     static let palette: [Color] = [.orange, .blue, .purple, .teal, .yellow, .pink, .indigo, .green]
 
@@ -22,12 +23,22 @@ struct MemberAvatar: View {
     }
 
     var body: some View {
-        Text(Self.initials(of: name))
-            .font(.system(size: size * 0.37, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(Self.color(for: id), in: Circle())
-            .accessibilityHidden(true)
+        Group {
+            if let photo, let image = UIImage(data: photo) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(Circle())
+            } else {
+                Text(Self.initials(of: name))
+                    .font(.system(size: size * 0.37, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: size, height: size)
+                    .background(Self.color(for: id), in: Circle())
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -42,7 +53,7 @@ struct AvatarStack: View {
         let extra = members.count - shown.count
         HStack(spacing: -size * 0.3) {
             ForEach(shown) { member in
-                MemberAvatar(name: member.displayName, id: member.id, size: size)
+                MemberAvatar(name: member.displayName, id: member.id, size: size, photo: member.photo)
                     .overlay(Circle().stroke(Color.centreCard, lineWidth: 2))
             }
             if extra > 0 {

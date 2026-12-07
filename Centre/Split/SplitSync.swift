@@ -32,6 +32,15 @@ nonisolated enum SplitCloud {
         return url
     }
 
+    // When a group's home in iCloud is gone, the member who re-hosts it
+    // leaves its new link here, under the group's ID and the old host, which
+    // only members know. The first to save it wins; everyone else follows.
+    static let rehostType = "GroupRehost"
+
+    static func rehostRecordID(_ groupID: UUID, oldHost: String) -> CKRecord.ID {
+        CKRecord.ID(recordName: "Rehost-\(groupID.uuidString)-\(oldHost)")
+    }
+
     static func zoneName(_ groupID: UUID) -> String { "Group-\(groupID.uuidString)" }
 
     static func groupID(zoneName: String) -> UUID? {
@@ -184,8 +193,11 @@ final class SplitSync {
     // reads each shared group's zone straight from iCloud. A change token
     // per group means only what's new comes down.
     func fetch() async {
-        for groupID in store.cloud.keys {
+        for (groupID, info) in store.cloud where info.lostAt == nil {
             await fetchZone(groupID)
+        }
+        for (groupID, info) in store.cloud where info.lostAt != nil {
+            await recover(groupID)
         }
         // New groups shared with you show up as database changes.
         try? await sharedEngine?.fetchChanges()
@@ -215,6 +227,10 @@ final class SplitSync {
             }
             zoneTokens[groupID] = token
             fetched = true
+        } catch let error as CKError where info.scope == .joined
+                    && [.zoneNotFound, .userDeletedZone].contains(error.code) {
+            // The host's copy is gone: someone in the group takes it over.
+            markLost(groupID)
         } catch {
             // Offline or the zone is gone; the engine and the next try cover it.
         }
@@ -241,9 +257,11 @@ final class SplitSync {
 
     // While a Split screen is open: check every 15 seconds, in case a push
     // is late or missing.
+    // Keeps checking even while no group is in iCloud yet, so a screen
+    // opened before the first invite still sees people join.
     func keepFresh() async {
-        while !Task.isCancelled, !store.cloud.isEmpty {
-            await fetch()
+        while !Task.isCancelled {
+            if !store.cloud.isEmpty { await fetch() }
             try? await Task.sleep(for: .seconds(15))
         }
     }
@@ -312,6 +330,74 @@ final class SplitSync {
         share.publicPermission = .readWrite
         let saved = try await database.modifyRecords(saving: [share], deleting: []).saveResults[share.recordID]
         return try (saved?.get() as? CKShare) ?? share
+    }
+
+    // MARK: - Re-hosting
+
+    private func markLost(_ groupID: UUID) {
+        guard var info = store.cloud[groupID], info.lostAt == nil else { return }
+        info.lostAt = Date()
+        store.setCloud(info, for: groupID)
+    }
+
+    // A group whose home is gone: follow whoever re-hosted it, or re-host
+    // it if it's this phone's turn. Silent either way.
+    private func recover(_ groupID: UUID) async {
+        guard let info = store.cloud[groupID], let lostAt = info.lostAt,
+              let myID = await currentUserID() else { return }
+        let oldHost = info.ownerName ?? myID
+        let order = store.rehostOrder(for: groupID, oldHost: oldHost)
+        let recordID = SplitCloud.rehostRecordID(groupID, oldHost: oldHost)
+        do {
+            let record = try await container.publicCloudDatabase.record(for: recordID)
+            guard let creator = record.creatorUserRecordID?.recordName, order.contains(creator),
+                  record.recordType == SplitCloud.rehostType,
+                  let text = record["url"] as? String, let url = URL(string: text), url.scheme == "https",
+                  let metadata = try? await container.shareMetadata(for: url),
+                  SplitCloud.groupID(zoneName: metadata.share.recordID.zoneID.zoneName) == groupID else { return }
+            zoneTokens[groupID] = nil
+            if info.scope == .hosted {
+                // This phone was the host (its iCloud is full): it joins the new home like everyone else.
+                store.setCloud(SplitStore.CloudInfo(scope: .joined, ownerName: myID, lostAt: lostAt), for: groupID)
+            }
+            _ = try? await accept(metadata)
+        } catch let error as CKError where error.code == .unknownItem {
+            guard SplitStore.rehostCandidate(order: order, lostAt: lostAt) == myID else { return }
+            await rehost(groupID, previous: info, recordID: recordID)
+        } catch {
+            // Offline: try again next time.
+        }
+    }
+
+    // Puts this phone's full copy of the group in its own iCloud, shares
+    // it and leaves the link for the others.
+    private func rehost(_ groupID: UUID, previous: SplitStore.CloudInfo, recordID: CKRecord.ID) async {
+        let database = container.privateCloudDatabase
+        let zone = CKRecordZone(zoneName: SplitCloud.zoneName(groupID))
+        do {
+            start()
+            _ = try await database.modifyRecordZones(saving: [zone], deleting: [])
+            store.setCloud(SplitStore.CloudInfo(scope: .hosted), for: groupID)
+            zoneTokens[groupID] = nil
+            queue(store.changes(in: groupID), in: groupID)
+            try await privateEngine?.sendChanges()
+            let share = try await zoneShare(zone.zoneID, title: store.groups[groupID]?.group?.name ?? "Centre group")
+            guard let url = share.url else { throw SplitSyncError.notAGroup }
+            let record = CKRecord(recordType: SplitCloud.rehostType, recordID: recordID)
+            record["url"] = url.absoluteString as NSString
+            let saved = try await container.publicCloudDatabase.modifyRecords(
+                saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged
+            ).saveResults[record.recordID]
+            guard case .success = saved else {
+                // Someone else re-hosted first: drop this copy and follow theirs.
+                _ = try? await database.modifyRecordZones(saving: [], deleting: [zone.zoneID])
+                store.setCloud(previous, for: groupID)
+                return
+            }
+            store.setCloud(SplitStore.CloudInfo(scope: .hosted, shareURL: url), for: groupID)
+        } catch {
+            store.setCloud(previous, for: groupID)
+        }
     }
 
     // MARK: - Friends
@@ -434,6 +520,8 @@ final class SplitSync {
         return groupID
     }
 
+    func clearError() { lastError = nil }
+
     private func currentUserID() async -> String? {
         if let myID { return myID }
         myID = try? await container.userRecordID().recordName
@@ -469,7 +557,8 @@ final class SplitSync {
                 engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: recordID.zoneID))])
                 engine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
             case .quotaExceeded:
-                lastError = SplitSyncError.noStorage.localizedDescription
+                // The host's iCloud is full: the group moves to someone else's.
+                if let groupID = SplitCloud.groupID(zoneName: recordID.zoneID.zoneName) { markLost(groupID) }
             default:
                 lastError = error.localizedDescription
             }

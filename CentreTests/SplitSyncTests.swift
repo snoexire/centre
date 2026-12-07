@@ -146,6 +146,44 @@ struct SplitSyncTests {
         #expect(PeopleSearch.newPersonTitle(for: "", friends: friends, takenNames: []) == nil)
     }
 
+    @Test("Re-hosting: members on Centre in join order, the old host left out, the next one each day")
+    func rehostOrder() throws {
+        let (store, folder) = tempStore()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let groupID = store.createGroup(name: "Hall", myName: "Me", guests: ["Guest"])
+        store.join(as: "Bo", participantID: "_bo", in: groupID)
+        store.join(as: "Cat", participantID: "_cat", in: groupID)
+        store.join(as: "Host", participantID: "_host", in: groupID)
+        let order = store.rehostOrder(for: groupID, oldHost: "_host")
+        #expect(order == ["_bo", "_cat"])
+        let lost = Date()
+        #expect(SplitStore.rehostCandidate(order: order, lostAt: lost, now: lost) == "_bo")
+        #expect(SplitStore.rehostCandidate(order: order, lostAt: lost, now: lost.addingTimeInterval(86_400 * 1.5)) == "_cat")
+        #expect(SplitStore.rehostCandidate(order: [], lostAt: lost) == nil)
+    }
+
+    @Test("Renaming changes only the name")
+    func renameMember() throws {
+        let (store, folder) = tempStore()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let groupID = store.createGroup(name: "Hall", myName: "Me", guests: ["Leo"])
+        let leo = try #require(store.groups[groupID]?.members.values.first { $0.displayName == "Leo" })
+        store.rename(member: leo.id, to: "  Leo Chan ", in: groupID)
+        let renamed = try #require(store.groups[groupID]?.members[leo.id])
+        #expect(renamed.displayName == "Leo Chan")
+        #expect(renamed.isGuest == leo.isGuest)
+        store.rename(member: leo.id, to: "   ", in: groupID)
+        #expect(store.groups[groupID]?.members[leo.id]?.displayName == "Leo Chan")
+    }
+
+    @Test("Mark paid takes part of the amount, never more than owed")
+    func partialPayment() {
+        #expect(GroupDetailView.paidCents("50", owed: 12_000) == 5_000)
+        #expect(GroupDetailView.paidCents("120.00", owed: 12_000) == 12_000)
+        #expect(GroupDetailView.paidCents("121", owed: 12_000) == nil)
+        #expect(GroupDetailView.paidCents("abc", owed: 12_000) == nil)
+    }
+
     @Test("Join codes: six clear characters, typed any way")
     func codes() {
         let code = SplitCloud.newCode()

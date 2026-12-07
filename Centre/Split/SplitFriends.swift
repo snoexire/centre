@@ -15,6 +15,7 @@ nonisolated struct SplitFriend: Identifiable, Equatable {
     let participantID: String?
     // Someone new, typed by name: never matched to an existing person.
     var isNew = false
+    var photo: Data? = nil
 
     var id: String {
         if let participantID { return participantID }
@@ -64,7 +65,8 @@ extension SplitStore {
             where member.id != me {
                 let friend = SplitFriend(name: member.displayName, memberID: member.id, fromGroup: group.name,
                                          isPair: isPair(ledger),
-                                         participantID: participantID(of: member, in: group.id))
+                                         participantID: participantID(of: member, in: group.id),
+                                         photo: member.photo)
                 if let id = friend.participantID {
                     guard !result.contains(where: { $0.participantID == id }) else { continue }
                     if let guest = result.firstIndex(where: { $0.participantID == nil && $0.nameKey == friend.nameKey }) {
@@ -91,6 +93,18 @@ extension SplitStore {
             }
         }
         return ids
+    }
+
+    // Groups you're in with this friend, newest first.
+    func groups(with friend: SplitFriend) -> [SplitLedger] {
+        sortedGroups.filter { ledger in
+            guard let groupID = ledger.group?.id else { return false }
+            return ledger.members.values.contains { member in
+                member.id != me(in: groupID) && (friend.participantID.map { participantID(of: member, in: groupID) == $0 }
+                    ?? (participantID(of: member, in: groupID) == nil
+                        && SplitFriend.key(member.displayName) == friend.nameKey))
+            }
+        }
     }
 
     // Shared groups you and this friend are both in, smallest first: where
@@ -132,6 +146,30 @@ extension SplitStore {
     // the group is shared with them.
     func member(for friend: SplitFriend) -> SplitMember {
         SplitMember(displayName: friend.name, isGuest: !friend.isOnCentre, participantID: friend.participantID)
+    }
+}
+
+extension SplitStore {
+    // Who takes over a group whose home in iCloud is gone: members on
+    // Centre other than the old host, in the order they joined.
+    func rehostOrder(for groupID: UUID, oldHost owner: String) -> [String] {
+        var order: [String] = []
+        let changes = changes(in: groupID).sorted { $0.createdAt < $1.createdAt }
+        for change in changes {
+            guard let member = change.member,
+                  let id = groups[groupID]?.members[member.id].flatMap({ participantID(of: $0, in: groupID) }),
+                  id != owner, !order.contains(id) else { continue }
+            order.append(id)
+        }
+        return order
+    }
+
+    // The member whose turn it is to re-host: the first in line, then the
+    // next one for each full day nobody has, in case someone is offline.
+    nonisolated static func rehostCandidate(order: [String], lostAt: Date, now: Date = Date()) -> String? {
+        guard !order.isEmpty else { return nil }
+        let days = max(0, Int(now.timeIntervalSince(lostAt) / 86_400))
+        return order[days % order.count]
     }
 }
 

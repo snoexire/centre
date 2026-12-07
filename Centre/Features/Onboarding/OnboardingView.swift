@@ -344,6 +344,7 @@ struct OnboardingPage<Content: View, Footer: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.immediately)
         .safeAreaInset(edge: .bottom) { footer }
     }
 }

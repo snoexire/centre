@@ -209,7 +209,7 @@ struct AddSplitExpenseView: View {
             paidBy = member.id
         } label: {
             HStack(spacing: 6) {
-                MemberAvatar(name: member.displayName, id: member.id, size: 28)
+                MemberAvatar(name: member.displayName, id: member.id, size: 28, photo: member.photo)
                 Text(label(member))
                     .font(.subheadline.weight(.semibold))
             }
@@ -236,7 +236,7 @@ struct AddSplitExpenseView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(isIn ? "Included" : "Not included")
 
-            MemberAvatar(name: member.displayName, id: member.id, size: 30)
+            MemberAvatar(name: member.displayName, id: member.id, size: 30, photo: member.photo)
                 .opacity(isIn ? 1 : 0.6)
             Text(label(member))
                 .foregroundStyle(isIn ? Color.primary : Color.secondary)

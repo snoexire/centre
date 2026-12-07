@@ -33,6 +33,8 @@ nonisolated struct SplitMember: Codable, Identifiable, Equatable {
     // Set on a guest found to be someone already in the group: everything
     // they paid or owe moves to that member.
     var mergedInto: UUID? = nil
+    // Their profile photo: a small JPEG (ProfilePhoto keeps it under 24 KB).
+    var photo: Data? = nil
 
     // Someone added by name who hasn't joined with their own Centre.
     var isOnCentre: Bool { !isGuest || participantID != nil }
@@ -89,7 +91,7 @@ nonisolated struct SplitChange: Codable, Identifiable, Equatable {
 
     enum Kind: String, Codable {
         case groupCreated, groupRenamed, groupArchived
-        case memberAdded, memberClaimed, memberMerged
+        case memberAdded, memberClaimed, memberMerged, memberRenamed, memberPhoto
         case expenseAdded, expenseEdited, expenseDeleted
         case paymentRecorded, paymentDeleted
     }

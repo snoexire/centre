@@ -12,6 +12,7 @@ struct NotOnCentreMenu: View {
     var joinedAs: [SplitMember] = []
     var me: UUID?
     var onJoinedAs: (SplitMember) -> Void = { _ in }
+    var onRename: (() -> Void)?
     // Set when a friend with this name is on Centre: share with them.
     var onCentre: (() -> Void)?
     let onInvite: () -> Void
@@ -34,6 +35,9 @@ struct NotOnCentreMenu: View {
                        action: onCentre)
             }
             Button("Invite to Centre", systemImage: "person.badge.plus", action: onInvite)
+            if let onRename {
+                Button("Rename \(firstName)", systemImage: "pencil", action: onRename)
+            }
             if owesYouCents > 0 {
                 ShareLink(item: SplitStore.reminder(to: firstName, amountCents: owesYouCents, group: groupName)) {
                     Label("Remind about \(hkd(owesYouCents))", systemImage: "bell")

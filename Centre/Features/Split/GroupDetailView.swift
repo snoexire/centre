@@ -20,6 +20,9 @@ struct GroupDetailView: View {
     @State private var renaming = false
     @State private var newName = ""
     @State private var settling: SplitEngine.Transfer?
+    @State private var paidAmount = ""
+    @State private var renamingMember: SplitMember?
+    @State private var memberName = ""
     @State private var confirmingLeave = false
     @State private var inviting = false
     // A guest, and who in the group they turned out to be.
@@ -154,17 +157,6 @@ struct GroupDetailView: View {
         .sheet(isPresented: $addingPeople) {
             NavigationStack { AddPeopleView(groupID: groupID) }
         }
-        .confirmationDialog(
-            merging.map { "Is \($0.guest.displayName) \($0.into.id == me ? "you" : $0.into.displayName)?" } ?? "",
-            isPresented: Binding(get: { merging != nil }, set: { if !$0 { merging = nil } }),
-            titleVisibility: .visible,
-            presenting: merging
-        ) { pick in
-            Button("Yes, merge them") { store.merge(pick.guest.id, into: pick.into.id, in: groupID) }
-            Button("Cancel", role: .cancel) {}
-        } message: { pick in
-            Text("Everything \(pick.guest.displayName) paid or owes moves to \(pick.into.id == me ? "you" : pick.into.displayName), for everyone in the group.")
-        }
         .alert("Rename group", isPresented: $renaming) {
             TextField("Name", text: $newName)
             Button("Save") { store.rename(groupID, to: newName) }
@@ -178,13 +170,29 @@ struct GroupDetailView: View {
         } message: {
             Text("You're settled up, so you can leave. The group carries on for everyone else.")
         }
-        .confirmationDialog("Mark as paid?", isPresented: Binding(
+        // How much was paid: the whole amount, or part of it.
+        .alert("Rename", isPresented: Binding(
+            get: { renamingMember != nil }, set: { if !$0 { renamingMember = nil } }
+        ), presenting: renamingMember) { member in
+            TextField("Name", text: $memberName)
+            Button("Save") { store.rename(member: member.id, to: memberName, in: groupID) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Everyone in the group sees the new name.")
+        }
+        .alert("Mark as paid", isPresented: Binding(
             get: { settling != nil }, set: { if !$0 { settling = nil } }
         ), presenting: settling) { transfer in
-            Button("\(name(transfer.from, in: ledger, me: me)) paid \(name(transfer.to, in: ledger, me: me).lowercasedIfYou) \(hkd(transfer.amountCents))") {
-                store.recordPayment(from: transfer.from, to: transfer.to,
-                                    amountCents: transfer.amountCents, in: groupID)
+            TextField("Amount", text: $paidAmount)
+                .keyboardType(.decimalPad)
+            Button("Save") {
+                if let cents = Self.paidCents(paidAmount, owed: transfer.amountCents) {
+                    store.recordPayment(from: transfer.from, to: transfer.to, amountCents: cents, in: groupID)
+                }
             }
+            Button("Cancel", role: .cancel) {}
+        } message: { transfer in
+            Text("How much did \(name(transfer.from, in: ledger, me: me).lowercasedIfYou) pay \(name(transfer.to, in: ledger, me: me).lowercasedIfYou)? The full amount is \(hkd(transfer.amountCents)).")
         }
     }
 
@@ -262,7 +270,7 @@ struct GroupDetailView: View {
         }
         return HStack(spacing: 12) {
             HStack(spacing: 12) {
-                MemberAvatar(name: member.displayName, id: member.id, size: 34)
+                MemberAvatar(name: member.displayName, id: member.id, size: 34, photo: member.photo)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text)
                     if let detail = member.isOnCentre ? member.collegeName : "Not on Centre" {
@@ -280,6 +288,21 @@ struct GroupDetailView: View {
                 }
             }
             .accessibilityElement(children: .combine)
+            .contextMenu {
+                Button("Rename \(first)", systemImage: "pencil") { startRenaming(member) }
+            }
+            // On the row, so the question points at the guest being merged.
+            .confirmationDialog(
+                merging.map { "Is \($0.guest.displayName) \($0.into.id == summary.me ? "you" : $0.into.displayName)?" } ?? "",
+                isPresented: Binding(get: { merging?.guest.id == member.id }, set: { if !$0 { merging = nil } }),
+                titleVisibility: .visible,
+                presenting: merging
+            ) { pick in
+                Button("Yes, merge them") { store.merge(pick.guest.id, into: pick.into.id, in: groupID) }
+                Button("Cancel", role: .cancel) {}
+            } message: { pick in
+                Text("Everything \(pick.guest.displayName) paid or owes moves to \(pick.into.id == summary.me ? "you" : pick.into.displayName), for everyone in the group.")
+            }
             if !member.isOnCentre {
                 NotOnCentreMenu(
                     name: member.displayName,
@@ -290,6 +313,7 @@ struct GroupDetailView: View {
                         .sorted { $0.displayName < $1.displayName },
                     me: summary.me,
                     onJoinedAs: { merging = (member, $0) },
+                    onRename: { startRenaming(member) },
                     onCentre: friendOnCentre(named: member.displayName).map { friend in
                         { store.link(member.id, to: friend, in: groupID) }
                     },
@@ -306,6 +330,17 @@ struct GroupDetailView: View {
         let matches = store.friends(except: groupID)
             .filter { $0.isOnCentre && $0.nameKey == SplitFriend.key(name) }
         return matches.count == 1 ? matches[0].participantID : nil
+    }
+
+    private func startRenaming(_ member: SplitMember) {
+        memberName = member.displayName
+        renamingMember = member
+    }
+
+    // A typed payment, up to what's owed. Nil if it isn't an amount.
+    static func paidCents(_ typed: String, owed: Int) -> Int? {
+        guard let cents = ExpenseEditingSession.amountInCents(from: typed), cents <= owed else { return nil }
+        return cents
     }
 
     // "Greg pays you HK$180.00" with Remind and Mark paid.
@@ -333,7 +368,10 @@ struct GroupDetailView: View {
                 }
                 .buttonStyle(.centreSmallSecondary)
             }
-            Button("Mark paid") { settling = transfer }
+            Button("Mark paid") {
+                paidAmount = ExpenseEditingDraft.formattedAmount(transfer.amountCents)
+                settling = transfer
+            }
                 .buttonStyle(.centreSmall)
         }
         .buttonStyle(.borderless)
