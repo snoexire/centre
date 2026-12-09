@@ -32,9 +32,11 @@ struct RecordOctopusNotificationIntent: AppIntent {
     @Parameter(title: "Capture Source")
     var captureSource: CaptureSourceOption?
 
+    // Returns no text: Shortcuts would show it as its own banner (in the
+    // Dynamic Island). Centre sends its own notification instead
+    // (PaymentNotifications), which opens the payment when tapped.
     @MainActor
-    func perform() async throws
-        -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult {
         let lat = location?.location?.coordinate.latitude
         let lon = location?.location?.coordinate.longitude
         let accuracy = location?.location?.horizontalAccuracy
@@ -61,12 +63,10 @@ struct RecordOctopusNotificationIntent: AppIntent {
         }
         ShortcutReceiptStatus.recordReceipt(result: message)
         logCapture(message: message, error: nil)
+        // An MTR notification looks up station names first.
+        await PaymentNotifications.inFlight?.value
 
-        return .result(
-            dialog: IntentDialog(
-                stringLiteral: message
-            )
-        )
+        return .result()
     }
 
     @MainActor

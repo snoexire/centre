@@ -432,6 +432,8 @@ enum PaymentImportService {
         }
 
         let message: String
+        // The payment to tell people about, once it's safely saved.
+        var saved: PaymentNotifications.Payment?
 
         switch result {
         case .ignored(.journeyInProgress):
@@ -522,6 +524,17 @@ enum PaymentImportService {
                     expense.journeyStartAccuracy = start.accuracy
                 }
                 context.insert(expense)
+                saved = PaymentNotifications.Payment(
+                    id: expense.notificationID,
+                    amountInCents: expense.amountInCents,
+                    merchant: expense.merchant,
+                    latitude: expense.latitude,
+                    longitude: expense.longitude,
+                    accuracy: expense.locationAccuracy,
+                    isMTR: parsedCardPayment == nil && payment.merchant == "MTR",
+                    journeyStartLatitude: expense.journeyStartLatitude,
+                    journeyStartLongitude: expense.journeyStartLongitude
+                )
 
                 event.status = "recorded"
                 event.parserID = payment.parserID
@@ -540,9 +553,15 @@ enum PaymentImportService {
             context.rollback()
             throw error
         }
+        if let saved, notifiesPayments {
+            PaymentNotifications.schedule(saved)
+        }
 
         return message
     }
+
+    // Off in tests, so they don't post notifications.
+    static var notifiesPayments = true
     
     private static func retainLatestWaitingPayment(
         _ payment: WalletNotificationRouter.Payment,

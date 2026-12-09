@@ -32,6 +32,8 @@ struct ContentView: View {
         CentreNotificationRouter.shared
 
     @State private var cardApprovalSourceID: String?
+    // Opened from a payment notification.
+    @State private var notifiedExpense: CentreExpense?
 
     @AppStorage(OnboardingView.completedKey)
     private var onboardingCompleted = false
@@ -167,6 +169,27 @@ struct ContentView: View {
                         initialApprovalSourceID: cardApprovalSourceID
                     )
                 }
+            }
+            .navigationDestination(item: $notifiedExpense) { expense in
+                ExpenseDetailView(expense: expense)
+            }
+            .onChange(of: notificationRouter.pendingExpenseID, initial: true) { _, id in
+                guard let id else { return }
+                notificationRouter.pendingExpenseID = nil
+                var request = FetchDescriptor<CentreExpense>(
+                    predicate: #Predicate { $0.notificationID == id }
+                )
+                request.fetchLimit = 1
+                guard let expense = try? context.fetch(request).first else { return }
+                // Close whatever is covering Spending, so the payment shows.
+                showingControlPanel = false
+                showingAddExpense = false
+                showingBudgetEditor = false
+                showingBreakdown = false
+                splittingExpense = nil
+                bundlingExpense = nil
+                cardApprovalSourceID = nil
+                notifiedExpense = expense
             }
             .onChange(
                 of: notificationRouter.pendingCardSourceID,

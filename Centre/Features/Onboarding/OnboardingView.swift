@@ -670,12 +670,14 @@ private struct DoneMark: View {
 // MARK: - Automation demo
 
 // A looping picture of the Shortcuts screens: tap the automation, choose
-// Run Immediately, keep Notify When Run on. The pulse shows what to tap.
+// Run Immediately, turn off Notify When Run (otherwise Shortcuts shows its
+// own banner in the Dynamic Island; Centre sends its own notification).
+// The pulse shows what to tap.
 private struct AutomationDemo: View {
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
 
-    @State private var phase = 0 // 0 list · 1 detail · 2 Run Immediately · 3 Notify on
+    @State private var phase = 0 // 0 list · 1 detail · 2 Run Immediately · 3 Notify off
 
     var body: some View {
         VStack(spacing: 14) {
@@ -700,8 +702,7 @@ private struct AutomationDemo: View {
                 Divider().padding(.leading, 40)
                 caption(2, "Choose **Run Immediately**", active: phase == 1)
                 Divider().padding(.leading, 40)
-                // Exact wording to be confirmed after device testing.
-                caption(3, "Keep **Notify When Run** on", active: phase >= 2)
+                caption(3, "Turn off **Notify When Run**", active: phase >= 2)
             }
             .centreCard()
         }
@@ -782,14 +783,14 @@ private struct AutomationDemo: View {
                 Text("Notify When Run").font(.subheadline)
                 Spacer()
                 Capsule()
-                    .fill(Color.green)
+                    .fill(phase >= 3 ? Color(.systemGray4) : Color.green)
                     .frame(width: 46, height: 28)
-                    .overlay(alignment: .trailing) { Circle().fill(.white).padding(2) }
+                    .overlay(alignment: phase >= 3 ? .leading : .trailing) { Circle().fill(.white).padding(2) }
             }
             .padding(.horizontal, 14)
             .frame(height: 46)
             .background(Color.centreCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .modifier(TapPulse(active: phase >= 2, calm: true))
+            .modifier(TapPulse(active: phase == 2))
             .padding(.horizontal, 12)
             Spacer(minLength: 0)
         }

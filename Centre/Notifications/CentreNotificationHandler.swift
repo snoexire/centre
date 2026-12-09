@@ -10,6 +10,8 @@ final class CentreNotificationRouter: ObservableObject {
     static let shared = CentreNotificationRouter()
 
     @Published var pendingCardSourceID: String?
+    // A recorded payment whose notification was tapped.
+    @Published var pendingExpenseID: String?
 
     private init() {}
 }
@@ -71,8 +73,16 @@ final class CentreAppDelegate: NSObject,
             return
         }
 
-        guard let sourceID = response.notification.request.content
-            .userInfo[CardDiscoveryNotifications.sourceIDKey] as? String else {
+        let userInfo = response.notification.request.content.userInfo
+        if let expenseID = userInfo[PaymentNotifications.expenseIDKey] as? String {
+            Task { @MainActor in
+                CentreNotificationRouter.shared.pendingExpenseID = expenseID
+                completionHandler()
+            }
+            return
+        }
+
+        guard let sourceID = userInfo[CardDiscoveryNotifications.sourceIDKey] as? String else {
             completionHandler()
             return
         }
