@@ -19,4 +19,7 @@ Codex (ChatGPT Pro) also works on this repo, from AGENTS.md. Claude plans, Codex
 - /plan-task writes the brief to tasks/next.md; the user then tells Codex "do tasks/next.md".
 - The **codex-prompt** agent (Sonnet) gives the exact prompt to paste into Codex, with the branch name.
 - Codex works on its own git branch. Don't edit the same files at the same time.
+- The **task-router** agent (Haiku) says whether a task should go to Codex or Claude.
+- Before any code task, run task-router first, tell the user its verdict, and wait for them to choose Claude or Codex before editing.
+- The **commit-organizer** agent (Sonnet) splits Codex and Claude changes into separate commits, only when the user asks to commit. It never pushes.
 - When Codex is done, read its "Codex report" in tasks/next.md and review the diff (git diff). Treat its output as claims to verify, then run build-runner.
