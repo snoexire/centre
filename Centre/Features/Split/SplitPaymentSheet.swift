@@ -5,8 +5,36 @@ import SwiftData
 // group or one person. Picking one opens Add expense filled in from the
 // payment (name, amount, date, you paid). The payment itself stays in your
 // spending and is never shared.
+//
+// With several payments (Select → Split, or a bundle), picking a group or
+// person puts them all there, greyed out and not counted, until you
+// choose how each is split (PendingSplitSection).
 struct SplitPaymentSheet: View {
-    let expense: CentreExpense
+    let expenses: [CentreExpense]
+    // Shown on the waiting payments: "Added from Transactions".
+    var source = "Transactions"
+    var onDone: () -> Void = {}
+
+    init(expense: CentreExpense, onDone: @escaping () -> Void = {}) {
+        self.expenses = [expense]
+        self.onDone = onDone
+    }
+
+    init(expenses: [CentreExpense], source: String = "Transactions", onDone: @escaping () -> Void = {}) {
+        self.expenses = expenses
+        self.source = source
+        self.onDone = onDone
+    }
+
+    // A payment already waiting in a group goes straight to its split.
+    private var waitingGroup: UUID? {
+        guard !isMany, expense.isWaitingForSplit, let text = expense.splitGroupID,
+              let id = UUID(uuidString: text), store.groups[id] != nil else { return nil }
+        return id
+    }
+
+    private var expense: CentreExpense { expenses[0] }
+    private var isMany: Bool { expenses.count > 1 }
 
     @Environment(SplitStore.self)
     private var store
@@ -40,7 +68,7 @@ struct SplitPaymentSheet: View {
 
     // The group expense made from this payment, if it still exists.
     private var linked: (groupID: UUID, expense: SplitExpense)? {
-        guard let groupText = expense.splitGroupID,
+        guard !isMany, let groupText = expense.splitGroupID,
               let expenseText = expense.splitExpenseID,
               let groupID = UUID(uuidString: groupText),
               let expenseID = UUID(uuidString: expenseText),
@@ -68,6 +96,12 @@ struct SplitPaymentSheet: View {
                         editing: linked.expense,
                         onSaved: { _ in dismiss() }
                     )
+                } else if let waitingGroup {
+                    AddSplitExpenseView(
+                        groupID: waitingGroup,
+                        prefill: SplitPrefill(expense: expense),
+                        onSaved: { saved in link(saved, groupID: waitingGroup) }
+                    )
                 } else {
                     chooser
                 }
@@ -89,7 +123,7 @@ struct SplitPaymentSheet: View {
         }
         .sheet(isPresented: $creatingGroup) {
             NavigationStack {
-                NewGroupView(onCreated: { path.append($0) })
+                NewGroupView(onCreated: { open($0) })
             }
         }
     }
@@ -100,19 +134,19 @@ struct SplitPaymentSheet: View {
         List {
             Section {
                 VStack(spacing: 2) {
-                    Text(Self.whenText(
+                    Text(isMany ? "\(expenses.count) payments" : Self.whenText(
                         place: ExpensePlaceAnnotation.displayText(in: expense.merchant),
                         date: expense.date
                     ))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    Text(hkd(expense.amountInCents))
+                    Text(hkd(expenses.reduce(0) { $0 + $1.amountInCents }))
                         .font(.system(size: 40, weight: .bold))
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
-                    Text("Who are you splitting it with?")
+                    Text(isMany ? "Who are you splitting them with?" : "Who are you splitting it with?")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .padding(.top, 2)
@@ -191,20 +225,24 @@ struct SplitPaymentSheet: View {
         Section {
             ForEach(Self.recentGroups(in: store), id: \.group?.id) { ledger in
                 if let group = ledger.group {
-                    NavigationLink(value: group.id) {
-                        HStack(spacing: 12) {
-                            AvatarStack(members: Self.others(in: ledger, me: store.me(in: group.id)))
-                                .frame(width: 76, alignment: .leading)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(group.name)
-                                    .font(.body.weight(.semibold))
-                                    .lineLimit(1)
-                                Text(Self.groupDetail(ledger))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
+                    let row = HStack(spacing: 12) {
+                        AvatarStack(members: Self.others(in: ledger, me: store.me(in: group.id)))
+                            .frame(width: 76, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(group.name)
+                                .font(.body.weight(.semibold))
+                                .lineLimit(1)
+                            Text(Self.groupDetail(ledger))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
-                        .padding(.vertical, 2)
+                    }
+                    .padding(.vertical, 2)
+                    if isMany {
+                        Button { open(group.id) } label: { row.contentShape(Rectangle()) }
+                            .tint(.primary)
+                    } else {
+                        NavigationLink(value: group.id) { row }
                     }
                 }
             }
@@ -262,7 +300,7 @@ struct SplitPaymentSheet: View {
                let other = store.groups[existing]?.other(than: store.me(in: existing)) {
                 store.link(other.id, to: id, in: existing)
             }
-            path.append(existing)
+            open(existing)
             return
         }
         let groupID = store.createGroup(
@@ -272,14 +310,39 @@ struct SplitPaymentSheet: View {
             friends: friend.isOnCentre ? [friend] : [],
             pair: true
         )
-        newPairGroup = groupID
-        path.append(groupID)
+        if !isMany { newPairGroup = groupID }
+        open(groupID)
+    }
+
+    // One payment: fill in Add expense. Several: put them all in now.
+    private func open(_ groupID: UUID) {
+        if isMany {
+            splitAll(into: groupID)
+        } else {
+            path.append(groupID)
+        }
+    }
+
+    // The payments wait in the group, on this phone only, until you choose
+    // how each is split. Nothing is shared or counted yet. Payments already
+    // split or waiting somewhere are left alone.
+    private func splitAll(into groupID: UUID) {
+        for payment in expenses where payment.splitGroupID == nil {
+            payment.splitGroupID = groupID.uuidString
+            payment.splitExpenseID = nil
+            payment.splitSource = source
+        }
+        try? context.save()
+        onDone()
+        dismiss()
     }
 
     private func link(_ saved: SplitExpense, groupID: UUID) {
         expense.splitGroupID = groupID.uuidString
         expense.splitExpenseID = saved.id.uuidString
+        expense.splitSource = nil
         try? context.save()
+        onDone()
         if let next = Self.letKnow(about: saved, groupID: groupID, in: store) {
             path = []
             letKnow = next

@@ -10,6 +10,8 @@ struct SplitHomeView: View {
 
     @State private var creatingGroup = false
     @State private var joining = false
+    // A settled group or personal split swiped to leave or delete.
+    @State private var leaving: UUID?
 
     // Your balance in every group: positive is owed to you.
     private var myBalances: [Int] {
@@ -121,6 +123,11 @@ struct SplitHomeView: View {
                             } label: {
                                 PersonRow(ledger: ledger, me: store.me(in: group.id))
                             }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                if store.isSettled(group.id) {
+                                    Button("Delete", systemImage: "trash", role: .destructive) { leaving = group.id }
+                                }
+                            }
                         }
                     }
                 }
@@ -136,6 +143,13 @@ struct SplitHomeView: View {
                             } label: {
                                 GroupRow(ledger: ledger, me: store.me(in: group.id))
                             }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                if store.isSettled(group.id) {
+                                    Button("Leave", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                                        leaving = group.id
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -145,6 +159,29 @@ struct SplitHomeView: View {
         .listSectionSpacing(12)
         .scrollContentBackground(.hidden)
         .navigationLinkIndicatorVisibility(.hidden)
+        .confirmationDialog(
+            leavingTitle, isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }),
+            titleVisibility: .visible, presenting: leaving
+        ) { id in
+            Button(leavingIsPair ? "Delete split" : "Leave group", role: .destructive) { store.leave(id) }
+        } message: { _ in
+            Text(leavingIsPair
+                 ? "You're settled up. It's removed from your list on this iPhone."
+                 : "You're settled up, so you can leave. The group carries on for everyone else.")
+        }
+    }
+
+    private var leavingIsPair: Bool {
+        leaving.flatMap { store.groups[$0] }.map { store.isPair($0) } ?? false
+    }
+
+    private var leavingTitle: String {
+        guard let id = leaving, let ledger = store.groups[id] else { return "" }
+        if store.isPair(ledger) {
+            let other = ledger.other(than: store.me(in: id))?.displayName ?? ledger.group?.name ?? "them"
+            return "Delete your split with \(other)?"
+        }
+        return "Leave \(ledger.group?.name ?? "this group")?"
     }
 
     private func heading(_ title: String) -> some View {

@@ -19,16 +19,25 @@ struct TransactionListView: View {
     // A place from the breakdown's Places view (PlaceRanking.name).
     var place: String? = nil
 
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
+
     @Query(sort: \CentreExpense.date, order: .reverse)
     private var expenses: [CentreExpense]
 
     @State private var deleteError: String?
     @State private var recordsPendingDeletion: [CentreExpense] = []
     @State private var showingDeleteConfirmation = false
-    @State private var splittingExpense: CentreExpense?
+    @State private var splitting: [CentreExpense] = []
     @State private var bundling: [CentreExpense] = []
     @State private var selecting = false
     @State private var selection = Set<PersistentIdentifier>()
+    @State private var openedExpense: CentreExpense?
+    // Haptic triggers: a hold, and payments saved to a bundle.
+    @State private var holds = 0
+    @State private var bundled = 0
+    // The payment a hold selected; its own selection tick is skipped.
+    @State private var heldID: PersistentIdentifier?
 
     private var selectedExpenses: [CentreExpense] {
         filtered.filter { selection.contains($0.persistentModelID) }
@@ -75,17 +84,28 @@ struct TransactionListView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(filtered) { expense in
-                        NavigationLink {
-                            ExpenseDetailView(expense: expense)
-                        } label: {
-                            ExpenseRow(expense: expense)
+                        Group {
+                            if selecting {
+                                ExpenseRow(expense: expense)
+                            } else {
+                                HoldToSelectRow {
+                                    openedExpense = expense
+                                } onHold: {
+                                    holds += 1
+                                    beginSelecting(with: expense.persistentModelID)
+                                } label: {
+                                    ExpenseRow(expense: expense)
+                                }
+                            }
                         }
+                        // Only the selection circles while selecting.
+                        .deleteDisabled(selecting)
                         .swipeActions(
                             edge: .leading,
                             allowsFullSwipe: true
                         ) {
                             Button {
-                                splittingExpense = expense
+                                splitting = [expense]
                             } label: {
                                 Label("Split", image: "SplitGlyph")
                             }
@@ -126,9 +146,29 @@ struct TransactionListView: View {
         .navigationLinkIndicatorVisibility(.hidden)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $splittingExpense) { expense in
-            SplitPaymentSheet(expense: expense)
+        .sheet(isPresented: Binding(
+            get: { !splitting.isEmpty },
+            set: { if !$0 { splitting = [] } }
+        )) {
+            SplitPaymentSheet(expenses: splitting) {
+                bundled += 1
+                selecting = false
+                selection.removeAll()
+            }
         }
+        .navigationDestination(item: $openedExpense) { expense in
+            ExpenseDetailView(expense: expense)
+        }
+        // The bottom bar takes the tab bar's place while selecting.
+        .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
+        .sensoryFeedback(.impact(weight: .medium), trigger: holds)
+        .sensoryFeedback(trigger: selection) { old, new in
+            // Done clears without a tick; the hold already gave its own.
+            if new.isEmpty || new == old { return nil }
+            if old.isEmpty, new.count == 1, new.first == heldID { return nil }
+            return .selection
+        }
+        .sensoryFeedback(.success, trigger: bundled)
         .environment(\.editMode, .constant(selecting ? .active : .inactive))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -147,21 +187,23 @@ struct TransactionListView: View {
                         bundling = selectedExpenses
                     }
                     .disabled(selection.isEmpty)
-
-                    Spacer()
-
-                    Text(selection.isEmpty ? "Select payments" : "\(selection.count) · \(hkd(selectedExpenses.reduce(0) { $0 + $1.amountInCents }))")
-                        .font(.footnote)
-                        .monospacedDigit()
-
-                    Spacer()
+                }
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    SelectionCountPill(count: selection.count,
+                                       cents: selectedExpenses.reduce(0) { $0 + $1.amountInCents })
+                }
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItemGroup(placement: .bottomBar) {
 
                     Button {
-                        splittingExpense = selectedExpenses.first
+                        splitting = selectedExpenses
                     } label: {
                         Label("Split", image: "SplitGlyph")
                     }
-                    .disabled(selection.count != 1)
+                    .tint(.indigo)
+                    .disabled(selection.isEmpty)
 
                     Button("Delete", systemImage: "trash", role: .destructive) {
                         requestDeletion(selectedExpenses)
@@ -175,6 +217,7 @@ struct TransactionListView: View {
             set: { if !$0 { bundling = [] } }
         )) {
             BundlePickerSheet(expenses: bundling) {
+                bundled += 1
                 selecting = false
                 selection.removeAll()
             }
@@ -228,6 +271,14 @@ struct TransactionListView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(deleteError ?? "")
+        }
+    }
+
+    private func beginSelecting(with id: PersistentIdentifier) {
+        heldID = id
+        withAnimation(reduceMotion ? nil : .default) {
+            selecting = true
+            selection = [id]
         }
     }
 

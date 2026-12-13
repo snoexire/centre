@@ -44,6 +44,7 @@ struct ContentView: View {
     @State private var expensePendingDeletion: CentreExpense?
     @State private var splittingExpense: CentreExpense?
     @State private var bundlingExpense: CentreExpense?
+    @State private var bundled = 0
 
 
     // The budget ring's animated state, and whether it's being held.
@@ -127,8 +128,9 @@ struct ContentView: View {
                 SplitPaymentSheet(expense: expense)
             }
             .sheet(item: $bundlingExpense) { expense in
-                BundlePickerSheet(expenses: [expense])
+                BundlePickerSheet(expenses: [expense]) { bundled += 1 }
             }
+            .sensoryFeedback(.success, trigger: bundled)
             .navigationDestination(isPresented: $showingBreakdown) {
                 MonthlyBreakdownView(month: selectedMonth)
             }

@@ -272,6 +272,7 @@ struct BundleListView: View {
     private var splitStore
 
     @State private var creating = false
+    @State private var splittingBundle: CentreBundle?
 
     var body: some View {
         Group {
@@ -288,7 +289,7 @@ struct BundleListView: View {
                 List {
                     Section {
                         Label {
-                            Text("In Spending, swipe right on a payment and tap Bundle, or tap Select in See all.")
+                            Text("In Spending, swipe right on a payment and tap Bundle, or hold one in See all. Swipe right on a bundle to split it.")
                         } icon: {
                             Image(systemName: "hand.tap")
                         }
@@ -303,16 +304,29 @@ struct BundleListView: View {
                     }
 
                     ForEach(bundles) { bundle in
+                        let items = expenses.filter { $0.bundleID == bundle.id }
                         Section {
                             NavigationLink {
                                 BundleDetailView(bundle: bundle)
                             } label: {
                                 BundleCard(
                                     name: bundle.name,
-                                    figures: figures(for: bundle)
+                                    figures: figures(for: bundle),
+                                    splitCount: items.splitGroupCount
                                 )
                             }
                             .listRowInsets(EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18))
+                            // Swipe right to split the whole bundle.
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                if !items.unsplit.isEmpty {
+                                    Button {
+                                        splittingBundle = bundle
+                                    } label: {
+                                        Label("Split", image: "SplitGlyph")
+                                    }
+                                    .tint(.indigo)
+                                }
+                            }
                         }
                     }
                 }
@@ -333,6 +347,12 @@ struct BundleListView: View {
             NavigationStack {
                 BundleEditor { _ in creating = false }
             }
+        }
+        .sheet(item: $splittingBundle) { bundle in
+            SplitPaymentSheet(
+                expenses: expenses.filter { $0.bundleID == bundle.id }.unsplit,
+                source: bundle.name
+            )
         }
     }
 
@@ -393,6 +413,7 @@ nonisolated struct BundleFigures: Equatable {
 struct BundleCard: View {
     let name: String
     let figures: BundleFigures
+    var splitCount = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -406,48 +427,47 @@ struct BundleCard: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                if figures.hasSplit {
-                    HStack(spacing: 6) {
-                        Image("SplitGlyph")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 16, height: 16)
-                        Text("Split")
-                    }
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color(.tertiarySystemFill), in: Capsule())
-                } else {
-                    Text(hkd(figures.costCents))
-                        .font(.headline.bold())
-                        .monospacedDigit()
-                }
+                Text(hkd(figures.costCents))
+                    .font(.headline.bold())
+                    .monospacedDigit()
             }
 
             if figures.costCents > 0 {
                 CategoryBar(parts: figures.summary.byCategory.map { ($0.label, $0.cents) }, height: 8, fills: true)
             }
 
-            if figures.hasSplit {
-                HStack(alignment: .top) {
-                    figure("Cost you", hkdWhole(figures.costCents))
-                    figure("Your share", hkdWhole(figures.myShareCents))
-                    figure("To get back", hkdWhole(figures.owedBackCents),
-                           color: figures.owedBackCents > 0 ? .moneyOwed : .primary)
-                }
+            if splitCount > 0 {
+                BundleSplitCount(count: splitCount)
             }
         }
         .accessibilityElement(children: .combine)
     }
+}
 
-    private func figure(_ title: String, _ value: String, color: Color = .primary) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.body.bold()).monospacedDigit().foregroundStyle(color)
+// "In 2 splits", for a bundle whose payments are in Split groups.
+struct BundleSplitCount: View {
+    let count: Int
+
+    var body: some View {
+        Label {
+            Text(count == 1 ? "In 1 split" : "In \(count) splits")
+        } icon: {
+            Image("SplitGlyph")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 14, height: 14)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(.indigo)
     }
+}
+
+extension Array where Element == CentreExpense {
+    // How many Split groups these payments are in (split or waiting).
+    var splitGroupCount: Int { Set(compactMap(\.splitGroupID)).count }
+    // Payments not split yet and not waiting in a group.
+    var unsplit: [CentreExpense] { filter { $0.splitGroupID == nil } }
 }
 
 // MARK: - Bundle page
@@ -468,6 +488,24 @@ struct BundleDetailView: View {
 
     @State private var editing = false
     @State private var confirmingDelete = false
+    // The payments the Split sheet is open for: the whole bundle, one
+    // swiped payment or the selected ones.
+    @State private var splitting: [CentreExpense] = []
+    @State private var opened: CentreExpense?
+    @State private var showingSplits = false
+    @State private var showingDays = false
+
+    // Hold a payment to select several, like See all.
+    @State private var selecting = false
+    @State private var selection = Set<PersistentIdentifier>()
+    @State private var heldID: PersistentIdentifier?
+    @State private var holds = 0
+    @State private var finished = 0
+
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
+
+    private var selected: [CentreExpense] { payments.filter { selection.contains($0.persistentModelID) } }
 
     init(bundle: CentreBundle) {
         self.bundle = bundle
@@ -485,7 +523,7 @@ struct BundleDetailView: View {
 
     var body: some View {
         let summary = summary
-        List {
+        List(selection: $selection) {
             Section {
                 VStack(spacing: 12) {
                     bundle.tile(size: 84)
@@ -498,47 +536,35 @@ struct BundleDetailView: View {
                     Text(subtitle(summary))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    if payments.splitGroupCount > 0 {
+                        Button { showingSplits = true } label: {
+                            HStack(spacing: 4) {
+                                BundleSplitCount(count: payments.splitGroupCount)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(.indigo)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.indigo.opacity(0.12), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Shows the splits these payments are in")
+                    }
+                    if summary.totalCents > 0 {
+                        CategoryBar(parts: summary.byCategory.map { ($0.label, $0.cents) }, height: 8, fills: true)
+                            .padding(.top, 4)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
             }
             .listRowBackground(Color.clear)
 
-            let figures = BundleFigures(payments: payments.map { expense in
-                let split = SplitSummary(expense: expense, store: splitStore)
-                return .init(cents: expense.amountInCents, category: expense.category, date: expense.date,
-                             myShareCents: split?.myShareCents, owedBackCents: split?.owedBackCents)
-            })
-            if figures.hasSplit {
-                Section {
-                    HStack(alignment: .top) {
-                        splitFigure("Cost you", figures.costCents, color: .primary)
-                        splitFigure("Your share", figures.myShareCents, color: .primary)
-                        splitFigure("To get back", figures.owedBackCents,
-                                    color: figures.owedBackCents > 0 ? .moneyOwed : .primary)
-                    }
-                    .accessibilityElement(children: .combine)
-                } footer: {
-                    Text("Cost you is what you paid. To get back is what friends owe you for these payments.")
-                }
-            }
-
             if summary.byCategory.count > 1 {
                 Section("By category") {
                     ForEach(summary.byCategory) { part in
                         categoryRow(part, total: summary.totalCents)
-                    }
-                }
-            }
-
-            if summary.byDay.count > 1 {
-                Section("By day") {
-                    ForEach(summary.byDay, id: \.day) { day in
-                        LabeledContent(
-                            day.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)),
-                            value: hkd(day.cents)
-                        )
-                        .monospacedDigit()
                     }
                 }
             }
@@ -549,10 +575,27 @@ struct BundleDetailView: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(payments) { expense in
-                    NavigationLink {
-                        ExpenseDetailView(expense: expense)
-                    } label: {
-                        ExpenseRow(expense: expense)
+                    Group {
+                        if selecting {
+                            ExpenseRow(expense: expense)
+                        } else {
+                            HoldToSelectRow {
+                                opened = expense
+                            } onHold: {
+                                holds += 1
+                                beginSelecting(with: expense.persistentModelID)
+                            } label: {
+                                ExpenseRow(expense: expense)
+                            }
+                        }
+                    }
+                    .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                        Button {
+                            splitting = [expense]
+                        } label: {
+                            Label("Split", image: "SplitGlyph")
+                        }
+                        .tint(.indigo)
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button {
@@ -565,25 +608,116 @@ struct BundleDetailView: View {
                     }
                 }
             }
+
+            // Folded away by default; tap the header to open.
+            if summary.byDay.count > 1 {
+                Section {
+                    if showingDays {
+                        ForEach(summary.byDay, id: \.day) { day in
+                            LabeledContent(
+                                day.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)),
+                                value: hkd(day.cents)
+                            )
+                            .monospacedDigit()
+                        }
+                    }
+                } header: {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .snappy) { showingDays.toggle() }
+                    } label: {
+                        HStack {
+                            Text("By day")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .rotationEffect(.degrees(showingDays ? 90 : 0))
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(showingDays ? "Open" : "Closed")
+                }
+            }
         }
         .navigationLinkIndicatorVisibility(.hidden)
         .navigationTitle(bundle.name)
         .navigationBarTitleDisplayMode(.inline)
+        .environment(\.editMode, .constant(selecting ? .active : .inactive))
+        .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("More", systemImage: "ellipsis") {
-                    Button("Edit Bundle", systemImage: "pencil") { editing = true }
-                    Button("Delete Bundle", systemImage: "trash", role: .destructive) {
-                        confirmingDelete = true
+                if selecting {
+                    Button("Done") { endSelecting() }
+                } else {
+                    Menu("More", systemImage: "ellipsis") {
+                        if !payments.isEmpty {
+                            Button("Select", systemImage: "checkmark.circle") { withAnimation { selecting = true } }
+                        }
+                        Button("Edit Bundle", systemImage: "pencil") { editing = true }
+                        Button("Delete Bundle", systemImage: "trash", role: .destructive) {
+                            confirmingDelete = true
+                        }
                     }
                 }
             }
+            if selecting {
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Button("Remove", systemImage: "minus.circle") {
+                        for expense in selected { expense.bundleID = nil }
+                        try? context.save()
+                        endSelecting()
+                    }
+                    .tint(.red)
+                    .disabled(selection.isEmpty)
+                }
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    SelectionCountPill(count: selection.count,
+                                       cents: selected.reduce(0) { $0 + $1.amountInCents })
+                }
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItemGroup(placement: .bottomBar) {
+
+                    Button {
+                        splitting = selected
+                    } label: {
+                        Label("Split", image: "SplitGlyph")
+                    }
+                    .tint(.indigo)
+                    .disabled(selection.isEmpty)
+                }
+            }
+        }
+        .navigationDestination(item: $opened) { expense in
+            ExpenseDetailView(expense: expense)
+        }
+        .navigationDestination(isPresented: $showingSplits) {
+            BundleSplitsView(bundleName: bundle.name, payments: payments)
         }
         .sheet(isPresented: $editing) {
             NavigationStack {
                 BundleEditor(bundle: bundle) { _ in editing = false }
             }
         }
+        // The whole bundle, the selected payments or one swiped payment.
+        // Several wait in the group you pick until you set their split.
+        .sheet(isPresented: Binding(
+            get: { !splitting.isEmpty },
+            set: { if !$0 { splitting = [] } }
+        )) {
+            SplitPaymentSheet(expenses: splitting, source: bundle.name) {
+                finished += 1
+                endSelecting()
+            }
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: holds)
+        .sensoryFeedback(trigger: selection) { old, new in
+            if new.isEmpty || new == old { return nil }
+            if old.isEmpty, new.count == 1, new.first == heldID { return nil }
+            return .selection
+        }
+        .sensoryFeedback(.success, trigger: finished)
         .alert("Delete \(bundle.name)?", isPresented: $confirmingDelete) {
             Button("Delete Bundle", role: .destructive) { deleteBundle() }
             Button("Cancel", role: .cancel) {}
@@ -621,12 +755,19 @@ struct BundleDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func splitFigure(_ title: String, _ cents: Int, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(hkd(cents)).font(.body.bold()).monospacedDigit().foregroundStyle(color)
+    private func beginSelecting(with id: PersistentIdentifier) {
+        heldID = id
+        withAnimation(reduceMotion ? nil : .default) {
+            selecting = true
+            selection = [id]
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func endSelecting() {
+        withAnimation(reduceMotion ? nil : .default) {
+            selecting = false
+            selection.removeAll()
+        }
     }
 
     private func deleteBundle() {

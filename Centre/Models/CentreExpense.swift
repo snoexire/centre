@@ -25,6 +25,13 @@ final class CentreExpense {
     // the group expense made from it. The payment itself stays private.
     var splitGroupID: String? = nil
     var splitExpenseID: String? = nil
+    // Put in a group several at once, before choosing how it's split:
+    // where it came from ("Transactions" or a bundle's name). While
+    // splitGroupID is set and splitExpenseID isn't, it waits on this
+    // phone only and isn't counted in the group.
+    var splitSource: String? = nil
+
+    var isWaitingForSplit: Bool { splitGroupID != nil && splitExpenseID == nil }
 
     // The bundle this payment is in (CentreBundle.id), if any.
     var bundleID: String? = nil

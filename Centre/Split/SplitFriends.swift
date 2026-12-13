@@ -41,7 +41,98 @@ nonisolated struct SplitFriend: Identifiable, Equatable {
     }
 }
 
+nonisolated struct GuestLinkTarget {
+    let member: SplitMember
+    let group: SplitGroup
+    let participantID: String
+}
+
+// Keep the original member and group together. Two guests called Leo
+// can belong to different splits, even though Friends shows one name.
+nonisolated struct GuestLinkCandidate: Identifiable {
+    let member: SplitMember
+    let group: SplitGroup
+    let isPair: Bool
+    let participantIDs: Set<String>
+
+    var id: UUID { member.id }
+    var firstName: String { String(member.displayName.split(whereSeparator: \.isWhitespace).first ?? "") }
+
+    func canLink(to participantID: String) -> Bool {
+        !member.isOnCentre && !participantIDs.contains(participantID)
+    }
+
+    // Prefer personal splits, then a full match, keeping the newest
+    // group first for ties. A shared first name alone isn't enough when
+    // the guest also has a surname.
+    static func bestMatch(for name: String, participantID: String, in guests: [Self],
+                          dismissed: [UUID: Set<String>]) -> Self? {
+        func key(_ name: String) -> String {
+            name.filter { !$0.isWhitespace }.lowercased()
+        }
+        let full = key(name)
+        guard let first = name.split(whereSeparator: \.isWhitespace).first?.lowercased() else { return nil }
+        var best: Self?
+        var bestRank = -1
+        for guest in guests where guest.canLink(to: participantID) && dismissed[guest.id]?.contains(participantID) != true {
+            let guestName = key(guest.member.displayName)
+            guard guestName == full || guestName == first else { continue }
+            let rank = (guest.isPair ? 2 : 0) + (guestName == full ? 1 : 0)
+            if rank > bestRank {
+                best = guest
+                bestRank = rank
+            }
+        }
+        return best
+    }
+}
+
 extension SplitStore {
+    func linkTarget(_ memberID: UUID, in groupID: UUID) -> GuestLinkTarget? {
+        guard let ledger = groups[groupID], let group = ledger.group, !group.archived,
+              !leftGroups.contains(groupID), let me = me(in: groupID), memberID != me,
+              let member = ledger.members[memberID], let id = participantID(of: member, in: groupID) else { return nil }
+        return GuestLinkTarget(member: member, group: group, participantID: id)
+    }
+
+    func linkCandidates(except groupID: UUID) -> [GuestLinkCandidate] {
+        var guests: [GuestLinkCandidate] = []
+        for ledger in sortedGroups {
+            guard let group = ledger.group, group.id != groupID, let me = me(in: group.id) else { continue }
+            let ids = Set(ledger.members.values.compactMap { participantID(of: $0, in: group.id) })
+            for member in ledger.members.values where member.id != me && !member.isOnCentre {
+                guests.append(GuestLinkCandidate(member: member, group: group, isPair: ledger.isPair(me: me),
+                                                 participantIDs: ids))
+            }
+        }
+        return guests
+    }
+
+    // Recheck the identities and the split described on the sheet in
+    // case either group refreshed while the user was deciding.
+    func canLink(_ guest: GuestLinkCandidate, to target: GuestLinkTarget) -> Bool {
+        guard let current = linkTarget(target.member.id, in: target.group.id),
+              current.participantID == target.participantID,
+              current.member.displayName == target.member.displayName else { return false }
+        return linkCandidates(except: target.group.id).contains {
+            $0.group.id == guest.group.id && $0.id == guest.id && $0.canLink(to: target.participantID)
+                && $0.member.displayName == guest.member.displayName && $0.isPair == guest.isPair
+                && $0.group.name == guest.group.name
+        }
+    }
+
+    // The manual list follows Friends, including guests dismissed as
+    // suggestions. Prefer their personal split if Friends found a newer group.
+    func manualLinkCandidates(except groupID: UUID, to participantID: String) -> [GuestLinkCandidate] {
+        let guests = linkCandidates(except: groupID).filter { $0.canLink(to: participantID) }
+        return friends(except: groupID).filter { !$0.isOnCentre }.compactMap { friend in
+            if let pair = pairGroup(with: friend), let guest = guests.first(where: { $0.group.id == pair }) {
+                return guest
+            }
+            return guests.first { $0.id == friend.memberID }
+        }
+    }
+
     // A member's hidden iCloud ID. The host of a group you joined was added
     // before sharing, so theirs is the owner of the group's iCloud zone.
     func participantID(of member: SplitMember, in groupID: UUID) -> String? {
@@ -146,6 +237,29 @@ extension SplitStore {
     // the group is shared with them.
     func member(for friend: SplitFriend) -> SplitMember {
         SplitMember(displayName: friend.name, isGuest: !friend.isOnCentre, participantID: friend.participantID)
+    }
+}
+
+extension SplitStore {
+    // A split with one person is the two of you's own personal split, not a
+    // group. Opens the one you already have (and shares it if they're on
+    // Centre now), or makes it the first time.
+    @discardableResult
+    func personalSplit(with friend: SplitFriend, myName: String) -> UUID {
+        if let existing = pairGroup(with: friend) {
+            if let id = friend.participantID,
+               let other = groups[existing]?.other(than: me(in: existing)) {
+                link(other.id, to: id, in: existing)
+            }
+            return existing
+        }
+        return createGroup(
+            name: friend.name,
+            myName: myName,
+            guests: friend.isOnCentre ? [] : [friend.name],
+            friends: friend.isOnCentre ? [friend] : [],
+            pair: true
+        )
     }
 }
 

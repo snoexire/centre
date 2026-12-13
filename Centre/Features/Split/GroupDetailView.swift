@@ -1,3 +1,5 @@
+import Foundation
+import SwiftData
 import SwiftUI
 
 // One group: who's in it, where you stand, who pays whom, and the
@@ -15,6 +17,10 @@ struct GroupDetailView: View {
     private var dismiss
 
     @State private var editing: SplitExpense?
+    // A waiting payment (PendingSplitSection) whose split you're setting.
+    @State private var settingSplit: CentreExpense?
+    @Environment(\.modelContext)
+    private var modelContext
     @State private var addingExpense = false
     @State private var addingPeople = false
     @State private var renaming = false
@@ -24,7 +30,9 @@ struct GroupDetailView: View {
     @State private var renamingMember: SplitMember?
     @State private var memberName = ""
     @State private var confirmingLeave = false
+    @State private var notSettled = false
     @State private var inviting = false
+    @State private var pickingGuestFor: UUID?
     // A guest, and who in the group they turned out to be.
     @State private var merging: (guest: SplitMember, into: SplitMember)?
 
@@ -57,6 +65,7 @@ struct GroupDetailView: View {
     private func content(_ ledger: SplitLedger, group: SplitGroup, summary: GroupSummary) -> some View {
         let me = summary.me
         let others = orderedMembers(ledger, me: me).filter { $0.id != me }
+        let guests = store.linkCandidates(except: groupID)
         let transfers = summary.transfers
 
         return List {
@@ -70,11 +79,22 @@ struct GroupDetailView: View {
                     .listRowBackground(Color.clear)
             }
 
+            PendingSplitSection(groupID: groupID, setting: $settingSplit)
+
             if !others.isEmpty {
                 heading("Balances")
                 Section {
                     ForEach(others) { member in
-                        balanceRow(member, summary: summary, ledger: ledger)
+                        let target = store.linkTarget(member.id, in: groupID)
+                        VStack(alignment: .leading, spacing: 12) {
+                            balanceRow(member, summary: summary, ledger: ledger, target: target)
+                            if let target, let guest = GuestLinkCandidate.bestMatch(
+                                for: member.displayName, participantID: target.participantID,
+                                in: guests, dismissed: store.dismissedLinks
+                            ) {
+                                GuestLinkCard(target: target, guest: guest)
+                            }
+                        }
                     }
                 }
             }
@@ -118,6 +138,13 @@ struct GroupDetailView: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(12)
         .navigationLinkIndicatorVisibility(.hidden)
+        .navigationDestination(item: $pickingGuestFor) { memberID in
+            if let target = store.linkTarget(memberID, in: groupID) {
+                GuestLinkPicker(target: target)
+            } else {
+                ContentUnavailableView("Member unavailable", systemImage: "person.slash")
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -132,10 +159,11 @@ struct GroupDetailView: View {
                         }
                     }
                     Divider()
-                    Button("Leave group", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                        confirmingLeave = true
+                    Button(ledger.isPair(me: me) ? "Delete split" : "Leave group",
+                           systemImage: ledger.isPair(me: me) ? "trash" : "rectangle.portrait.and.arrow.right",
+                           role: .destructive) {
+                        if summary.myNet == 0 { confirmingLeave = true } else { notSettled = true }
                     }
-                    .disabled(summary.myNet != 0)
                 }
             }
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
@@ -146,6 +174,18 @@ struct GroupDetailView: View {
         }
         .sheet(isPresented: $addingExpense) {
             NavigationStack { AddSplitExpenseView(groupID: groupID) }
+        }
+        .sheet(item: $settingSplit) { payment in
+            NavigationStack {
+                AddSplitExpenseView(
+                    groupID: groupID,
+                    prefill: SplitPrefill(expense: payment),
+                    onSaved: { saved in
+                        PendingSplitSection.finish(payment, saved: saved, context: modelContext)
+                        settingSplit = nil
+                    }
+                )
+            }
         }
         .sheet(item: $editing) { expense in
             NavigationStack { AddSplitExpenseView(groupID: groupID, editing: expense) }
@@ -162,13 +202,27 @@ struct GroupDetailView: View {
             Button("Save") { store.rename(groupID, to: newName) }
             Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog("Leave \(group.name)?", isPresented: $confirmingLeave, titleVisibility: .visible) {
-            Button("Leave group", role: .destructive) {
+        .confirmationDialog(
+            ledger.isPair(me: me)
+                ? "Delete your split with \(ledger.other(than: me).map { firstName($0.displayName) } ?? group.name)?"
+                : "Leave \(group.name)?",
+            isPresented: $confirmingLeave, titleVisibility: .visible
+        ) {
+            Button(ledger.isPair(me: me) ? "Delete split" : "Leave group", role: .destructive) {
                 store.leave(groupID)
                 dismiss()
             }
         } message: {
-            Text("You're settled up, so you can leave. The group carries on for everyone else.")
+            Text(ledger.isPair(me: me)
+                 ? "You're settled up. It's removed from your list on this iPhone."
+                 : "You're settled up, so you can leave. The group carries on for everyone else.")
+        }
+        .alert("Settle up first", isPresented: $notSettled) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(summary.myNet > 0
+                 ? "You're owed \(hkd(summary.myNet)). Once it's settled you can \(ledger.isPair(me: me) ? "delete this split" : "leave")."
+                 : "You owe \(hkd(-summary.myNet)). Once it's settled you can \(ledger.isPair(me: me) ? "delete this split" : "leave").")
         }
         // How much was paid: the whole amount, or part of it.
         .alert("Rename", isPresented: Binding(
@@ -250,7 +304,8 @@ struct GroupDetailView: View {
     // MARK: - Balances and settle up
 
     // "Greg owes you HK$180.00" in green, "You owe Ken HK$40.00" in red.
-    private func balanceRow(_ member: SplitMember, summary: GroupSummary, ledger: SplitLedger) -> some View {
+    private func balanceRow(_ member: SplitMember, summary: GroupSummary, ledger: SplitLedger,
+                            target: GuestLinkTarget?) -> some View {
         let pair = summary.pair(with: member.id)
         let theirNet = ledger.balances[member.id] ?? 0
         let first = firstName(member.displayName)
@@ -303,7 +358,20 @@ struct GroupDetailView: View {
             } message: { pick in
                 Text("Everything \(pick.guest.displayName) paid or owes moves to \(pick.into.id == summary.me ? "you" : pick.into.displayName), for everyone in the group.")
             }
-            if !member.isOnCentre {
+            if let target {
+                Menu {
+                    Button("Link to someone I split with", systemImage: "link") {
+                        pickingGuestFor = target.member.id
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 34, height: 34)
+                        .background(Color(.tertiarySystemFill), in: Circle())
+                }
+                .accessibilityLabel("More for \(member.displayName)")
+            } else if !member.isOnCentre {
                 NotOnCentreMenu(
                     name: member.displayName,
                     owesYouCents: max(pair, 0),

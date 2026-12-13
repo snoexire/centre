@@ -33,12 +33,15 @@ final class SplitStore {
         var cloud: CloudInfo?
         // Left on this phone only; a shared group carries on for others.
         var left: Bool?
+        // Guest ID → accounts ruled out on this phone. Never part of the log.
+        var dismissedLinks: [UUID: Set<String>]?
     }
 
     private(set) var groups: [UUID: SplitLedger] = [:]
     private(set) var myMemberID: [UUID: UUID] = [:]
     private(set) var cloud: [UUID: CloudInfo] = [:]
     private(set) var leftGroups: Set<UUID> = []
+    private(set) var dismissedLinks: [UUID: Set<String>] = [:]
     private(set) var lastError: String?
     // Group files on this iPhone that couldn't be read (damaged, or from a
     // newer Centre). They're left as they are, never overwritten.
@@ -113,6 +116,11 @@ final class SplitStore {
                to: groupID)
     }
 
+    func dismissLink(_ guest: GuestLinkCandidate, to participantID: String) {
+        dismissedLinks[guest.id, default: []].insert(participantID)
+        persist(guest.group.id)
+    }
+
     func save(_ expense: SplitExpense, in groupID: UUID) {
         var expense = expense
         expense.editedAt = Date()
@@ -155,6 +163,13 @@ final class SplitStore {
         group.name = String(trimmed.prefix(60))
         append([SplitChange(groupID: groupID, kind: .groupRenamed, author: me(in: groupID),
                             group: group)], to: groupID)
+    }
+
+    // Nothing owed either way for you, so the group or personal split can
+    // be left or deleted.
+    func isSettled(_ groupID: UUID) -> Bool {
+        guard let ledger = groups[groupID], let me = me(in: groupID) else { return false }
+        return (ledger.balances[me] ?? 0) == 0
     }
 
     // Leave a group you're settled up in. Split is on this iPhone only for
@@ -282,9 +297,11 @@ final class SplitStore {
     private func persist(_ groupID: UUID) {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let dismissed = dismissedLinks.filter { groups[groupID]?.members[$0.key] != nil }
             let data = try JSONEncoder().encode(GroupFile(
                 groupID: groupID, me: myMemberID[groupID], changes: logs[groupID] ?? [], cloud: cloud[groupID],
-                left: leftGroups.contains(groupID) ? true : nil
+                left: leftGroups.contains(groupID) ? true : nil,
+                dismissedLinks: dismissed.isEmpty ? nil : dismissed
             ))
             try data.write(to: fileURL(groupID), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             lastError = nil
@@ -306,6 +323,7 @@ final class SplitStore {
             myMemberID[groupID] = file.me
             cloud[groupID] = file.cloud
             if file.left == true { leftGroups.insert(groupID) }
+            dismissedLinks.merge(file.dismissedLinks ?? [:]) { $0.union($1) }
             groups[groupID] = SplitLedger(changes: file.changes)
         }
     }

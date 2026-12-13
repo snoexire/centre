@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup: About you</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.t{--bg:#F2F2F7;--card:#FFFFFF;--fill:#E5E5EA;--text:#000;--sec:#6C6C70;--ink:#111;--on:#FFF}
+.t.dark{--bg:#000;--card:#1C1C1E;--fill:#3A3A3C;--text:#FFF;--sec:#98989F;--ink:#FFF;--on:#000}
+h1,p{margin:0}
+button,input{font-family:inherit;border:0}
+</style>
+</helmet>
+<div class="{{theme}}" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg);color:var(--text);box-sizing:border-box;padding:56px 24px 0;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;align-items:center;gap:16px">
+<button aria-label="Back" style="width:44px;height:44px;border-radius:50%;background:var(--card);color:var(--text);display:flex;align-items:center;justify-content:center"><svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M9 2L3 9l6 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+<div style="flex:1;display:flex;gap:6px"><span style="flex:1;height:4px;border-radius:2px;background:var(--ink)"></span><span style="flex:1;height:4px;border-radius:2px;background:var(--ink)"></span><span style="flex:1;height:4px;border-radius:2px;background:var(--ink)"></span><span style="flex:1;height:4px;border-radius:2px;background:var(--fill)"></span><span style="flex:1;height:4px;border-radius:2px;background:var(--fill)"></span><span style="flex:1;height:4px;border-radius:2px;background:var(--fill)"></span></div>
+</div>
+<div><h1 style="font-size:34px;font-weight:700;letter-spacing:-0.02em">About you</h1><p style="font-size:16px;color:var(--sec);margin-top:6px">So friends can find you and add you to Split groups. Only people in your groups see this.</p></div>
+
+<div style="display:flex;align-items:center;gap:16px;background:var(--card);border-radius:20px;padding:16px">
+<div style="position:relative;flex:none"><span style="width:64px;height:64px;border-radius:50%;background:linear-gradient(#FF9F68,#F26A3D);color:#fff;font-size:24px;font-weight:600;display:flex;align-items:center;justify-content:center">A</span><span style="position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--on);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--card)"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span></div>
+<label style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;color:var(--sec)">Your name</span><input value="Anvay" style="height:32px;background:none;font-size:20px;font-weight:600;color:var(--text);outline:none"></label>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<p style="font-size:17px;font-weight:600">Are you a CUHK student?</p>
+<div style="display:flex;gap:4px;padding:3px;border-radius:11px;background:var(--fill)"><button onClick="{{ pickYes }}" style="flex:1;height:34px;border-radius:8px;font-size:15px;font-weight:600;background:{{ yesBg }};color:var(--text);box-shadow:{{ yesBgShadow }}">Yes</button><button onClick="{{ pickNo }}" style="flex:1;height:34px;border-radius:8px;font-size:15px;font-weight:600;background:{{ noBg }};color:var(--text);box-shadow:{{ noBgShadow }}">No</button></div>
+</div>
+<sc-if value="{{ cuhk }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<p style="font-size:17px;font-weight:600">Your college or hall</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">Chung Chi</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">New Asia</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">United</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">Shaw</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:#111;color:#fff">Morningside</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">S.H. Ho</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">Lee Woo Sing</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">Wu Yee Sun</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">C.W. Chu</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">I-House</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">Postgraduate Halls</button><button style="height:38px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);color:var(--text)">None</button></div>
+</div>
+</sc-if>
+<p style="font-size:13px;color:var(--sec)">Shown next to your name in groups, and used to offer laundry and air-con where you live. Change it any time in the Control panel.</p>
+
+<div style="position:absolute;left:24px;right:24px;bottom:34px"><button style="width:100%;height:56px;border-radius:999px;background:var(--ink);color:var(--on);font-size:17px;font-weight:600">Next</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const cuhk = this.state && this.state.cuhk === false ? false : true;
+const on = 'var(--card)', off = 'transparent', sh = '0 1px 3px rgba(0,0,0,.15)';
+return { theme: this.props.dark ? 't dark' : 't', cuhk,
+yesBg: cuhk ? on : off, yesBgShadow: cuhk ? sh : 'none', noBg: cuhk ? off : on, noBgShadow: cuhk ? 'none' : sh,
+pickYes: () => this.setState({ cuhk: true }), pickNo: () => this.setState({ cuhk: false }) };
+}
+}
+</script>
+</body>
+</html>
