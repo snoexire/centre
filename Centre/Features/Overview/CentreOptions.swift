@@ -11,6 +11,7 @@ enum CentreOptions {
         "Entertainment",
         "Bills",
         "Health",
+        "Transfer",
         "Other"
     ]
 
@@ -23,6 +24,8 @@ enum CentreOptions {
         "Credit card",
         "Debit card",
         "Cash",
+        "FPS",
+        "PayMe",
         "Bank transfer",
         "Other"
     ]

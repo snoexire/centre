@@ -51,7 +51,7 @@ struct ExpenseDetailView: View {
     }
 
     private let generalCategories = [
-        "Food", "Groceries", "Shopping", "Transport", "Other"
+        "Food", "Groceries", "Shopping", "Transport", "Transfer", "Other"
     ]
 
     // MARK: - Suggestions

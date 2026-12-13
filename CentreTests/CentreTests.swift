@@ -976,6 +976,10 @@ struct GroceryCardRecordingTests {
 struct ExpenseCategoryTileTests {
     @Test("Tile data always exposes every canonical category in its stable order")
     func allCategoryTiles() {
+        #expect(CentreOptions.categories == [
+            "Food", "Groceries", "Transport", "Shopping", "Entertainment",
+            "Bills", "Health", "Transfer", "Other"
+        ])
         for selected in CentreOptions.categories {
             for suggestions in [[], ["Food"], ["Bills"], ["Groceries"]] {
                 let tiles = ExpenseCategoryTiles(
@@ -997,8 +1001,14 @@ struct ExpenseCategoryTileTests {
         #expect(Array(legacy.categories.dropFirst()) == CentreOptions.categories)
     }
 
+    @Test("Transfer has its own icon")
+    func transferSymbol() {
+        #expect(categorySymbol("Transfer") == "arrow.left.arrow.right")
+        #expect(categorySymbol("Transfer") != categorySymbol("Other"))
+    }
+
     @Test("Explicit tile choices become user-owned, including the already selected category",
-          arguments: ["Groceries", "Food", "Other"])
+          arguments: ["Groceries", "Food", "Transfer", "Other"])
     func explicitTileChoice(category: String) {
         var draft = ExpenseEditingDraft.empty()
         draft.setRecipient("Fusion")
@@ -1042,16 +1052,19 @@ struct ExpenseCategoryTileTests {
         #expect(draft.category == "Health")
     }
 
-    @Test("A saved tile-selected category reopens unchanged and remains user-owned")
-    func savedTileCategory() throws {
+    @Test("A saved tile-selected category reopens unchanged and remains user-owned",
+          arguments: ["Bills", "Transfer"])
+    func savedTileCategory(category: String) throws {
         let fixture = try RepositoryFixture()
         let repository = LocalExpenseEditingRepository(container: fixture.container)
         var draft = try #require(try repository.loadExpense(id: fixture.expense.notificationID))
-        draft.setCategory("Bills")
+        draft.setCategory(category)
+        draft.paymentMethod = "PayMe"
         let session = ExpenseEditingSession(draft: draft, repository: repository)
         #expect(session.save())
         var reopened = try #require(try repository.loadExpense(id: draft.notificationID))
-        #expect(reopened.category == "Bills")
+        #expect(reopened.category == category)
+        #expect(reopened.paymentMethod == "PayMe")
         #expect(reopened.categorySource == .userEntered)
         reopened.setRecipient("Fusion")
         let tiles = ExpenseCategoryTiles(
@@ -1059,7 +1072,7 @@ struct ExpenseCategoryTileTests {
             suggestedCategories: ["Food"],
             onSelect: { _ in }
         )
-        #expect(tiles.selectedCategory == "Bills")
+        #expect(tiles.selectedCategory == category)
         #expect(tiles.categories == CentreOptions.categories)
     }
 }
@@ -1067,6 +1080,13 @@ struct ExpenseCategoryTileTests {
 @Suite("Expense editing")
 @MainActor
 struct ExpenseEditingTests {
+    @Test("Paid with lists FPS and PayMe between Cash and Bank transfer")
+    func paymentMethods() {
+        #expect(CentreOptions.paymentMethods == [
+            "Octopus", "Credit card", "Debit card", "Cash", "FPS", "PayMe", "Bank transfer", "Other"
+        ])
+    }
+
     @Test("Loading an existing expense returns its editing draft")
     func loadingReturnsExpectedDraft() throws {
         let fixture = try RepositoryFixture()

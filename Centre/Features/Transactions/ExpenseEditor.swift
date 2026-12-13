@@ -1,6 +1,8 @@
 import SwiftUI
 import SwiftData
 import Foundation
+import Combine
+import CoreLocation
 
 // MARK: - Add / edit expense
 
@@ -30,6 +32,21 @@ struct ExpenseEditor: View {
         case place
     }
     @StateObject private var placeLocationProvider = CurrentLocationProvider()
+    // The campus picker reuses its last fix. Keep business lookups separate.
+    @StateObject private var campusLocationProvider = CurrentLocationProvider()
+    @State private var nearbyState: NearbyState = .idle
+
+    private nonisolated enum NearbyState: Equatable {
+        case idle, searching, denied, notFound
+
+        var message: String? {
+            switch self {
+            case .idle, .searching: nil
+            case .denied: "Turn on Location for Centre in Settings to use Nearby."
+            case .notFound: "Nothing found nearby. Type where you paid."
+            }
+        }
+    }
 
     init(expenseID: String? = nil) {
         self.expenseID = expenseID ?? ""
@@ -74,6 +91,8 @@ struct ExpenseEditor: View {
                         Button("Save") {
                             saveExpense()
                         }
+                        .buttonStyle(.glassProminent)
+                        .tint(.primary)
                         .disabled(
                             amountInCents == nil
                             || !placeSelection.canSave(merchant: draft.merchant)
@@ -97,6 +116,7 @@ struct ExpenseEditor: View {
                 Text(errorMessage ?? "")
             }
         }
+        .tint(.primary)
         .task {
             loadDraftIfNeeded()
         }
@@ -108,7 +128,7 @@ struct ExpenseEditor: View {
         }) {
             ExpensePlacePicker(
                 selection: placeSelection,
-                locationProvider: placeLocationProvider,
+                locationProvider: campusLocationProvider,
                 onSelect: { selection in
                     draft.acceptPlaceSelection(selection)
                     placeSelection = selection
@@ -121,89 +141,72 @@ struct ExpenseEditor: View {
     }
 
     private var expenseForm: some View {
-        Form {
-            Section("Amount") {
-                HStack {
-                    Text("HK$")
-                        .foregroundStyle(.secondary)
-
-                    TextField("0.00", text: $draft.amountInput)
-                        .keyboardType(.decimalPad)
-                        .focused($focusedField, equals: .amount)
-                        .accessibilityLabel("Amount in Hong Kong dollars")
-                        .font(.title2)
-                        .monospacedDigit()
-                }
-            }
-
-            if !expenseID.isEmpty {
-                Section("Change service") {
-                    Button("Canteen") {
-                        draft.setRecipient("Canteen")
-                        draft.setCategory("Food")
-                    }
-
-                    Button("Laundry") {
-                        draft.setRecipient("Laundry")
-                        draft.setCategory("Bills")
-                    }
-
-                    Button("Air conditioning") {
-                        draft.setRecipient("Air conditioning")
-                        draft.setCategory("Bills")
-                    }
-
-                    Button("Vending machine") {
-                        draft.setRecipient("Vending machine")
-                        draft.setCategory("Food")
+        List {
+            Section {
+                amountHeader
+                VStack(alignment: .leading, spacing: 6) {
+                    recipientCard
+                    if let message = nearbyState.message {
+                        Text(message)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 16)
                     }
                 }
-            }
 
-            Section("Details") {
-                LabeledContent {
-                    TextField(
-                        "Name or business",
-                        text: Binding(
-                            get: { draft.merchant },
-                            set: { draft.setRecipient($0) }
-                        ),
-                        axis: .vertical
+                if !expenseID.isEmpty {
+                    choices("What was it?") {
+                        FlowLayout {
+                            serviceChip("Canteen", category: "Food")
+                            serviceChip("Laundry", category: "Bills")
+                            serviceChip("Air conditioning", category: "Bills")
+                            serviceChip("Vending machine", category: "Food")
+                        }
+                    }
+                }
+
+                choices("Category") {
+                    ExpenseCategoryTiles(
+                        selectedCategory: draft.category,
+                        suggestedCategories: placeSelection.primaryCategories,
+                        onSelect: { draft.setCategory($0) }
                     )
-                    .lineLimit(1...3)
-                    .multilineTextAlignment(.trailing)
-                    .focused($focusedField, equals: .recipient)
-                    .accessibilityLabel("Paid to")
-                    .textInputAutocapitalization(.words)
-                } label: {
-                    Text("Paid to")
                 }
 
-                Picker("Payment method", selection: $draft.paymentMethod) {
-                    ForEach(CentreOptions.paymentMethods, id: \.self) { method in
-                        Text(method)
-                            .tag(method)
+                choices("Paid with") {
+                    FlowLayout {
+                        ForEach(paymentMethods, id: \.self) { method in
+                            CentreChip(title: method, isSelected: draft.paymentMethod == method) {
+                                draft.paymentMethod = method
+                            }
+                        }
                     }
                 }
 
-                DatePicker(
-                    "Date and time",
-                    selection: $draft.date,
-                    displayedComponents: [.date, .hourAndMinute]
-                )
+                DatePicker("When", selection: $draft.date, displayedComponents: [.date, .hourAndMinute])
+                    .datePickerStyle(.compact)
+                    .padding(.leading, 8)
+                    .centreCard(padding: 8)
             }
-
-            Section("Category") {
-                ExpenseCategoryTiles(
-                    selectedCategory: draft.category,
-                    suggestedCategories: placeSelection.primaryCategories,
-                    onSelect: { draft.setCategory($0) }
-                )
-            }
+            .listRowInsets(EdgeInsets(top: 7, leading: 0, bottom: 7, trailing: 0))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
 
             placeSection
         }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(8)
+        .contentMargins(.top, 0, for: .scrollContent)
+        // Leave room for the floating keyboard toolbar below the Place footer.
+        .contentMargins(.bottom, focusedField == nil ? nil : 72, for: .scrollContent)
+        .scrollContentBackground(.hidden)
+        .background(Color.centreBackground)
         .scrollDismissesKeyboard(.never)
+        .task(id: nearbyState) {
+            if nearbyState == .searching {
+                await findNearbyBusiness()
+            }
+        }
         .task {
             guard expenseID.isEmpty, !hasRequestedInitialAmountFocus else { return }
             // Consume the request before yielding, so presentation changes can
@@ -215,11 +218,139 @@ struct ExpenseEditor: View {
         }
     }
 
+    private var amountHeader: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text("HK$")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+
+            // Size the field to its digits so the currency and amount centre together.
+            Text(draft.amountInput.isEmpty ? "0.00" : draft.amountInput)
+                .hidden()
+                .padding(.horizontal, 3)
+                .overlay {
+                    TextField("0.00", text: $draft.amountInput)
+                        .multilineTextAlignment(.center)
+                        .keyboardType(.decimalPad)
+                        .focused($focusedField, equals: .amount)
+                        .accessibilityLabel("Amount in Hong Kong dollars")
+                }
+                .font(.system(size: 56, weight: .bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.45)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture { focusedField = .amount }
+    }
+
+    private var recipientCard: some View {
+        HStack(spacing: 8) {
+            TextField(
+                "Paid to (name or place)",
+                text: Binding(
+                    get: { draft.merchant },
+                    set: {
+                        nearbyState = .idle
+                        draft.setRecipient($0)
+                    }
+                ),
+                axis: .vertical
+            )
+            .lineLimit(1...3)
+            .focused($focusedField, equals: .recipient)
+            .accessibilityLabel("Paid to")
+            .textInputAutocapitalization(.words)
+            .padding(.leading, 8)
+
+            Button {
+                focusedField = nil
+                nearbyState = .searching
+            } label: {
+                HStack(spacing: 5) {
+                    if nearbyState == .searching {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: "mappin")
+                            .accessibilityHidden(true)
+                    }
+                    Text("Nearby")
+                }
+            }
+            .buttonStyle(.centreSmallSecondary)
+            .fixedSize()
+            .disabled(nearbyState == .searching)
+            .accessibilityHint("Use the nearest business from Apple Maps to fill in Paid to")
+        }
+        .centreCard(padding: 8)
+    }
+
+    private func findNearbyBusiness() async {
+        let manager = CLLocationManager()
+        placeLocationProvider.requestLocation()
+        // The current status is delivered immediately, including on repeated denials.
+        // Permission can still be pending before the provider starts its request.
+        for await _ in placeLocationProvider.$status.values {
+            guard !Task.isCancelled, nearbyState == .searching else { return }
+            switch manager.authorizationStatus {
+            case .notDetermined:
+                continue
+            case .denied, .restricted:
+                nearbyState = .denied
+                return
+            default:
+                break
+            }
+            guard !placeLocationProvider.isRequesting else { continue }
+            guard let location = placeLocationProvider.location else {
+                nearbyState = .notFound
+                return
+            }
+            let name = await NearbyBusinessLookup.nearestName(near: location)
+            guard !Task.isCancelled, nearbyState == .searching else { return }
+            if let name {
+                draft.setRecipient(name)
+                nearbyState = .idle
+            } else {
+                nearbyState = .notFound
+            }
+            return
+        }
+    }
+
+    private func choices(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.footnote.bold())
+                .textCase(.uppercase)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 4)
+                .accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    private func serviceChip(_ name: String, category: String) -> some View {
+        CentreChip(title: name, isSelected: draft.merchant == name) {
+            nearbyState = .idle
+            draft.setRecipient(name)
+            draft.setCategory(category)
+        }
+    }
+
+    private var paymentMethods: [String] {
+        let methods = CentreOptions.paymentMethods
+        return methods.contains(draft.paymentMethod) ? methods : [draft.paymentMethod] + methods
+    }
+
     private var placeSection: some View {
         Section {
             LabeledContent {
                 TextField(
-                    "e.g. Mong Kok",
+                    "Mong Kok, or a restaurant name",
                     text: Binding(
                         get: { placeSelection.input },
                         set: { value in
@@ -244,6 +375,7 @@ struct ExpenseEditor: View {
             }
 
             Button("Paid at CUHK") {
+                nearbyState = .idle
                 focusedField = nil
                 showingPlacePicker = true
             }
