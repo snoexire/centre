@@ -23,12 +23,13 @@ nonisolated struct SplitFriend: Identifiable, Equatable {
     }
     var isOnCentre: Bool { participantID != nil }
     var nameKey: String { Self.key(name) }
+    var firstName: String { String(name.split(whereSeparator: \.isWhitespace).first ?? "") }
 
-    // "On Centre · from Hotpot", "from Hotpot" or "Split with just you".
+    // "On Centre · from Hotpot", "from Hotpot" or "Personal split".
     var summary: String {
         if isNew { return "New" }
         let parts = [isOnCentre ? "On Centre" : nil, isPair ? nil : "from \(fromGroup)"].compactMap { $0 }
-        return parts.isEmpty ? "Split with just you" : parts.joined(separator: " · ")
+        return parts.isEmpty ? "Personal split" : parts.joined(separator: " · ")
     }
 
     // Someone new, typed by name.

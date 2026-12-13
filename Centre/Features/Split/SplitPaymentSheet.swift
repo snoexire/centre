@@ -220,7 +220,7 @@ struct SplitPaymentSheet: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    // Your groups, the most recently used first, then New group.
+    // Your groups, the most recently used first, then New Split.
     private var groupsSection: some View {
         Section {
             ForEach(Self.recentGroups(in: store), id: \.group?.id) { ledger in
@@ -249,7 +249,7 @@ struct SplitPaymentSheet: View {
             Button {
                 creatingGroup = true
             } label: {
-                Label("New group", systemImage: "plus")
+                Label("New Split", systemImage: "plus")
                     .font(.body.weight(.semibold))
             }
         } header: {

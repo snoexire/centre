@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 // The Split tab: where you stand overall, then each group.
@@ -9,6 +10,7 @@ struct SplitHomeView: View {
     private var sync
 
     @State private var creatingGroup = false
+    @State private var openedPair: UUID?
     @State private var joining = false
     // A settled group or personal split swiped to leave or delete.
     @State private var leaving: UUID?
@@ -36,7 +38,7 @@ struct SplitHomeView: View {
                     } description: {
                         Text("Split a dinner, taxi or trip with friends.")
                     } actions: {
-                        Button("New Group") { creatingGroup = true }
+                        Button("New Split") { creatingGroup = true }
                             .buttonStyle(.centrePrimaryCompact)
                     }
                 } else {
@@ -59,12 +61,19 @@ struct SplitHomeView: View {
                 }
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("New Group", systemImage: "plus") { creatingGroup = true }
+                    Button("New Split", systemImage: "plus") { creatingGroup = true }
                         .buttonStyle(.glassProminent)
                 }
             }
+            .navigationDestination(item: $openedPair) { GroupDetailView(groupID: $0) }
             .sheet(isPresented: $creatingGroup) {
-                NavigationStack { NewGroupView() }
+                NavigationStack {
+                    NewGroupView { id in
+                        if let ledger = store.groups[id], store.isPair(ledger) {
+                            openedPair = id
+                        }
+                    }
+                }
             }
             .sheet(isPresented: $joining) {
                 NavigationStack { JoinWithCodeView() }
@@ -326,6 +335,54 @@ struct BalanceText: View {
     }
 }
 
+nonisolated enum NewSplitMode {
+    case empty
+    case personal(SplitFriend)
+    case group([SplitFriend])
+
+    init(people: [SplitFriend]) {
+        guard let first = people.first else {
+            self = .empty
+            return
+        }
+        self = people.count == 1 ? .personal(first) : .group(people)
+    }
+
+    var title: String {
+        switch self {
+        case .empty: "New Split"
+        case .personal(let person): "Split with \(person.firstName)"
+        case .group: "New Group"
+        }
+    }
+
+    var buttonLabel: String {
+        if case .personal = self { return "Start" }
+        return "Create"
+    }
+
+    var showsNameField: Bool {
+        if case .group = self { return true }
+        return false
+    }
+
+    var isEnabled: Bool {
+        if case .empty = self { return false }
+        return true
+    }
+
+    var footer: String? {
+        switch self {
+        case .personal(let person) where person.isOnCentre:
+            "Friends on Centre see the split in their own Centre straight away."
+        case .group(let people) where people.contains(where: \.isOnCentre):
+            "Friends on Centre see the group in their own Centre straight away."
+        default:
+            nil
+        }
+    }
+}
+
 struct NewGroupView: View {
     @Environment(SplitStore.self)
     private var store
@@ -333,12 +390,14 @@ struct NewGroupView: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
+
     // Your name from setup; change it in Control panel › Split profile.
     @AppStorage(SplitStore.myNameKey)
     private var myName = ""
 
-    // Called with the new group instead of only closing, when making a
-    // group is one step of a larger flow (splitting a payment).
+    // Also called when Start reuses an existing personal split.
     var onCreated: ((UUID) -> Void)?
 
     @State private var name = ""
@@ -350,21 +409,27 @@ struct NewGroupView: View {
         return trimmed.isEmpty ? "Me" : trimmed
     }
 
+    private var mode: NewSplitMode { NewSplitMode(people: people) }
+
     var body: some View {
         Form {
-            Section("Group") {
-                TextField("Name, like Hotpot Friday", text: $name)
+            if mode.showsNameField {
+                Section("Group") {
+                    TextField("Name, like Hotpot Friday", text: $name)
+                }
             }
             Section {
                 MemberLine(name: you, id: myAvatarID, detail: "You")
                 ForEach(people) { person in
-                    MemberLine(name: person.name, id: person.memberID, detail: person.summary)
+                    MemberLine(name: person.name, id: person.memberID, detail: person.summary) {
+                        people.removeAll { $0.id == person.id }
+                    }
                 }
                 .onDelete { people.remove(atOffsets: $0) }
             } header: {
                 Text("People")
             } footer: {
-                Text("Friends on Centre see the group in their own Centre straight away.")
+                if let footer = mode.footer { Text(footer) }
             }
             PeopleSearch(
                 title: "Add people",
@@ -373,30 +438,46 @@ struct NewGroupView: View {
                 onPick: { people.append($0) }
             )
         }
-        .navigationTitle("New Group")
+        .animation(reduceMotion ? nil : .default, value: mode.showsNameField)
+        .animation(reduceMotion ? nil : .default, value: people.map(\.id))
+        .navigationTitle(mode.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Create") {
-                    let groupID = store.createGroup(
-                        name: name.trimmingCharacters(in: .whitespaces),
-                        myName: you,
-                        guests: [],
-                        friends: people
-                    )
-                    dismiss()
-                    onCreated?(groupID)
-                }
-                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button(mode.buttonLabel, action: create)
+                    .buttonStyle(.glassProminent)
+                    .disabled(!mode.isEnabled)
             }
         }
+    }
+
+    private func create() {
+        let groupID: UUID
+        switch mode {
+        case .empty:
+            return
+        case .personal(let person):
+            groupID = store.personalSplit(with: person, myName: you)
+        case .group(let members):
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            groupID = store.createGroup(
+                name: trimmed.isEmpty ? members.map(\.firstName).joined(separator: ", ") : trimmed,
+                myName: you,
+                guests: [],
+                friends: members
+            )
+        }
+        dismiss()
+        onCreated?(groupID)
     }
 
     private struct MemberLine: View {
         let name: String
         let id: UUID
         let detail: String
+        // Shows a remove button when set; not for your own row.
+        var onRemove: (() -> Void)? = nil
 
         var body: some View {
             HStack(spacing: 12) {
@@ -406,6 +487,13 @@ struct NewGroupView: View {
                 Text(detail)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if let onRemove {
+                    Button("Remove \(name)", systemImage: "minus.circle.fill", action: onRemove)
+                        .labelStyle(.iconOnly)
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .buttonStyle(.borderless)
+                }
             }
         }
     }
