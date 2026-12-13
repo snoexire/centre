@@ -62,11 +62,11 @@ struct CaptureLogView: View {
                 .disabled(store.entries.isEmpty)
             }
         }
-        .confirmationDialog(
+        .alert(
             "Clear the capture log?",
-            isPresented: $showingClearConfirmation,
-            titleVisibility: .visible
+            isPresented: $showingClearConfirmation
         ) {
+            Button("Cancel", role: .cancel) {}
             Button("Clear log", role: .destructive) {
                 store.clear()
             }

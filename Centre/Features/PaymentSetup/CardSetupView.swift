@@ -126,11 +126,11 @@ struct CardSetupView: View {
                         .tint(.primary)
                 }
             }
-            .confirmationDialog(
+            .alert(
                 "Remove \(source.notificationLabel)?",
-                isPresented: $confirmingRemove,
-                titleVisibility: .visible
+                isPresented: $confirmingRemove
             ) {
+                Button("Cancel", role: .cancel) {}
                 Button("Remove card", role: .destructive, action: remove)
             } message: {
                 Text("Centre stops recording this card. Payments already recorded stay in your spending.")

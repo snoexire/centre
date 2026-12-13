@@ -202,12 +202,13 @@ struct GroupDetailView: View {
             Button("Save") { store.rename(groupID, to: newName) }
             Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog(
+        .alert(
             ledger.isPair(me: me)
                 ? "Delete your split with \(ledger.other(than: me).map { firstName($0.displayName) } ?? group.name)?"
                 : "Leave \(group.name)?",
-            isPresented: $confirmingLeave, titleVisibility: .visible
+            isPresented: $confirmingLeave
         ) {
+            Button("Cancel", role: .cancel) {}
             Button(ledger.isPair(me: me) ? "Delete split" : "Leave group", role: .destructive) {
                 store.leave(groupID)
                 dismiss()
@@ -346,11 +347,9 @@ struct GroupDetailView: View {
             .contextMenu {
                 Button("Rename \(first)", systemImage: "pencil") { startRenaming(member) }
             }
-            // On the row, so the question points at the guest being merged.
-            .confirmationDialog(
+            .alert(
                 merging.map { "Is \($0.guest.displayName) \($0.into.id == summary.me ? "you" : $0.into.displayName)?" } ?? "",
                 isPresented: Binding(get: { merging?.guest.id == member.id }, set: { if !$0 { merging = nil } }),
-                titleVisibility: .visible,
                 presenting: merging
             ) { pick in
                 Button("Yes, merge them") { store.merge(pick.guest.id, into: pick.into.id, in: groupID) }

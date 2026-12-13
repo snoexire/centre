@@ -168,10 +168,11 @@ struct SplitHomeView: View {
         .listSectionSpacing(12)
         .scrollContentBackground(.hidden)
         .navigationLinkIndicatorVisibility(.hidden)
-        .confirmationDialog(
+        .alert(
             leavingTitle, isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }),
-            titleVisibility: .visible, presenting: leaving
+            presenting: leaving
         ) { id in
+            Button("Cancel", role: .cancel) {}
             Button(leavingIsPair ? "Delete split" : "Leave group", role: .destructive) { store.leave(id) }
         } message: { _ in
             Text(leavingIsPair
