@@ -22,6 +22,8 @@ enum PaymentNotifications {
         var isMTR = false
         var journeyStartLatitude: Double? = nil
         var journeyStartLongitude: Double? = nil
+        // Shown after the amount when the payment isn't from today ("12 Nov").
+        var dateText: String? = nil
     }
 
     // The notification being prepared. The Shortcut's action waits for it,
@@ -32,6 +34,7 @@ enum PaymentNotifications {
         guard payment.isMTR else {
             let content = UNMutableNotificationContent()
             content.title = "Recorded \(payment.originalText ?? Centre.hkd(payment.amountInCents))"
+                + (payment.dateText.map { " \u{00B7} \($0)" } ?? "")
             content.body = body(for: payment) + " Tap for more details."
             content.sound = .default
             post(content, for: payment)

@@ -65,10 +65,14 @@ extension PaymentImportService {
             return screenAlreadyRecorded
         }
 
+        // Paid to one of your own accounts before: a top-up, not spending.
+        let category = TopUpPayees.contains(payment.merchant)
+            ? TopUpMerchants.category
+            : payment.category
         let expense = CentreExpense(
             amountInCents: payment.amountInCents,
             merchant: payment.merchant,
-            category: payment.category,
+            category: category,
             paymentMethod: payment.paymentMethod,
             date: payment.date
         )
@@ -105,7 +109,12 @@ extension PaymentImportService {
                 merchant: expense.merchant,
                 latitude: expense.latitude,
                 longitude: expense.longitude,
-                accuracy: expense.locationAccuracy
+                accuracy: expense.locationAccuracy,
+                // An older payment opened from history says which day it
+                // was filed under, so it isn't hunted for in this month.
+                dateText: Calendar.current.isDateInToday(expense.date)
+                    ? nil
+                    : expense.date.formatted(.dateTime.day().month(.abbreviated))
             ))
         }
         let message = "Payment saved in Centre."

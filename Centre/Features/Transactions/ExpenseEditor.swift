@@ -602,6 +602,7 @@ struct ExpenseEditor: View {
             do {
                 try context.save()
                 Self.learnFromSave(draftToSave, selection: placeSelection, original: nil)
+                Self.learnTopUp(draftToSave)
                 logManualCapture(draftToSave, amountInCents: cents, error: nil)
                 dismiss()
             } catch {
@@ -622,6 +623,7 @@ struct ExpenseEditor: View {
         if editingSession.save() {
             draft = editingSession.draft
             Self.learnFromSave(draft, selection: placeSelection, original: originalPlace)
+            Self.learnTopUp(draft)
             dismiss()
         } else {
             draft = editingSession.draft
@@ -640,6 +642,17 @@ struct ExpenseEditor: View {
     }
 
     // Teaches the card name only: the editor has no location to teach a spot.
+    // Setting a payment to Top-up marks who it was paid to as your own
+    // account; changing it to anything else unmarks them.
+    static func learnTopUp(_ saved: ExpenseEditingDraft) {
+        let merchant = ExpensePlaceAnnotation.merchant(in: saved.merchant)
+        if saved.category == TopUpMerchants.category {
+            TopUpPayees.remember(merchant)
+        } else {
+            TopUpPayees.forget(merchant)
+        }
+    }
+
     static func learnFromSave(
         _ saved: ExpenseEditingDraft,
         selection: ExpensePlaceSelection,
