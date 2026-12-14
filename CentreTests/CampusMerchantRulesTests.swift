@@ -46,9 +46,9 @@ struct CampusMerchantRulesTests {
 
     @Test("Unknown merchants still ask what the payment was for")
     func unknownMerchant() throws {
-        let expense = try recordCardPayment(merchant: "Uniqlo", body: "HK$99.00")
+        let expense = try recordCardPayment(merchant: "Lucky Stationery", body: "HK$99.00")
         #expect(expense.category == "Needs details")
-        #expect(expense.merchant == "Uniqlo")
+        #expect(expense.merchant == "Lucky Stationery")
     }
 
     @Test("The HK$1.00 IVM deposit is not recorded, but a real IVM purchase is")

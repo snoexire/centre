@@ -828,7 +828,7 @@ struct GroceryCategoryTests {
 @MainActor
 struct GroceryCardRecordingTests {
     @Test("Approved recording and pending approval use the same category without rewriting parser snapshots",
-          arguments: ["ParknShop", "Park n Shops", "Fusion", "Kmart", "7-Eleven", "Circle K", "Uniqlo"])
+          arguments: ["ParknShop", "Park n Shops", "Fusion", "Kmart", "7-Eleven", "Circle K", "Lucky Stationery"])
     func cardCreationCategories(merchant: String) throws {
         // Synthetic notifications use the parser's existing title/subtitle/HK$ body
         // shape. They are not evidence of a live bank notification format.
@@ -878,7 +878,7 @@ struct GroceryCardRecordingTests {
             let expense = try #require(expenses.first)
             #expect(expenses.count == 1)
             #expect(expense.merchant == merchant)
-            #expect(expense.category == (merchant == "Uniqlo" ? "Needs details" : "Groceries"))
+            #expect(expense.category == (merchant == "Lucky Stationery" ? "Needs details" : "Groceries"))
             #expect(expense.amountInCents == 2580)
             #expect(expense.paymentMethod == "Credit card")
             #expect(expense.date == fixture.paymentDate)
