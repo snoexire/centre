@@ -87,13 +87,15 @@ struct CapturePlaceDecision: Codable, Equatable {
 
         let point = CLLocation(latitude: location.latitude, longitude: location.longitude)
         let accuracy = location.horizontalAccuracy
-        let usableAccuracy = accuracy.isFinite && accuracy >= 0 && accuracy <= 100
+        let usableAccuracy = CentrePlaceMatcher.isUsable(accuracy: accuracy)
 
         let candidates = catalog.compactMap { place -> Candidate? in
             let distance = point.distance(
                 from: CLLocation(latitude: place.latitude, longitude: place.longitude)
             )
-            let isWithinRadius = usableAccuracy && distance <= place.matchingRadius + accuracy
+            let isWithinRadius = usableAccuracy && CentrePlaceMatcher.isMatch(
+                distance: distance, radius: place.matchingRadius, accuracy: accuracy
+            )
             guard distance <= nearbyDistance || isWithinRadius else { return nil }
             return Candidate(
                 placeID: place.id,
@@ -122,7 +124,7 @@ struct CapturePlaceDecision: Codable, Equatable {
             )
         }
 
-        // Same rule and ordering as CentrePlaceMatcher.
+        // CentrePlaceMatcher's rule and ordering.
         let matches = candidates.filter(\.isWithinRadius)
 
         if let aliasGroup,

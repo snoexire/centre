@@ -9,10 +9,9 @@ struct LearnedMerchantsTests {
     // synchronous test body on the main actor runs without interleaving.
     private func reset() {
         let defaults = UserDefaults(suiteName: "LearnedMerchantsTests")!
-        LearnedMerchants.defaults = defaults
-        LearnedVendingMachines.defaults = defaults
+        LearnedPlaces.defaults = defaults
         HomeCollege.defaults = defaults
-        LearnedMerchants.forgetAll()
+        LearnedPlaces.forgetAll()
     }
 
     private func answer(
@@ -22,7 +21,7 @@ struct LearnedMerchantsTests {
         times: Int = 1
     ) {
         for _ in 0..<times {
-            LearnedMerchants.remember(merchant: merchant, group: group, service: service)
+            LearnedPlaces.rememberMerchant(merchant: merchant, group: group, service: service)
         }
     }
 
@@ -33,16 +32,16 @@ struct LearnedMerchantsTests {
         ("OCL* Octopus Ad1806942", "OCTOPUS AD1806942")
     ])
     func normalizedNames(_ example: (merchant: String, name: String)) {
-        #expect(LearnedMerchants.normalizedName(example.merchant) == example.name)
+        #expect(LearnedPlaces.normalizedName(example.merchant) == example.name)
     }
 
     @Test("Too-short names are never learned")
     func shortNames() {
         reset()
-        #expect(LearnedMerchants.normalizedName("A*B") == nil)
+        #expect(LearnedPlaces.normalizedName("A*B") == nil)
         answer("AB", times: 3)
-        #expect(LearnedMerchants.place(for: "AB") == nil)
-        #expect(LearnedMerchants.unsent.isEmpty)
+        #expect(LearnedPlaces.merchantPlace(for: "AB") == nil)
+        #expect(LearnedPlaces.unsentMerchants.isEmpty)
     }
 
     @Test("Three matching choices are needed across processor prefixes and addresses")
@@ -51,13 +50,13 @@ struct LearnedMerchantsTests {
         let merchant = "KPayHKG*NOODLE HOUSE, Ma Liu Shui"
         for name in ["KPay*Noodle House, Sha Tin", "NOODLE  HOUSE"] {
             answer(name)
-            #expect(LearnedMerchants.place(for: merchant) == nil)
+            #expect(LearnedPlaces.merchantPlace(for: merchant) == nil)
             #expect(CampusMerchantAliases.autoClassification(for: merchant) == nil)
             #expect(CampusMerchantAliases.group(for: merchant) == nil)
         }
 
         answer()
-        let place = try #require(LearnedMerchants.place(for: merchant))
+        let place = try #require(LearnedPlaces.merchantPlace(for: merchant))
         #expect(place.group == .na)
         #expect(place.service == .canteen)
         let result = try #require(CampusMerchantAliases.autoClassification(for: merchant))
@@ -72,17 +71,17 @@ struct LearnedMerchantsTests {
         answer(times: 3)
         for _ in 1...2 {
             answer("KPay*Noodle House", group: .uc, service: .cafe)
-            #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.group == .na)
-            #expect(LearnedMerchants.unsent.isEmpty)
+            #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE")?.group == .na)
+            #expect(LearnedPlaces.unsentMerchants.isEmpty)
         }
         answer(group: .uc, service: .cafe)
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.group == .uc)
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.service == .cafe)
-        #expect(LearnedMerchants.unsent.map(\.group) == [.uc])
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE")?.group == .uc)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE")?.service == .cafe)
+        #expect(LearnedPlaces.unsentMerchants.map(\.group) == [.uc])
 
         // The old answer starts from scratch after reaching zero.
         answer()
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.group == .uc)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE")?.group == .uc)
     }
 
     @Test("Changing only the service or only the group also subtracts a vote")
@@ -92,7 +91,7 @@ struct LearnedMerchantsTests {
         answer(service: .cafe)
         answer(group: .uc)
         answer(service: .shop)
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE") == nil)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE") == nil)
     }
 
     @Test("Highest count wins, then the latest choice breaks ties")
@@ -100,18 +99,18 @@ struct LearnedMerchantsTests {
         reset()
         answer(times: 7)
         answer(service: .cafe, times: 3)
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.service == .canteen)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE")?.service == .canteen)
 
         answer("TIE", times: 6)
         answer("TIE", service: .cafe, times: 3)
-        #expect(LearnedMerchants.place(for: "TIE")?.service == .cafe)
+        #expect(LearnedPlaces.merchantPlace(for: "TIE")?.service == .cafe)
     }
 
     @Test("Built-in rules still win over confirmed merchants")
     func builtInRulesWin() throws {
         reset()
         answer("FOTD", times: 3)
-        #expect(LearnedMerchants.place(for: "FOTD")?.group == .na)
+        #expect(LearnedPlaces.merchantPlace(for: "FOTD")?.group == .na)
         #expect(CampusMerchantAliases.group(for: "FOTD") == .mc)
         let result = try #require(CampusMerchantAliases.autoClassification(for: "FOTD"))
         #expect(ExpensePlaceAnnotation.group(in: result.merchant) == .mc)
@@ -124,44 +123,44 @@ struct LearnedMerchantsTests {
         [{"name":"NOODLE HOUSE","group":"NA","service":"Canteen"},
          {"name":"TEA SHOP","group":"UC","service":"Café","sentAt":12345}]
         """
-        LearnedMerchants.defaults.set(Data(old.utf8), forKey: LearnedMerchants.key)
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.group == .na)
-        #expect(LearnedMerchants.unsent.map(\.name) == ["NOODLE HOUSE"])
+        LearnedPlaces.defaults.set(Data(old.utf8), forKey: LearnedPlaces.legacyMerchantsKey)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE")?.group == .na)
+        #expect(LearnedPlaces.unsentMerchants.map(\.name) == ["NOODLE HOUSE"])
         answer(service: .cafe)
-        #expect(LearnedMerchants.unsent.isEmpty)
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.service == .canteen)
-        #expect(LearnedMerchants.place(for: "TEA SHOP")?.service == .cafe)
+        #expect(LearnedPlaces.unsentMerchants.isEmpty)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE")?.service == .canteen)
+        #expect(LearnedPlaces.merchantPlace(for: "TEA SHOP")?.service == .cafe)
     }
 
     @Test("Only unsent answers with at least three current votes can be reported")
     func pendingReports() {
         reset()
         answer(times: 2)
-        #expect(LearnedMerchants.unsent.isEmpty)
+        #expect(LearnedPlaces.unsentMerchants.isEmpty)
         answer()
         answer("TEA SHOP", times: 4)
         answer("BAKERY")
-        let pending = LearnedMerchants.unsent
+        let pending = LearnedPlaces.unsentMerchants
         #expect(pending.map(\.name) == ["NOODLE HOUSE", "TEA SHOP"])
-        LearnedMerchants.markSent(pending)
+        LearnedPlaces.markMerchantsSent(pending)
         answer()
-        #expect(LearnedMerchants.unsent.isEmpty)
+        #expect(LearnedPlaces.unsentMerchants.isEmpty)
         answer(service: .cafe, times: 3)
-        #expect(LearnedMerchants.unsent.map(\.service) == [.cafe])
+        #expect(LearnedPlaces.unsentMerchants.map(\.service) == [.cafe])
     }
 
     @Test("The cap drops the oldest weak answer before an older confirmed one")
     func entryLimit() {
         reset()
         answer(times: 3)
-        for number in 1...LearnedMerchants.maximumCount {
+        for number in 1...LearnedPlaces.maximumMerchants {
             answer("SHOP \(number)")
         }
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.group == .na)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE")?.group == .na)
         answer("SHOP 2", times: 2)
-        #expect(LearnedMerchants.place(for: "SHOP 2")?.group == .na)
+        #expect(LearnedPlaces.merchantPlace(for: "SHOP 2")?.group == .na)
         answer("SHOP 1", times: 2)
-        #expect(LearnedMerchants.place(for: "SHOP 1") == nil)
+        #expect(LearnedPlaces.merchantPlace(for: "SHOP 1") == nil)
     }
 
     private func cardDraft() -> ExpenseEditingDraft {
@@ -174,17 +173,17 @@ struct LearnedMerchantsTests {
     // One more matching answer must still fall short, and the next must confirm.
     private func expectOneVote(group: CentrePlaceGroup, service: CentrePlaceService) {
         answer(group: group, service: service)
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE") == nil)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE") == nil)
         answer(group: group, service: service)
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.group == group)
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE")?.service == service)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE")?.group == group)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE")?.service == service)
     }
 
     @Test("One classification and two amount edits leave the original vote untouched")
     func unchangedPlace() throws {
         reset()
         answer()
-        let before = try #require(LearnedMerchants.defaults.data(forKey: LearnedMerchants.key))
+        let before = try #require(LearnedPlaces.defaults.data(forKey: LearnedPlaces.key))
         let selection = ExpensePlaceSelection(place: "NA — Canteen")
         let original = try #require(ExpenseEditor.selectedService(in: selection))
         #expect(ExpenseEditor.placeToLearn(original: original, saved: original) == nil)
@@ -195,8 +194,8 @@ struct LearnedMerchantsTests {
             saved.amountInCents = amount
             ExpenseEditor.learnFromSave(saved, selection: selection, original: original)
         }
-        #expect(LearnedMerchants.defaults.data(forKey: LearnedMerchants.key) == before)
-        #expect(LearnedMerchants.place(for: "NOODLE HOUSE") == nil)
+        #expect(LearnedPlaces.defaults.data(forKey: LearnedPlaces.key) == before)
+        #expect(LearnedPlaces.merchantPlace(for: "NOODLE HOUSE") == nil)
     }
 
     @Test("Reselecting the same group and service under a different display name adds no vote")
@@ -212,7 +211,7 @@ struct LearnedMerchantsTests {
             #expect(ExpenseEditor.placeToLearn(original: original, saved: place) == nil)
             ExpenseEditor.learnFromSave(saved, selection: choice, original: original)
         }
-        #expect(LearnedMerchants.defaults.data(forKey: LearnedMerchants.key) == nil)
+        #expect(LearnedPlaces.defaults.data(forKey: LearnedPlaces.key) == nil)
     }
 
     @Test("Changing just the service or just the group gives the new answer one vote",
@@ -224,7 +223,7 @@ struct LearnedMerchantsTests {
         let original = try #require(ExpenseEditor.selectedService(in: .init(place: "NA — Canteen")))
         let selection = ExpensePlaceSelection(place: example.text)
         let place = ExpenseEditor.selectedService(in: selection)
-        let expected = ExpenseEditor.MerchantPlace(group: example.group, service: example.service)
+        let expected = CentrePlaceChoice(group: example.group, service: example.service)
         #expect(ExpenseEditor.placeToLearn(original: original, saved: place) == expected)
         ExpenseEditor.learnFromSave(selection.applying(to: cardDraft()), selection: selection, original: original)
         expectOneVote(group: example.group, service: example.service)
@@ -237,7 +236,7 @@ struct LearnedMerchantsTests {
         let selection = ExpensePlaceSelection(place: "NA — Canteen")
         let place = ExpenseEditor.selectedService(in: selection)
         #expect(ExpenseEditor.placeToLearn(original: original, saved: place)
-                == ExpenseEditor.MerchantPlace(group: .na, service: .canteen))
+                == CentrePlaceChoice(group: .na, service: .canteen))
         var draft = cardDraft()
         draft.paymentMethod = "Debit card"
         ExpenseEditor.learnFromSave(selection.applying(to: draft), selection: selection, original: original)
@@ -275,6 +274,6 @@ struct LearnedMerchantsTests {
             let incomplete = ExpensePlaceSelection(place: place)
             ExpenseEditor.learnFromSave(incomplete.applying(to: draft), selection: incomplete, original: nil)
         }
-        #expect(LearnedMerchants.defaults.data(forKey: LearnedMerchants.key) == nil)
+        #expect(LearnedPlaces.defaults.data(forKey: LearnedPlaces.key) == nil)
     }
 }

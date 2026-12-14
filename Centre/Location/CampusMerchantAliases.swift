@@ -72,7 +72,7 @@ enum CampusMerchantAliases {
             guard case .campus(let placeID) = rule.kind else { return nil }
             return CentrePlaceCatalog.place(withID: placeID)?.group
         }
-        return LearnedMerchants.place(for: merchant)?.group
+        return LearnedPlaces.merchantPlace(for: merchant)?.group
     }
 
     // The merchant text and category to save for a recognised merchant,
@@ -81,8 +81,8 @@ enum CampusMerchantAliases {
         for merchant: String
     ) -> (merchant: String, category: String)? {
         guard let rule = rule(for: merchant) else {
-            guard let learned = LearnedMerchants.place(for: merchant),
-                  let name = LearnedMerchants.normalizedName(merchant) else {
+            guard let learned = LearnedPlaces.merchantPlace(for: merchant),
+                  let name = LearnedPlaces.normalizedName(merchant) else {
                 return nil
             }
             return (

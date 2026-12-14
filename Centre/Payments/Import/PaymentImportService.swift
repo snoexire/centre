@@ -185,6 +185,12 @@ enum PaymentImportService {
         }
 
         let known = CampusMerchantAliases.autoClassification(for: payment.merchant)
+            ?? LearnedPlaces.spotClassification(
+                merchant: payment.merchant,
+                latitude: payment.latitude,
+                longitude: payment.longitude,
+                accuracy: payment.locationAccuracy
+            )
 
         let expense = CentreExpense(
             amountInCents: payment.currencyCode == "HKD" ? payment.amountInCents : 0,
@@ -488,16 +494,26 @@ enum PaymentImportService {
 
                 message = "Card deposit that is refunded later. No expense recorded."
             } else {
-                // Recognised card merchants are logged straight away.
-                let known = parsedCardPayment == nil
+                // Recognised card merchants, and payments at a spot the user
+                // always answers the same way, are logged straight away.
+                var known = parsedCardPayment == nil
                     ? nil
                     : CampusMerchantAliases.autoClassification(for: payment.merchant)
+                if known == nil, payment.merchant != "MTR",
+                   !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
+                    known = LearnedPlaces.spotClassification(
+                        merchant: payment.merchant,
+                        latitude: latitude,
+                        longitude: longitude,
+                        accuracy: accuracy
+                    )
+                }
 
                 let expense = CentreExpense(
                     amountInCents: payment.currencyCode == "HKD" ? payment.amountInCents : 0,
                     merchant: known?.merchant ?? payment.merchant,
                     category: parsedCardPayment == nil
-                        ? payment.category
+                        ? (known?.category ?? payment.category)
                         : (known?.category
                             ?? GroceryMerchantCategory.category(for: payment.merchant)
                             ?? payment.category),

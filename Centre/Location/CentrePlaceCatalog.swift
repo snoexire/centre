@@ -141,6 +141,13 @@ struct CentrePlace: Identifiable {
     }
 }
 
+// One answer to "What was it for?": a college or campus group and a
+// service, saved in a payment as "NA — Canteen".
+nonisolated struct CentrePlaceChoice: Equatable {
+    let group: CentrePlaceGroup
+    let service: CentrePlaceService
+}
+
 // MARK: - Location catalog
 
 enum CentrePlaceCatalog {
@@ -597,16 +604,20 @@ enum CentrePlaceCatalog {
 
     // MARK: - Lookup helpers
 
-    // Every place Centre can suggest: bundled pins, vending machines learned
-    // from your own payments, and laundry and air-con only in your college.
+    // Every place Centre can suggest: bundled pins, spots learned from your
+    // own payments, and laundry and air-con only in your college.
     static var places: [CentrePlace] {
         bundledPlaces.filter { !$0.isResidential || $0.group == HomeCollege.current }
-            + LearnedVendingMachines.places
+            + LearnedPlaces.spotPlaces
     }
 
-    // Lookup by ID ignores the college filter, so saved choices still resolve.
+    // Every place, ignoring the college filter, so saved choices still resolve.
+    static var allPlaces: [CentrePlace] {
+        bundledPlaces + LearnedPlaces.spotPlaces
+    }
+
     static func place(withID id: String) -> CentrePlace? {
-        (bundledPlaces + LearnedVendingMachines.places).first { $0.id == id }
+        allPlaces.first { $0.id == id }
     }
 
     static func places(

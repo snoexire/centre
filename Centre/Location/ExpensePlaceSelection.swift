@@ -3,7 +3,7 @@ import Foundation
 struct ExpensePlaceSelection: Equatable {
     // Preserve editing whitespace so typing a multiword place does not move the cursor.
     private(set) var input: String
-    var place: String? { Self.normalized(input) }
+    var place: String? { ExpensePlaceAnnotation.nonEmpty(input) }
     private(set) var venueID: String?
 
     init(place: String? = nil) {
@@ -57,11 +57,6 @@ struct ExpensePlaceSelection: Equatable {
         !merchant.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private static func normalized(_ value: String?) -> String? {
-        guard let value else { return nil }
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
-    }
 }
 
 // Browsing and searching edit only local state. Explicit venue/custom actions commit a selection.

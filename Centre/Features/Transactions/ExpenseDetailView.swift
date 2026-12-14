@@ -94,22 +94,20 @@ struct ExpenseDetailView: View {
 
     // A saved location that is accurate enough to trust.
     private var usableLocation: CLLocation? {
-        guard let latitude = expense.latitude,
-              let longitude = expense.longitude,
-              let accuracy = expense.locationAccuracy,
-              latitude.isFinite,
-              longitude.isFinite,
-              accuracy.isFinite,
-              abs(latitude) <= 90,
-              abs(longitude) <= 180,
-              accuracy > 0,
-              accuracy <= 100 else {
-            return nil
-        }
+        CentrePlaceMatcher.usableLocation(
+            latitude: expense.latitude,
+            longitude: expense.longitude,
+            accuracy: expense.locationAccuracy
+        )
+    }
 
-        return CLLocation(
-            latitude: latitude,
-            longitude: longitude
+    // What the user usually answers at this spot (learned on this iPhone).
+    private var spotSuggestion: LearnedPlaces.SpotSuggestion? {
+        guard !isOnline, !isMTRJourney else { return nil }
+        return LearnedPlaces.spotSuggestion(
+            latitude: expense.latitude,
+            longitude: expense.longitude,
+            accuracy: expense.locationAccuracy
         )
     }
 
@@ -281,6 +279,17 @@ struct ExpenseDetailView: View {
         for service in general.services
         where !choices.contains(where: { $0.service == service }) {
             choices.append(ServiceChoice(service: service, place: general))
+        }
+
+        // The answer the user usually gives here goes first.
+        if let usual = spotSuggestion?.choice, usual.group == selectedGroup {
+            if let index = choices.firstIndex(where: { $0.service == usual.service }) {
+                choices.insert(choices.remove(at: index), at: 0)
+            } else if let place = CentrePlaceCatalog.allPlaces.first(where: {
+                $0.group == usual.group && $0.services.contains(usual.service)
+            }) {
+                choices.insert(ServiceChoice(service: usual.service, place: place), at: 0)
+            }
         }
         return choices
     }
@@ -593,8 +602,10 @@ struct ExpenseDetailView: View {
             Text(
                 showingAllServices
                     ? "Showing all configured services at this location."
-                    : "Nearby options are shown closest first. "
-                        + "Location is only a suggestion."
+                    : spotSuggestion?.choice.group == selectedGroup
+                        ? "What you usually pick here is shown first."
+                        : "Nearby options are shown closest first. "
+                            + "Location is only a suggestion."
             )
         }
     }
@@ -744,7 +755,7 @@ struct ExpenseDetailView: View {
             return
         }
 
-        guard let nearestGroup = nearbyGroups.first else { return }
+        guard let nearestGroup = spotSuggestion?.choice.group ?? nearbyGroups.first else { return }
 
         selectedGroup = nearestGroup
         showingAllServices = false
@@ -805,23 +816,14 @@ struct ExpenseDetailView: View {
 
         guard save() else { return }
 
-        if choice.service == .vendingMachine {
-            LearnedVendingMachines.learn(
-                group: selectedGroup,
-                latitude: expense.latitude,
-                longitude: expense.longitude,
-                accuracy: expense.locationAccuracy
-            )
-        }
-
         // Card notifications name the merchant; Octopus ones never do.
-        if !isOctopus {
-            LearnedMerchants.remember(
-                merchant: ExpensePlaceAnnotation.merchant(in: expense.merchant),
-                group: selectedGroup,
-                service: choice.service
-            )
-        }
+        LearnedPlaces.learn(
+            CentrePlaceChoice(group: selectedGroup, service: choice.service),
+            merchant: isOctopus ? nil : ExpensePlaceAnnotation.merchant(in: expense.merchant),
+            latitude: expense.latitude,
+            longitude: expense.longitude,
+            accuracy: expense.locationAccuracy
+        )
 
         Task { await PlaceReporter.sendPending() }
     }

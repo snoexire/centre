@@ -3,8 +3,8 @@ import CoreLocation
 import Foundation
 
 // Sends places users teach Centre (shop names with their college and place
-// type, vending machine spots) to Centre's public iCloud database, so the
-// developer can add them to the built-in list for everyone.
+// type, vending machine spots) to Centre's public iCloud database, so they
+// can later help everyone. Only answers confirmed 3 times are sent, once.
 // No amounts, dates, cards or payments are sent. Users can switch it off
 // in the Control panel. Needs the iCloud (CloudKit) capability with the
 // container below.
@@ -19,12 +19,14 @@ enum PlaceReporter {
         UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
     }
 
+    private static var hasPending: Bool {
+        !LearnedPlaces.unsentMerchants.isEmpty || !LearnedPlaces.unsentVendingMachines.isEmpty
+    }
+
     // Safe to call often: does nothing when off, offline, signed out of
     // iCloud, already sending, or when there's nothing new.
     static func sendPending() async {
-        guard isEnabled, !sending else { return }
-        let machines = LearnedVendingMachines.unsent
-        guard !machines.isEmpty || !LearnedMerchants.unsent.isEmpty else { return }
+        guard isEnabled, !sending, hasPending else { return }
 
         sending = true
         defer { sending = false }
@@ -32,14 +34,15 @@ enum PlaceReporter {
         let container = CKContainer(identifier: containerID)
         guard (try? await container.accountStatus()) == .available else { return }
 
-        // A correction while checking iCloud can drop an answer below the upload threshold.
-        let merchants = LearnedMerchants.unsent
+        // Read again: a correction while checking iCloud can change what is ready.
+        let merchants = LearnedPlaces.unsentMerchants
+        let machines = LearnedPlaces.unsentVendingMachines
         guard !merchants.isEmpty || !machines.isEmpty else { return }
 
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         var records: [CKRecord] = []
-        var merchantFor: [CKRecord.ID: LearnedMerchants.Learned] = [:]
-        var machineFor: [CKRecord.ID: CentrePlace] = [:]
+        var merchantFor: [CKRecord.ID: LearnedPlaces.LearnedMerchant] = [:]
+        var machineFor: [CKRecord.ID: LearnedPlaces.LearnedVendingMachine] = [:]
 
         for merchant in merchants {
             let record = CKRecord(recordType: "LearnedMerchant")
@@ -63,15 +66,11 @@ enum PlaceReporter {
             let (saved, _) = try await container.publicCloudDatabase.modifyRecords(
                 saving: records, deleting: [], savePolicy: .allKeys, atomically: false
             )
-            var sentMerchants: [LearnedMerchants.Learned] = []
-            var sentMachines: [CentrePlace] = []
-            for (id, result) in saved {
-                guard case .success = result else { continue }
-                if let merchant = merchantFor[id] { sentMerchants.append(merchant) }
-                if let machine = machineFor[id] { sentMachines.append(machine) }
+            let sentIDs = saved.compactMap { id, result in
+                if case .success = result { id } else { nil }
             }
-            LearnedMerchants.markSent(sentMerchants)
-            LearnedVendingMachines.markSent(sentMachines)
+            LearnedPlaces.markMerchantsSent(sentIDs.compactMap { merchantFor[$0] })
+            LearnedPlaces.markVendingMachinesSent(sentIDs.compactMap { machineFor[$0] })
         } catch {
             // Offline or iCloud busy: try again next time.
         }

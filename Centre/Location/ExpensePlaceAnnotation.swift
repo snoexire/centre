@@ -29,7 +29,7 @@ enum ExpensePlaceAnnotation {
         preserving merchant: String
     ) -> String {
         let baseMerchant = self.merchant(in: merchant)
-        guard let place = normalized(place) else {
+        guard let place = nonEmpty(place) else {
             return baseMerchant
         }
 
@@ -42,7 +42,7 @@ enum ExpensePlaceAnnotation {
 
     static func merchant(in value: String) -> String {
         if value.hasPrefix(standalonePrefix),
-           normalized(String(value.dropFirst(standalonePrefix.count))) != nil {
+           nonEmpty(String(value.dropFirst(standalonePrefix.count))) != nil {
             return ""
         }
         return value.components(separatedBy: marker).first ?? value
@@ -51,7 +51,7 @@ enum ExpensePlaceAnnotation {
     static func place(in merchant: String) -> String? {
         guard let markerRange = merchant.range(of: marker, options: .backwards) else {
             guard merchant.hasPrefix(standalonePrefix) else { return nil }
-            return normalized(String(merchant.dropFirst(standalonePrefix.count)))
+            return nonEmpty(String(merchant.dropFirst(standalonePrefix.count)))
         }
 
         let place = String(merchant[markerRange.upperBound...])
@@ -60,16 +60,30 @@ enum ExpensePlaceAnnotation {
     }
 
     static func group(in merchant: String) -> CentrePlaceGroup? {
-        guard let annotation = place(in: merchant) else { return nil }
-        let groupValue = annotation
-            .split(separator: "—", maxSplits: 1)
-            .first
-            .map {
-                String($0).trimmingCharacters(in: .whitespacesAndNewlines)
-            }
+        place(in: merchant).flatMap(parts(of:))?.group
+    }
 
-        guard let groupValue else { return nil }
-        return CentrePlaceGroup(rawValue: groupValue)
+    // "NA — Canteen" → NA and Canteen; nil for a group alone or free text.
+    static func choice(inPlace place: String) -> CentrePlaceChoice? {
+        guard let parts = parts(of: place),
+              let serviceText = parts.service,
+              let service = CentrePlaceService(rawValue: serviceText) else {
+            return nil
+        }
+        return CentrePlaceChoice(group: parts.group, service: service)
+    }
+
+    // The one reader of the "Group — Service" text that applying(group:) writes.
+    // "NA — Canteen" → (NA, "Canteen"); "NA" → (NA, nil).
+    private static func parts(of place: String) -> (group: CentrePlaceGroup, service: String?)? {
+        let pieces = place.split(separator: "—", maxSplits: 1).map {
+            String($0).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        guard let first = pieces.first,
+              let group = CentrePlaceGroup(rawValue: first) else {
+            return nil
+        }
+        return (group, pieces.count == 2 ? nonEmpty(pieces[1]) : nil)
     }
 
     // What the user sees: "Social Corner · Morningside Café", or the place
@@ -97,25 +111,35 @@ enum ExpensePlaceAnnotation {
     // College · Laundry"), as their pin is the college itself.
     // Uses all bundled pins, so laundry and air-con never lose their name.
     private static func catalogName(for place: String) -> String? {
-        let parts = place.components(separatedBy: " — ")
-        guard parts.count == 2,
-              let group = CentrePlaceGroup(rawValue: parts[0]) else {
+        guard let parts = parts(of: place), let serviceText = parts.service else {
             return nil
         }
-        if let service = CentrePlaceService(rawValue: parts[1]),
+        let group = parts.group
+        if let service = CentrePlaceService(rawValue: serviceText),
            service == .laundry || service == .airConditioning {
             return "\(group.name) · \(service.rawValue)"
         }
-        let names = Set(
-            (CentrePlaceCatalog.bundledPlaces + LearnedVendingMachines.places)
-                .filter { $0.group == group }
-                .filter { $0.services.contains { $0.rawValue == parts[1] } }
-                .map(\.name)
-        )
-        return names.count == 1 ? names.first : "\(group.shortName) \(parts[1])"
+        func names(_ places: [CentrePlace]) -> Set<String> {
+            Set(
+                places
+                    .filter { $0.group == group }
+                    .filter { $0.services.contains { $0.rawValue == serviceText } }
+                    .map(\.name)
+            )
+        }
+        // Built-in names first, so a learned spot never hides a real name.
+        let bundled = names(CentrePlaceCatalog.bundledPlaces)
+        let found = bundled.isEmpty ? names(LearnedPlaces.spotPlaces) : bundled
+        if found.count == 1 { return found.first }
+        // Matches learned pins: "New Asia Vending Machine".
+        let generic = serviceText == CentrePlaceService.vendingMachine.rawValue
+            ? "Vending Machine"
+            : serviceText
+        return "\(group.shortName) \(generic)"
     }
 
-    private static func normalized(_ value: String?) -> String? {
+    // Trimmed text, or nil when empty. Also used by ExpensePlaceSelection.
+    static func nonEmpty(_ value: String?) -> String? {
         guard let value else { return nil }
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed

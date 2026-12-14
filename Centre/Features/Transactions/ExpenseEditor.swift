@@ -21,7 +21,7 @@ struct ExpenseEditor: View {
     @State private var isLoading: Bool
     @State private var errorMessage: String?
     @State private var placeSelection = ExpensePlaceSelection()
-    @State private var originalPlace: MerchantPlace?
+    @State private var originalPlace: CentrePlaceChoice?
     @State private var showingPlacePicker = false
     @State private var focusRecipientOnDismiss = false
     @State private var hasRequestedInitialAmountFocus = false
@@ -619,40 +619,32 @@ struct ExpenseEditor: View {
         }
     }
 
-    nonisolated struct MerchantPlace: Equatable {
-        let group: CentrePlaceGroup
-        let service: CentrePlaceService
-    }
-
-    nonisolated static func placeToLearn(original: MerchantPlace?, saved: MerchantPlace?) -> MerchantPlace? {
+    nonisolated static func placeToLearn(
+        original: CentrePlaceChoice?,
+        saved: CentrePlaceChoice?
+    ) -> CentrePlaceChoice? {
         saved == original ? nil : saved
     }
 
+    // Teaches the card name only: the editor has no location to teach a spot.
     static func learnFromSave(
         _ saved: ExpenseEditingDraft,
         selection: ExpensePlaceSelection,
-        original: MerchantPlace?
+        original: CentrePlaceChoice?
     ) {
         guard let place = placeToLearn(original: original, saved: selectedService(in: selection)) else { return }
-        rememberPlace(for: saved, place: place)
-    }
-
-    private static func rememberPlace(for saved: ExpenseEditingDraft, place: MerchantPlace) {
         let merchant = ExpensePlaceAnnotation.merchant(in: saved.merchant)
         guard saved.paymentMethod == "Credit card" || saved.paymentMethod == "Debit card",
               !ExpensePlaceAnnotation.isUnnamed(merchant),
               !CampusMerchantAliases.isOnline(merchant: merchant) else { return }
-        LearnedMerchants.remember(merchant: merchant, group: place.group, service: place.service)
+        LearnedPlaces.rememberMerchant(merchant: merchant, group: place.group, service: place.service)
     }
 
-    static func selectedService(in selection: ExpensePlaceSelection) -> MerchantPlace? {
+    static func selectedService(in selection: ExpensePlaceSelection) -> CentrePlaceChoice? {
         guard let place = selection.place else { return nil }
         // A classification from the detail screen reopens as "NA — Canteen".
-        let parts = place.components(separatedBy: " — ")
-        if parts.count == 2,
-           let group = CentrePlaceGroup(rawValue: parts[0]),
-           let service = CentrePlaceService(rawValue: parts[1]) {
-            return MerchantPlace(group: group, service: service)
+        if let choice = ExpensePlaceAnnotation.choice(inPlace: place) {
+            return choice
         }
 
         // Only the picker's display name survives reopening an expense.
@@ -661,7 +653,7 @@ struct ExpenseEditor: View {
             place.hasPrefix($0.name) && $0.manualSelectionName == place
         }
         guard let venue, venue.services.count == 1, let service = venue.services.first else { return nil }
-        return MerchantPlace(group: venue.group, service: service)
+        return CentrePlaceChoice(group: venue.group, service: service)
     }
 
     private func logManualCapture(
