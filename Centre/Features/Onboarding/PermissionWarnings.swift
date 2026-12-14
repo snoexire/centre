@@ -10,7 +10,7 @@ struct PermissionWarnings: View {
     private var openURL
 
     var body: some View {
-        if permissions.notifications != .allowed || permissions.location != .allowed {
+        if Self.showsWarnings(notifications: permissions.notifications, location: permissions.location) {
             Section {
                 if permissions.notifications != .allowed {
                     row(icon: "bell.slash.fill",
@@ -30,6 +30,18 @@ struct PermissionWarnings: View {
         }
     }
 
+    static func showsWarnings(
+        notifications: OnboardingPermissions.Status,
+        location: OnboardingPermissions.Status
+    ) -> Bool {
+        notifications != .allowed || location != .allowed
+    }
+
+    // Once denied, iOS won't ask again: only Settings can turn it on.
+    static func buttonTitle(for status: OnboardingPermissions.Status) -> String {
+        status == .denied ? "Turn On in Settings" : "Turn On"
+    }
+
     private func row(
         icon: String, title: String, detail: String,
         status: OnboardingPermissions.Status, allow: @escaping () -> Void
@@ -43,7 +55,7 @@ struct PermissionWarnings: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)
-                Button(status == .denied ? "Turn On in Settings" : "Turn On") {
+                Button(Self.buttonTitle(for: status)) {
                     if status == .denied {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     } else {

@@ -44,7 +44,7 @@ final class OnboardingPermissions: NSObject, CLLocationManagerDelegate {
         Task { @MainActor in location = status }
     }
 
-    private nonisolated static func status(_ status: CLAuthorizationStatus) -> Status {
+    nonisolated static func status(_ status: CLAuthorizationStatus) -> Status {
         switch status {
         case .authorizedAlways, .authorizedWhenInUse: .allowed
         case .denied, .restricted: .denied
