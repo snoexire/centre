@@ -122,7 +122,7 @@ Each phase ends with a TestFlight build so testers try it before the next starts
 - [ ] Places learning: same answer 3 times → filled in (screens 1–3 above)
 - [ ] Help improve places: send spot + type for every type, rounded to ~10 m (screen 4)
 - [ ] Bundles: gather payments, link a bundle to a Split group
-- [ ] Recurring payments
+- [ ] Recurring payments (moved to 1.1)
 - [ ] Real-iPhone test: Apple Pay, Octopus, laundry in your college, off campus → TestFlight
 
 ### Phase 3: The Centre Board look everywhere
@@ -168,7 +168,9 @@ Group your own payments into one thing: a day out, a Japan trip, hall move-in.
 
 Build order: Split from a payment → Bundles model and page → hold-and-gather → linking to Split.
 
-### Recurring payments
+### Recurring payments (1.1)
+
+Moved out of Launch 1 on 14 Dec 2026; planned for 1.1.
 
 Track anything that repeats. Everything stays on the iPhone with local reminders.
 
