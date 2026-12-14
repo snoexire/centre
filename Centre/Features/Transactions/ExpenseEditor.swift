@@ -228,10 +228,9 @@ struct ExpenseEditor: View {
                 if !expenseID.isEmpty {
                     choices("What was it?") {
                         FlowLayout {
-                            serviceChip("Canteen", category: "Food")
-                            serviceChip("Laundry", category: "Bills")
-                            serviceChip("Air conditioning", category: "Bills")
-                            serviceChip("Vending machine", category: "Food")
+                            ForEach(CentrePlaceCatalog.quickServices(home: HomeCollege.current)) { service in
+                                serviceChip(service.rawValue, category: service.category)
+                            }
                         }
                     }
                 }

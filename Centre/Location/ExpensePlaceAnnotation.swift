@@ -116,7 +116,7 @@ enum ExpensePlaceAnnotation {
         }
         let group = parts.group
         if let service = CentrePlaceService(rawValue: serviceText),
-           service == .laundry || service == .airConditioning {
+           service.isResidential {
             return "\(group.name) · \(service.rawValue)"
         }
         func names(_ places: [CentrePlace]) -> Set<String> {

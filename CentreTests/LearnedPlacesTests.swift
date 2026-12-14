@@ -167,7 +167,7 @@ struct LearnedPlacesTests {
         #expect(LearnedPlaces.spotPlaces.count == 1)
     }
 
-    @Test("Laundry and air-con are offered only in the home college")
+    @Test("Laundry and college bills are offered only in the home college")
     func residentialOnlyInHomeCollege() {
         reset()
         #expect(!CentrePlaceCatalog.places.contains { $0.id == "mc-residential-services" })
@@ -178,7 +178,7 @@ struct LearnedPlacesTests {
 
         #expect(CentrePlaceCatalog.places.contains { $0.id == "mc-residential-services" })
         #expect(CentrePlaceCatalog.generalPlace(in: .mc).services
-                == [.vendingMachine, .airConditioning, .laundry])
+                == [.vendingMachine, .laundry, .collegeBills])
         #expect(CentrePlaceCatalog.generalPlace(in: .na).services == [.vendingMachine])
         // Saved choices still resolve whatever the home college.
         #expect(CentrePlaceCatalog.place(withID: "mc-residential-services") != nil)

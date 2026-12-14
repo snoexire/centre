@@ -13,11 +13,19 @@ enum CentrePlaceService: String, CaseIterable, Identifiable {
     case convenienceStore = "Convenience store"
     case shop = "Shop"
     case bookstore = "Bookstore"
+    // Old answers only: air-con is now part of College bills.
     case airConditioning = "Air conditioning"
     case laundry = "Laundry"
+    // Air-con, electricity and other charges from your college or hall.
+    case collegeBills = "College bills"
 
     var id: String {
         rawValue
+    }
+
+    // Offered only in your own college or hall.
+    var isResidential: Bool {
+        self == .laundry || self == .collegeBills || self == .airConditioning
     }
 
     var category: String {
@@ -31,7 +39,7 @@ enum CentrePlaceService: String, CaseIterable, Identifiable {
         case .shop, .bookstore:
             return "Shopping"
 
-        case .airConditioning, .laundry:
+        case .airConditioning, .laundry, .collegeBills:
             return "Bills"
         }
     }
@@ -50,8 +58,7 @@ enum CentrePlaceGroup: String, CaseIterable, Identifiable {
     case na = "NA"
     case shaw = "SHAW"
 
-    // Halls outside the colleges. No pins yet, so for now they are only
-    // home choices; add their places to bundledPlaces to match them.
+    // Halls outside the colleges: one pin each for laundry and bills.
     case ihouse = "IHOUSE"
     case pgh = "PGH"
 
@@ -110,9 +117,9 @@ struct CentrePlace: Identifiable {
     // Only these services should be offered for this place.
     let services: [CentrePlaceService]
 
-    // Laundry and air-con are only offered in the user's own college.
+    // Laundry and college bills are only offered in the user's own college.
     var isResidential: Bool {
-        services.allSatisfy { $0 == .airConditioning || $0 == .laundry }
+        services.allSatisfy(\.isResidential)
     }
 
     init(
@@ -206,7 +213,7 @@ enum CentrePlaceCatalog {
             group: .mc,
             latitude: 22.41894,
             longitude: 114.21030,
-            services: [.airConditioning, .laundry]
+            services: [.laundry, .collegeBills]
         ),
 
         // MARK: S.H. Ho
@@ -599,13 +606,99 @@ enum CentrePlaceCatalog {
             latitude: 22.41330,
             longitude: 114.21097,
             services: [.cafe]
-        )
+        ),
+
+        // MARK: College and hall buildings
+        // One pin each, for laundry and college bills, offered only in
+        // your own college or hall. From OpenStreetMap (the centre of the
+        // college, or the hall building); Morningside's is above.
+
+        CentrePlace(
+            id: "shho-residential-services",
+            name: "S.H. Ho College",
+            group: .shho,
+            latitude: 22.41832,
+            longitude: 114.21013,
+            services: [.laundry, .collegeBills]
+        ),
+        CentrePlace(
+            id: "cc-residential-services",
+            name: "Chung Chi College",
+            group: .cc,
+            latitude: 22.41521,
+            longitude: 114.20861,
+            services: [.laundry, .collegeBills]
+        ),
+        CentrePlace(
+            id: "cwc-residential-services",
+            name: "C.W. Chu College",
+            group: .cwc,
+            latitude: 22.42525,
+            longitude: 114.20647,
+            services: [.laundry, .collegeBills]
+        ),
+        CentrePlace(
+            id: "lws-residential-services",
+            name: "Lee Woo Sing College",
+            group: .lws,
+            latitude: 22.42242,
+            longitude: 114.20434,
+            services: [.laundry, .collegeBills]
+        ),
+        CentrePlace(
+            id: "wys-residential-services",
+            name: "Wu Yee Sun College",
+            group: .wys,
+            latitude: 22.42220,
+            longitude: 114.20262,
+            services: [.laundry, .collegeBills]
+        ),
+        CentrePlace(
+            id: "uc-residential-services",
+            name: "United College",
+            group: .uc,
+            latitude: 22.42198,
+            longitude: 114.20542,
+            services: [.laundry, .collegeBills]
+        ),
+        CentrePlace(
+            id: "na-residential-services",
+            name: "New Asia College",
+            group: .na,
+            latitude: 22.42121,
+            longitude: 114.20905,
+            services: [.laundry, .collegeBills]
+        ),
+        CentrePlace(
+            id: "shaw-residential-services",
+            name: "Shaw College",
+            group: .shaw,
+            latitude: 22.42299,
+            longitude: 114.20146,
+            services: [.laundry, .collegeBills]
+        ),
+        CentrePlace(
+            id: "ihouse-residential-services",
+            name: "International House (I-House)",
+            group: .ihouse,
+            latitude: 22.42346,
+            longitude: 114.20441,
+            services: [.laundry, .collegeBills]
+        ),
+        CentrePlace(
+            id: "pgh-residential-services",
+            name: "Postgraduate Halls",
+            group: .pgh,
+            latitude: 22.42036,
+            longitude: 114.21201,
+            services: [.laundry, .collegeBills]
+        ),
     ]
 
     // MARK: - Lookup helpers
 
     // Every place Centre can suggest: bundled pins, spots learned from your
-    // own payments, and laundry and air-con only in your college.
+    // own payments, and laundry and college bills only in your college.
     static var places: [CentrePlace] {
         bundledPlaces.filter { !$0.isResidential || $0.group == HomeCollege.current }
             + LearnedPlaces.spotPlaces
@@ -626,13 +719,21 @@ enum CentrePlaceCatalog {
         places.filter { $0.group == group }
     }
 
+    // The "What was it?" chips in Edit expense: laundry and college bills
+    // only for someone who lives in a college or hall.
+    static func quickServices(home: CentrePlaceGroup?) -> [CentrePlaceService] {
+        home == nil
+            ? [.canteen, .vendingMachine]
+            : [.canteen, .laundry, .collegeBills, .vendingMachine]
+    }
+
     // Options offered in a group even with no pin nearby: a vending machine
-    // anywhere, plus laundry and air-con in your own college. Never used for
+    // anywhere, plus laundry and college bills in your own college. Never used for
     // location matching.
     static func generalPlace(in group: CentrePlaceGroup) -> CentrePlace {
         let anchor = bundledPlaces.first { $0.group == group }
         let residential: [CentrePlaceService] = group == HomeCollege.current
-            ? [.airConditioning, .laundry]
+            ? [.laundry, .collegeBills]
             : []
         return CentrePlace(
             id: "\(group.rawValue.lowercased())-general",
