@@ -1,5 +1,7 @@
 import SwiftUI
 
+// Category picker on Add/Edit expense: round tinted icons, four per row.
+// The seven common categories show first, then "More" opens the rest.
 struct ExpenseCategoryTiles: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -7,90 +9,155 @@ struct ExpenseCategoryTiles: View {
     let suggestedCategories: [String]
     let onSelect: (String) -> Void
 
-    // The tile source always includes the full canonical list in its existing
-    // order. An unknown saved category remains visible without renaming it.
+    @State private var showingAll = false
+
+    static let primaryCategories = [
+        "Food", "Groceries", "Transport", "Shopping",
+        "Entertainment", "Bills", "Health"
+    ]
+
+    // The full canonical list in its existing order. An unknown saved
+    // category stays visible without renaming it.
     var categories: [String] {
         CentreOptions.categoryChoices(including: selectedCategory)
     }
 
+    private var hiddenCategories: [String] {
+        categories.filter { !Self.primaryCategories.contains($0) }
+    }
+
     private var columns: [GridItem] {
+        let count: Int
         if dynamicTypeSize.isAccessibilitySize {
-            return [GridItem(.flexible())]
+            count = 2
+        } else {
+            count = dynamicTypeSize >= .xxLarge ? 3 : 4
         }
-        let count = dynamicTypeSize >= .xxLarge ? 2 : 4
-        return Array(repeating: GridItem(.flexible(minimum: 0), spacing: 8), count: count)
+        return Array(repeating: GridItem(.flexible(minimum: 0), spacing: 4), count: count)
     }
 
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
-            ForEach(categories, id: \.self) { category in
-                ExpenseCategoryTile(
-                    category: category,
+        LazyVGrid(columns: columns, alignment: .center, spacing: 12) {
+            ForEach(showingAll ? categories : Self.primaryCategories, id: \.self) { category in
+                CategoryCircle(
+                    title: category,
+                    symbol: categorySymbol(category),
+                    color: categoryColor(category),
                     isSelected: selectedCategory == category,
-                    isSuggested: suggestedCategories.contains(category),
-                    onSelect: onSelect
-                )
+                    isSuggested: suggestedCategories.contains(category)
+                ) {
+                    onSelect(category)
+                }
             }
+            moreButton
         }
         // Recreate lazy layout when text size changes so cached row heights
         // cannot leave a selected tile blank during a live accessibility change.
         .id(dynamicTypeSize)
         .padding(.vertical, 4)
+        .animation(reduceMotion ? nil : .snappy, value: showingAll)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Category, choose one")
     }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // Collapsed with a hidden category chosen (Other is the usual default),
+    // the last circle shows that choice so the selection is never hidden.
+    @ViewBuilder private var moreButton: some View {
+        if showingAll {
+            CategoryCircle(
+                title: "Less",
+                symbol: "chevron.up",
+                color: .secondary,
+                isSelected: false,
+                isSuggested: false,
+                isNeutral: true
+            ) { showingAll = false }
+        } else if hiddenCategories.contains(selectedCategory) {
+            CategoryCircle(
+                title: selectedCategory,
+                symbol: categorySymbol(selectedCategory),
+                color: categoryColor(selectedCategory),
+                isSelected: true,
+                isSuggested: false,
+                accessibilityHint: "Shows all categories"
+            ) { showingAll = true }
+        } else {
+            CategoryCircle(
+                title: "More",
+                symbol: "ellipsis",
+                color: .secondary,
+                isSelected: false,
+                isSuggested: hiddenCategories.contains(where: suggestedCategories.contains),
+                isNeutral: true,
+                accessibilityHint: "Shows all categories"
+            ) { showingAll = true }
+        }
+    }
 }
 
-private struct ExpenseCategoryTile: View {
-    let category: String
+private struct CategoryCircle: View {
+    let title: String
+    let symbol: String
+    let color: Color
     let isSelected: Bool
     let isSuggested: Bool
-    let onSelect: (String) -> Void
+    var isNeutral = false
+    var accessibilityHint: String? = nil
+    let action: () -> Void
 
     var body: some View {
-        // An explicit action records ownership even for the currently selected tile.
-        Button {
-            onSelect(category)
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 4) {
-                    Image(systemName: categorySymbol(category))
-                        .font(.body)
-                        .foregroundStyle(categoryColor(category))
-                    Spacer(minLength: 4)
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.caption)
+        Button(action: action) {
+            VStack(spacing: 6) {
+                ZStack {
+                    Circle()
+                        .fill(fill)
+                    Image(systemName: symbol)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(isSelected ? Color.white : (isNeutral ? Color.secondary : color))
                 }
-                Text(category)
-                    .font(.caption.weight(.medium))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-                if isSuggested {
-                    Text("Suggested")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                .frame(width: 52, height: 52)
+                .padding(3)
+                .overlay {
+                    if isSelected {
+                        Circle().strokeBorder(color, lineWidth: 2)
+                    }
                 }
+                .overlay(alignment: .topTrailing) {
+                    if isSuggested && !isSelected {
+                        Image(systemName: "sparkle")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Color(.systemBackground))
+                            .frame(width: 18, height: 18)
+                            .background(Color.primary, in: Circle())
+                            .accessibilityHidden(true)
+                    }
+                }
+
+                Text(title)
+                    .font(.caption.weight(isSelected ? .bold : .medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
-            .padding(8)
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
-            .foregroundStyle(.tint)
-            .background(
-                Color.primary.opacity(isSelected ? 0.1 : 0.04),
-                in: RoundedRectangle(cornerRadius: 12)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(
-                        isSelected ? Color.primary : Color.secondary.opacity(0.25),
-                        lineWidth: isSelected ? 2 : 1
-                    )
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 12))
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(category)
-        .accessibilityHint(isSuggested ? Text("Suggested for this venue. Select category") : Text("Select category"))
+        .accessibilityLabel(title)
+        .accessibilityHint(hintText)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var fill: Color {
+        if isSelected { return color }
+        return isNeutral ? Color.primary.opacity(0.08) : color.opacity(0.18)
+    }
+
+    private var hintText: Text {
+        if let accessibilityHint { return Text(accessibilityHint) }
+        return isSuggested ? Text("Suggested for this venue. Select category") : Text("Select category")
     }
 }

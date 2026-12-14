@@ -29,6 +29,7 @@ struct ExpenseEditor: View {
     @State private var rateFailed = false
     @State private var usedSavedRate = false
     @State private var showingCurrencyPicker = false
+    @State private var showingAllPaymentMethods = false
     @FocusState private var focusedField: Field?
 
     private enum Field: Hashable {
@@ -245,11 +246,15 @@ struct ExpenseEditor: View {
 
                 choices("Paid with") {
                     FlowLayout {
-                        ForEach(paymentMethods, id: \.self) { method in
+                        ForEach(visiblePaymentMethods, id: \.self) { method in
                             CentreChip(title: method, isSelected: draft.paymentMethod == method) {
                                 draft.paymentMethod = method
                             }
                         }
+                        CentreChip(title: showingAllPaymentMethods ? "Less" : "More…", isSelected: false) {
+                            showingAllPaymentMethods.toggle()
+                        }
+                        .accessibilityHint(showingAllPaymentMethods ? "Shows fewer payment methods" : "Shows all payment methods")
                     }
                 }
 
@@ -470,6 +475,15 @@ struct ExpenseEditor: View {
     private var paymentMethods: [String] {
         let methods = CentreOptions.paymentMethods
         return methods.contains(draft.paymentMethod) ? methods : [draft.paymentMethod] + methods
+    }
+
+    // The common methods first; the one already chosen always stays visible.
+    static let commonPaymentMethods = ["Octopus", "Credit card", "Cash"]
+
+    private var visiblePaymentMethods: [String] {
+        if showingAllPaymentMethods { return paymentMethods }
+        let common = Self.commonPaymentMethods
+        return common.contains(draft.paymentMethod) ? common : common + [draft.paymentMethod]
     }
 
     private var placeSection: some View {
