@@ -4,6 +4,10 @@ import SwiftUI
 // "Support Centre" (Apple requires tips that unlock extras to be in-app
 // purchases, so this is never called "Donate").
 struct SupportCentreView: View {
+    // Off for Launch 1: payments are on hold for legal reasons. Hides every
+    // way in (Control panel row, card colours); the code stays.
+    static let isAvailable = false
+
     @Environment(SupporterStore.self)
     private var store
 

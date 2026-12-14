@@ -107,11 +107,13 @@ struct ControlPanelView: View {
                 Text("New shops and vending machines you teach Centre are sent to Centre so they can be added for everyone. Never amounts, dates or cards.")
             }
 
-            Section {
-                NavigationLink {
-                    SupportCentreView()
-                } label: {
-                    row("Support Centre", symbol: "heart.fill")
+            if SupportCentreView.isAvailable {
+                Section {
+                    NavigationLink {
+                        SupportCentreView()
+                    } label: {
+                        row("Support Centre", symbol: "heart.fill")
+                    }
                 }
             }
 

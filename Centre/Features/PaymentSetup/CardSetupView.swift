@@ -75,7 +75,7 @@ struct CardSetupView: View {
                         } label: {
                             LabeledContent("Card colours", value: shownColor.name)
                         }
-                    } else {
+                    } else if SupportCentreView.isAvailable {
                         NavigationLink {
                             SupportCentreView()
                         } label: {
@@ -151,7 +151,8 @@ struct CardSetupView: View {
         if isNew, latest?.isWaiting == true, recording {
             return "Its latest payment is added to your spending when you tap Done. The thin bar on the card shows where its money went this month."
         }
-        return "The thin bar on the card shows where its money went this month. Supporters can pick their own card colour."
+        let bar = "The thin bar on the card shows where its money went this month."
+        return SupportCentreView.isAvailable ? bar + " Supporters can pick their own card colour." : bar
     }
 
     private func typeTile(_ title: String, type: String, symbol: String) -> some View {
