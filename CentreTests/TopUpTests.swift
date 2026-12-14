@@ -13,7 +13,7 @@ struct TopUpTests {
                      "Wallet Octopus Cards Ltd", "八達通", "香港八达通有限公司"] {
             #expect(TopUpMerchants.isTopUp(merchant: name))
         }
-        for name in ["Tea House", "McDonald's"] {
+        for name in ["Tea House", "McDonald's", "Octopus Bar", "FOTD OCTOPUS", "The Octopus Restaurant"] {
             #expect(!TopUpMerchants.isTopUp(merchant: name))
         }
     }
@@ -39,7 +39,7 @@ struct TopUpTests {
 
     @Test("Immediate and approved card top-ups keep the merchant and amount without a location",
           arguments: [("OCTOPUS CARDS LTD", true), ("Octopus", false),
-                      ("FOTD OCTOPUS", true), ("FOTD OCTOPUS", false)])
+                      ("Octopus Cards Limited", true), ("Octopus Cards Limited", false)])
     func cardImport(merchant: String, enabled: Bool) throws {
         try withImports { context in
             let source = PaymentSourceSettings(
