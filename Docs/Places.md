@@ -22,6 +22,7 @@ Read this before changing anything about places. Each file has one job; if two f
 | `CentrePlaceCatalog.swift` | The built-in CUHK places, the place types (`CentrePlaceService`), colleges (`CentrePlaceGroup`), one answer (`CentrePlaceChoice`), the home college. `places` = what can be suggested; `allPlaces` = everything, for looking up saved choices. |
 | `CampusMerchantAliases.swift` | Built-in card names: campus aliases (FOTD), online shops (no place), refundable deposits. |
 | `BrandMerchants.swift` | Hong Kong brands, their card keywords, categories and location rules. |
+| `BrandSpots.swift` | Nearby shop suggestions for Octopus purchases, learned from saved card payments on this iPhone. |
 | `LearnedPlaces.swift` | Everything learned from the user's answers, on this iPhone: by card name and by spot. Holds the rules (3, 2/3, 10, 80%, 25 m, 50 m) and moves data from older versions. |
 | `CentrePlaceMatcher.swift` | The one "is this payment near a place?" rule, and "is this location accurate enough?" (100 m). |
 | `ExpensePlaceAnnotation.swift` | How a place is stored in a payment's merchant text (`"Noodle House · Place: NA — Canteen"`) and shown ("New Asia Canteen"). The only reader of "Group — Service". |
@@ -50,6 +51,12 @@ Other files that use places: `Features/Transactions/ExpenseEditor.swift` (teache
 
 Add a `Brand` with a display name, a category from `CentreOptions.categories` and either `.shop` (keep the payment location) or `.online` (discard it). Choose distinctive variants like `APPLE STORE`. Avoid bare common words and MTR fares. If a keyword has at most three letters or digits, explain why it's safe in `allowedShortKeywords`. Add a positive example and a near miss in `BrandMerchantsTests.swift`, which also checks for duplicate keywords after normalisation.
 
+## Brand spots
+
+When a saved card payment names a recognised shop and its location is accurate to 50 m or better, Centre remembers the brand, category and spot. It skips online purchases and payments saved as campus places. Taps within 25 m of the same brand's pin share a spot. The pin is the median of the last 20 taps. Centre keeps the 300 most recently seen spots and drops any unseen for 365 days. These spots stay on this iPhone in `centre.brandSpots` and never go to `PlaceReporter`. Forgetting learned places clears them too.
+
+For an Octopus purchase that needs details, “Was it…?” suggests up to three different brands, nearest first. The radius is 25 m plus the location accuracy, capped at 50 m of extra distance. Locations less accurate than 100 m, MTR journeys, online payments and spots with a filled-in campus answer get no suggestions. Choosing a brand refines its pin. Centre never fills in a brand automatically on Octopus.
+
 ## How learning works (LearnedPlaces)
 
 - **By name** (cards only; Octopus has no name): "KPay*LWSCC, Sha Tin" is reduced to "LWSCC". Each answer adds a vote and takes one from the other answers for that name. Confirmed at 3 votes → filled in automatically. Built-in aliases always win.
@@ -61,4 +68,4 @@ Add a `Brand` with a display name, a category from `CentreOptions.categories` an
 ## Not built yet
 
 - Using other people's answers (crowd agreement): later. The uploads are there for it.
-- Learning off-campus places.
+- Learning off-campus places beyond recognised card brands.

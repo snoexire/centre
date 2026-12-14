@@ -48,6 +48,33 @@ extension ExpenseDetailView {
         }
     }
 
+    // MARK: - Nearby brands
+
+    func brandSection(_ brands: [BrandSpots.Spot]) -> some View {
+        Section {
+            ForEach(brands) { brand in
+                Button {
+                    classifyBrand(brand)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(brand.name)
+                            .font(.headline)
+                        Text("\(brand.category) · you paid here by card")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        } header: {
+            Text("Was it…?")
+        } footer: {
+            Text("Places where you've paid by card. Only on this iPhone.")
+        }
+    }
+
     // MARK: - College / building selection
 
     var locationHeader: String {

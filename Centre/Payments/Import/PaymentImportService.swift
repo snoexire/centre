@@ -171,6 +171,7 @@ enum PaymentImportService {
         let message: String
         // The payment to tell people about, once it's safely saved.
         var saved: PaymentNotifications.Payment?
+        var savedCard: CentreExpense?
 
         switch result {
         case .ignored(.journeyInProgress):
@@ -267,6 +268,7 @@ enum PaymentImportService {
                     expense.journeyStartAccuracy = start.accuracy
                 }
                 context.insert(expense)
+                if parsedCardPayment != nil { savedCard = expense }
                 saved = PaymentNotifications.Payment(
                     id: expense.notificationID,
                     amountInCents: expense.amountInCents,
@@ -297,6 +299,7 @@ enum PaymentImportService {
             context.rollback()
             throw error
         }
+        if let savedCard { BrandSpots.learn(from: savedCard) }
         if let saved, notifiesPayments {
             PaymentNotifications.schedule(saved)
         }

@@ -286,6 +286,7 @@ enum LearnedPlaces {
     }
 
     static func forgetAll() {
+        BrandSpots.forgetAll()
         defaults.removeObject(forKey: key)
         defaults.removeObject(forKey: legacyMerchantsKey)
         defaults.removeObject(forKey: legacyVendingKey)

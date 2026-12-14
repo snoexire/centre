@@ -84,12 +84,14 @@ extension PaymentImportService {
         context: ModelContext
     ) throws -> CardApprovalResult {
         var result: CardApprovalResult?
+        var savedCard: CentreExpense?
 
         do {
             try context.transaction {
                 result = try approveWithinTransaction(
                     candidate,
-                    context: context
+                    context: context,
+                    savedCard: &savedCard
                 )
             }
         } catch {
@@ -100,12 +102,14 @@ extension PaymentImportService {
         guard let result else {
             throw CardApprovalError.missingResult
         }
+        if let savedCard { BrandSpots.learn(from: savedCard) }
         return result
     }
 
     static func approveWithinTransaction(
         _ candidate: CardApprovalCandidate,
-        context: ModelContext
+        context: ModelContext,
+        savedCard: inout CentreExpense?
     ) throws -> CardApprovalResult {
         let sourceID = candidate.sourceID
         var sourceRequest = FetchDescriptor<PaymentSourceSettings>(
@@ -211,6 +215,7 @@ extension PaymentImportService {
             expense.locationCapturedAt = payment.locationCapturedAt
         }
         context.insert(expense)
+        savedCard = expense
 
         event.status = "recorded"
         event.linkedExpenseID = expense.notificationID

@@ -68,6 +68,11 @@ struct ExpenseDetailView: View {
             } else if isOnline {
                 // No place for online payments.
             } else if needsDetails {
+                let brands = brandSuggestions
+                if !brands.isEmpty {
+                    brandSection(brands)
+                }
+
                 if hasCollegeSuggestion {
                     locationSection
 
@@ -203,6 +208,13 @@ struct ExpenseDetailView: View {
     }
 
     // MARK: - Save classification
+
+    func classifyBrand(_ brand: BrandSpots.Spot) {
+        expense.merchant = ExpensePlaceAnnotation.applying(place: nil, preserving: brand.name)
+        expense.category = brand.category
+        guard save() else { return }
+        BrandSpots.confirm(brand, for: expense)
+    }
 
     func classify(
         _ choice: ServiceChoice

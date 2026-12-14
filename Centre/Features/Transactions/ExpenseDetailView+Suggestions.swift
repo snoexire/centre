@@ -63,6 +63,16 @@ extension ExpenseDetailView {
         )
     }
 
+    var brandSuggestions: [BrandSpots.Spot] {
+        guard needsDetails, isOctopus, !isMTRJourney, !isOnline,
+              spotSuggestion?.strength != .filledIn else { return [] }
+        return BrandSpots.suggestions(
+            latitude: expense.latitude,
+            longitude: expense.longitude,
+            accuracy: expense.locationAccuracy
+        )
+    }
+
     var hasSavedCoordinates: Bool {
         expense.latitude != nil && expense.longitude != nil
     }
