@@ -132,3 +132,32 @@ struct SplitChooserTests {
         #expect(SplitStore.invite(to: "Bo", link: nil).hasPrefix("Hi Bo, I'm using Centre"))
     }
 }
+
+@Suite("Budget counts your share")
+struct BudgetShareTests {
+    @Test("A split payment counts only your part")
+    func yourPart() {
+        #expect(BudgetShare.counted(amountCents: 12000, myShareCents: 3000, totalCents: 12000) == 3000)
+    }
+
+    @Test("Paying for yourself alone counts everything")
+    func whole() {
+        #expect(BudgetShare.counted(amountCents: 5000, myShareCents: 5000, totalCents: 5000) == 5000)
+    }
+
+    @Test("A group in another currency scales the share")
+    func otherCurrency() {
+        // HK$100 payment, your share is a quarter of the group's total.
+        #expect(BudgetShare.counted(amountCents: 10000, myShareCents: 250, totalCents: 1000) == 2500)
+    }
+
+    @Test("Odd numbers fall back to the whole payment", arguments: [(-1, 100), (200, 100), (50, 0)])
+    func fallback(_ share: Int, _ total: Int) {
+        #expect(BudgetShare.counted(amountCents: 7000, myShareCents: share, totalCents: total) == 7000)
+    }
+
+    @Test("Zero share counts nothing")
+    func zero() {
+        #expect(BudgetShare.counted(amountCents: 7000, myShareCents: 0, totalCents: 7000) == 0)
+    }
+}

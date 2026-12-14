@@ -5,6 +5,9 @@ import Foundation
 // MARK: - Filtered transactions
 
 struct TransactionListView: View {
+    @Environment(SplitStore.self)
+    private var splitStore
+
     @Environment(\.modelContext)
     private var context
 
@@ -63,7 +66,7 @@ struct TransactionListView: View {
 
     private var total: Int {
         filtered.reduce(0) {
-            $0 + $1.amountInCents
+            $0 + $1.countedCents(splitStore)
         }
     }
 

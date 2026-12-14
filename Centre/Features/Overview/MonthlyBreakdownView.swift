@@ -6,6 +6,9 @@ import Charts
 // opened by tapping the budget card: the month, how much of the budget is
 // used, then Categories (a bar chart) or Places (bubbles and a ranked list).
 struct MonthlyBreakdownView: View {
+    @Environment(SplitStore.self)
+    private var splitStore
+
     let month: Date
 
     private enum Mode: String, CaseIterable {
@@ -36,7 +39,7 @@ struct MonthlyBreakdownView: View {
         expenses.filter { sameMonth($0.date, as: month) }
     }
 
-    private var total: Int { monthlyExpenses.reduce(0) { $0 + $1.amountInCents } }
+    private var total: Int { monthlyExpenses.reduce(0) { $0 + $1.countedCents(splitStore) } }
 
     // "HK$2,180 spent · 73% of your HK$3,000 budget"
     private var subtitle: String {
@@ -125,7 +128,7 @@ struct MonthlyBreakdownView: View {
 
     private var categories: [CategoryTotal] {
         Dictionary(grouping: monthlyExpenses, by: \.category)
-            .map { CategoryTotal(name: $0.key, cents: $0.value.reduce(0) { $0 + $1.amountInCents }) }
+            .map { CategoryTotal(name: $0.key, cents: $0.value.reduce(0) { $0 + $1.countedCents(splitStore) }) }
             .sorted { $0.cents == $1.cents ? $0.name < $1.name : $0.cents > $1.cents }
     }
 
@@ -197,7 +200,7 @@ struct MonthlyBreakdownView: View {
     // MARK: - Places
 
     private var places: [PlaceRanking.Place] {
-        PlaceRanking.rank(monthlyExpenses.map { ($0.merchant, $0.amountInCents) })
+        PlaceRanking.rank(monthlyExpenses.map { ($0.merchant, $0.countedCents(splitStore)) })
     }
 
     @ViewBuilder

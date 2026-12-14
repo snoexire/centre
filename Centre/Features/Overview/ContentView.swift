@@ -55,6 +55,8 @@ struct ContentView: View {
     @State private var suppressCardTap = false
     private let holdHaptic = UIImpactFeedbackGenerator(style: .soft)
     @State private var showingBreakdown = false
+    @Environment(SplitStore.self)
+    private var splitStore
 
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
@@ -69,7 +71,7 @@ struct ContentView: View {
 
     private var monthlyTotal: Int {
         monthlyExpenses.reduce(0) {
-            $0 + $1.amountInCents
+            $0 + $1.countedCents(splitStore)
         }
     }
 

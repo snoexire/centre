@@ -408,6 +408,7 @@ struct SplitSummary {
     let groupName: String
     let myShareCents: Int
     let owedBackCents: Int
+    let totalCents: Int
 
     @MainActor
     init?(expense: CentreExpense, store: SplitStore) {
@@ -425,6 +426,7 @@ struct SplitSummary {
         }
         groupName = ledger.group?.name ?? "Group"
         myShareCents = owed[me] ?? 0
+        totalCents = total
         owedBackCents = shared.paidBy == me ? total - myShareCents : 0
     }
 }
