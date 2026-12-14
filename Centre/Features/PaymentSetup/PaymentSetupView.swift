@@ -47,6 +47,14 @@ struct PaymentSetupView: View {
             .listRowSeparator(.hidden)
 
             Section {
+                NavigationLink("Record AlipayHK, PayMe and bank payments") {
+                    PaymentFixView.screenPayment
+                }
+            } footer: {
+                Text("Press the Action Button or double-tap the back of your iPhone on the payment\u{2019}s \u{201C}successful\u{201D} screen.")
+            }
+
+            Section {
                 NavigationLink("A payment didn\u{2019}t show up") {
                     PaymentFixView.missingPayment
                 }
@@ -59,7 +67,7 @@ struct PaymentSetupView: View {
             } header: {
                 Text("Something not working?")
             } footer: {
-                Text("Payments outside Wallet, like a physical Octopus card or AlipayHK, can be added with +.")
+                Text("You can add other payments, like a physical Octopus card, with +.")
             }
         }
         .listStyle(.insetGrouped)
@@ -278,6 +286,7 @@ struct PaymentFixView: View {
     let title: String
     let steps: [String]
     var showsContact = false
+    var note: String?
 
     var body: some View {
         List {
@@ -293,6 +302,8 @@ struct PaymentFixView: View {
                     }
                     .padding(.vertical, 2)
                 }
+            } footer: {
+                if let note { Text(note) }
             }
             if showsContact {
                 Section {
@@ -305,6 +316,20 @@ struct PaymentFixView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }
+
+    static let screenPayment = PaymentFixView(
+        title: "AlipayHK, PayMe and banks",
+        steps: [
+            "Open Shortcuts, tap +, and name it \u{201C}Centre Screen Pay\u{201D}.",
+            "Add \u{201C}Take Screenshot\u{201D}.",
+            "Add \u{201C}Extract Text from Image\u{201D}.",
+            "Add \u{201C}Record Payment from Screen\u{201D} (Centre) and set Screen Text to Text from Image.",
+            "iPhone 15 Pro or later: Settings \u{2192} Action Button \u{2192} Shortcut \u{2192} Centre Screen Pay.",
+            "Or any iPhone: Settings \u{2192} Accessibility \u{2192} Touch \u{2192} Back Tap \u{2192} Double Tap \u{2192} Centre Screen Pay.",
+            "After paying, press the Action Button or double-tap the back of your iPhone while the \u{201C}successful\u{201D} screen is showing. Opening the payment from the app\u{2019}s history works too."
+        ],
+        note: "The screenshot isn\u{2019}t saved to Photos and isn\u{2019}t sent anywhere. Centre keeps only the amount, who you paid and when. Running it from Control Center doesn\u{2019}t work, because Control Center covers the screen."
+    )
 
     static let missingPayment = PaymentFixView(
         title: "Missing payment",
