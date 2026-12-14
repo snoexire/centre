@@ -21,6 +21,7 @@ struct ExpenseEditor: View {
     @State private var isLoading: Bool
     @State private var errorMessage: String?
     @State private var placeSelection = ExpensePlaceSelection()
+    @State private var originalPlace: MerchantPlace?
     @State private var showingPlacePicker = false
     @State private var focusRecipientOnDismiss = false
     @State private var hasRequestedInitialAmountFocus = false
@@ -542,6 +543,7 @@ struct ExpenseEditor: View {
             placeSelection = ExpensePlaceSelection(
                 place: ExpensePlaceAnnotation.place(in: loadedDraft.merchant)
             )
+            originalPlace = Self.selectedService(in: placeSelection)
             var editableDraft = loadedDraft
             editableDraft.merchant = ExpensePlaceAnnotation.merchant(
                 in: loadedDraft.merchant
@@ -586,6 +588,7 @@ struct ExpenseEditor: View {
 
             do {
                 try context.save()
+                Self.learnFromSave(draftToSave, selection: placeSelection, original: nil)
                 logManualCapture(draftToSave, amountInCents: cents, error: nil)
                 dismiss()
             } catch {
@@ -605,6 +608,7 @@ struct ExpenseEditor: View {
         editingSession.replaceDraft(draftToSave)
         if editingSession.save() {
             draft = editingSession.draft
+            Self.learnFromSave(draft, selection: placeSelection, original: originalPlace)
             dismiss()
         } else {
             draft = editingSession.draft
@@ -613,6 +617,51 @@ struct ExpenseEditor: View {
             )
             errorMessage = editingSession.errorMessage
         }
+    }
+
+    nonisolated struct MerchantPlace: Equatable {
+        let group: CentrePlaceGroup
+        let service: CentrePlaceService
+    }
+
+    nonisolated static func placeToLearn(original: MerchantPlace?, saved: MerchantPlace?) -> MerchantPlace? {
+        saved == original ? nil : saved
+    }
+
+    static func learnFromSave(
+        _ saved: ExpenseEditingDraft,
+        selection: ExpensePlaceSelection,
+        original: MerchantPlace?
+    ) {
+        guard let place = placeToLearn(original: original, saved: selectedService(in: selection)) else { return }
+        rememberPlace(for: saved, place: place)
+    }
+
+    private static func rememberPlace(for saved: ExpenseEditingDraft, place: MerchantPlace) {
+        let merchant = ExpensePlaceAnnotation.merchant(in: saved.merchant)
+        guard saved.paymentMethod == "Credit card" || saved.paymentMethod == "Debit card",
+              !ExpensePlaceAnnotation.isUnnamed(merchant),
+              !CampusMerchantAliases.isOnline(merchant: merchant) else { return }
+        LearnedMerchants.remember(merchant: merchant, group: place.group, service: place.service)
+    }
+
+    static func selectedService(in selection: ExpensePlaceSelection) -> MerchantPlace? {
+        guard let place = selection.place else { return nil }
+        // A classification from the detail screen reopens as "NA — Canteen".
+        let parts = place.components(separatedBy: " — ")
+        if parts.count == 2,
+           let group = CentrePlaceGroup(rawValue: parts[0]),
+           let service = CentrePlaceService(rawValue: parts[1]) {
+            return MerchantPlace(group: group, service: service)
+        }
+
+        // Only the picker's display name survives reopening an expense.
+        // Require an exact match and a single service to avoid guessing.
+        let venue = selection.venue ?? CentrePlaceCatalog.places.first {
+            place.hasPrefix($0.name) && $0.manualSelectionName == place
+        }
+        guard let venue, venue.services.count == 1, let service = venue.services.first else { return nil }
+        return MerchantPlace(group: venue.group, service: service)
     }
 
     private func logManualCapture(

@@ -1,23 +1,45 @@
 import Foundation
 
-// Card merchants the user has placed themselves, kept on this device only.
-// Classifying a card payment as, say, New Asia Canteen remembers its
-// merchant, so later payments from it are logged there automatically.
+// Three matching answers confirm a merchant's place. Each different answer
+// costs it one vote. Keep filling it in until it reaches zero, but only
+// report answers that still have at least three votes.
 enum LearnedMerchants {
     static let key = "centre.learnedMerchants"
     static let maximumCount = 300
+    nonisolated static let confirmationsNeeded = 3
 
     static var defaults: UserDefaults = .standard
 
-    private struct Entry: Codable {
+    private nonisolated struct Entry: Codable {
         let name: String
         let group: String
         let service: String
-        // Set once sent to Centre; a changed choice is sent again.
+        var count = 1
+        var confirmed = false
         var sentAt: Date?
+
+        init(name: String, group: String, service: String) {
+            self.name = name
+            self.group = group
+            self.service = service
+        }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            name = try values.decode(String.self, forKey: .name)
+            group = try values.decode(String.self, forKey: .group)
+            service = try values.decode(String.self, forKey: .service)
+            sentAt = try values.decodeIfPresent(Date.self, forKey: .sentAt)
+            // Before counting, every saved choice was already used for auto-fill.
+            count = try values.decodeIfPresent(Int.self, forKey: .count) ?? confirmationsNeeded
+            let wasConfirmed = try values.decodeIfPresent(Bool.self, forKey: .confirmed)
+            confirmed = count >= confirmationsNeeded || wasConfirmed == true
+        }
+
+        var readyToSend: Bool { sentAt == nil && count >= confirmationsNeeded }
     }
 
-    struct Learned: Equatable {
+    nonisolated struct Learned: Equatable {
         let name: String
         let group: CentrePlaceGroup
         let service: CentrePlaceService
@@ -41,7 +63,7 @@ enum LearnedMerchants {
         for merchant: String
     ) -> (group: CentrePlaceGroup, service: CentrePlaceService)? {
         guard let name = normalizedName(merchant),
-              let entry = loadEntries().last(where: { $0.name == name }),
+              let entry = bestAnswer(for: name),
               let group = CentrePlaceGroup(rawValue: entry.group),
               let service = CentrePlaceService(rawValue: entry.service) else {
             return nil
@@ -49,21 +71,44 @@ enum LearnedMerchants {
         return (group, service)
     }
 
-    // A later choice for the same merchant replaces the earlier one.
+    // Entries are ordered by last choice, so a later answer wins a tie.
+    private static func bestAnswer(for name: String) -> Entry? {
+        var best: Entry?
+        for entry in loadEntries() where entry.name == name && entry.confirmed {
+            if entry.count >= (best?.count ?? 1) {
+                best = entry
+            }
+        }
+        return best
+    }
+
     static func remember(
         merchant: String,
         group: CentrePlaceGroup,
         service: CentrePlaceService
     ) {
         guard let name = normalizedName(merchant) else { return }
-        var entries = loadEntries().filter { $0.name != name }
-        entries.append(Entry(name: name, group: group.rawValue, service: service.rawValue))
-        save(Array(entries.suffix(maximumCount)))
+        var entries = loadEntries()
+        var answer = Entry(name: name, group: group.rawValue, service: service.rawValue)
+        if let index = entries.firstIndex(where: {
+            $0.name == name && $0.group == answer.group && $0.service == answer.service
+        }) {
+            answer = entries.remove(at: index)
+            answer.count += 1
+            if answer.count >= confirmationsNeeded { answer.confirmed = true }
+        }
+
+        for index in entries.indices where entries[index].name == name {
+            entries[index].count -= 1
+        }
+        entries.removeAll { $0.count <= 0 }
+        entries.append(answer)
+        save(entries)
     }
 
     static var unsent: [Learned] {
         loadEntries().compactMap { entry in
-            guard entry.sentAt == nil,
+            guard entry.readyToSend,
                   let group = CentrePlaceGroup(rawValue: entry.group),
                   let service = CentrePlaceService(rawValue: entry.service) else {
                 return nil
@@ -76,12 +121,18 @@ enum LearnedMerchants {
         let names = Set(sent.map(\.name))
         save(loadEntries().map { entry in
             var entry = entry
-            if names.contains(entry.name), entry.sentAt == nil { entry.sentAt = date }
+            if names.contains(entry.name), entry.readyToSend { entry.sentAt = date }
             return entry
         })
     }
 
     private static func save(_ entries: [Entry]) {
+        var entries = entries
+        // The first minimum is the oldest among the weakest answers.
+        while entries.count > maximumCount,
+              let index = entries.indices.min(by: { entries[$0].count < entries[$1].count }) {
+            entries.remove(at: index)
+        }
         if let data = try? JSONEncoder().encode(entries) {
             defaults.set(data, forKey: key)
         }

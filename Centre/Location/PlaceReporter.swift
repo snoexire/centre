@@ -23,15 +23,18 @@ enum PlaceReporter {
     // iCloud, already sending, or when there's nothing new.
     static func sendPending() async {
         guard isEnabled, !sending else { return }
-        let merchants = LearnedMerchants.unsent
         let machines = LearnedVendingMachines.unsent
-        guard !merchants.isEmpty || !machines.isEmpty else { return }
+        guard !machines.isEmpty || !LearnedMerchants.unsent.isEmpty else { return }
 
         sending = true
         defer { sending = false }
 
         let container = CKContainer(identifier: containerID)
         guard (try? await container.accountStatus()) == .available else { return }
+
+        // A correction while checking iCloud can drop an answer below the upload threshold.
+        let merchants = LearnedMerchants.unsent
+        guard !merchants.isEmpty || !machines.isEmpty else { return }
 
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         var records: [CKRecord] = []
