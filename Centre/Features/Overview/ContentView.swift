@@ -471,6 +471,10 @@ struct ContentView: View {
             Text(monthlyBudgetInCents > 0 ? "of your \(hkdWhole(monthlyBudgetInCents)) budget" : "No budget set")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            Text(monthlyExpenses.count == 1 ? "1 payment" : "\(monthlyExpenses.count) payments")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
             // Under budget this month: what you can spend each day until
             // the month ends. Over budget, or a past month: nothing more.
             if let allowance = Self.dailyAllowanceText(pace: pace, month: selectedMonth) {

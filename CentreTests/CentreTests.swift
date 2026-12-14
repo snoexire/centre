@@ -797,7 +797,7 @@ struct GroceryCategoryTests {
         selection.selectVenue(id: "mc-residential-services")
         // The existing canonical category for both services is Bills.
         #expect(selection.primaryCategories == ["Bills"])
-        #expect(selection.venue?.services == [.airConditioning, .laundry])
+        #expect(selection.venue?.services == [.laundry, .collegeBills])
         selection.selectVenue(id: "cuhk-yia")
         #expect(selection.primaryCategories == ["Food", "Shopping"])
         #expect(!selection.primaryCategories.contains("Bills"))
@@ -1080,10 +1080,10 @@ struct ExpenseCategoryTileTests {
 @Suite("Expense editing")
 @MainActor
 struct ExpenseEditingTests {
-    @Test("Paid with lists FPS and PayMe between Cash and Bank transfer")
+    @Test("Paid with lists FPS, PayMe, Alipay and WeChat Pay between Cash and Bank transfer")
     func paymentMethods() {
         #expect(CentreOptions.paymentMethods == [
-            "Octopus", "Credit card", "Debit card", "Cash", "FPS", "PayMe", "Bank transfer", "Other"
+            "Octopus", "Credit card", "Debit card", "Cash", "FPS", "PayMe", "Alipay", "WeChat Pay", "Bank transfer", "Other"
         ])
     }
 

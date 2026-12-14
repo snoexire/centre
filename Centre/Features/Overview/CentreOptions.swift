@@ -26,6 +26,8 @@ enum CentreOptions {
         "Cash",
         "FPS",
         "PayMe",
+        "Alipay",
+        "WeChat Pay",
         "Bank transfer",
         "Other"
     ]

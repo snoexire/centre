@@ -56,8 +56,6 @@ struct PaymentSetupView: View {
                 NavigationLink("A card isn\u{2019}t being recorded") {
                     PaymentSourcesView()
                 }
-                Button("Open Shortcuts") { openShortcuts() }
-                    .foregroundStyle(Color.accentColor)
             } header: {
                 Text("Something not working?")
             } footer: {

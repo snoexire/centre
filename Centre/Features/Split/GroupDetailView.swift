@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import SwiftUI
+import UIKit
 
 // One group: who's in it, where you stand, who pays whom, and the
 // expenses by day. Money always has words with its colour.
@@ -32,6 +33,7 @@ struct GroupDetailView: View {
     @State private var confirmingLeave = false
     @State private var notSettled = false
     @State private var inviting = false
+    @State private var copiedCode = false
     @State private var pickingGuestFor: UUID?
     // A guest, and who in the group they turned out to be.
     @State private var merging: (guest: SplitMember, into: SplitMember)?
@@ -59,6 +61,38 @@ struct GroupDetailView: View {
     private func orderedMembers(_ ledger: SplitLedger, me: UUID) -> [SplitMember] {
         ledger.members.values.sorted {
             ($0.id == me ? 0 : 1, $0.displayName) < ($1.id == me ? 0 : 1, $1.displayName)
+        }
+    }
+
+    // The group's code with Copy code / Share link once it's been shared;
+    // before that, one button that shares it.
+    @ViewBuilder
+    private var inviteCard: some View {
+        let info = store.cloud[groupID]
+        if let code = info?.joinCode, let url = info?.shareURL {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Invite with code")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text(code)
+                    .font(.title2.bold().monospaced())
+                    .textSelection(.enabled)
+                HStack(spacing: 10) {
+                    Button(copiedCode ? "Copied" : "Copy code",
+                           systemImage: copiedCode ? "checkmark" : "doc.on.doc") {
+                        UIPasteboard.general.string = code
+                        copiedCode = true
+                    }
+                    .buttonStyle(.centreSmallSecondary)
+                    ShareLink(item: url) {
+                        Label("Share link", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.centreSmall)
+                }
+            }
+            .padding(.vertical, 6)
+        } else {
+            Button("Invite with a link or code", systemImage: "person.2.badge.plus") { inviting = true }
         }
     }
 
@@ -133,6 +167,10 @@ struct GroupDetailView: View {
                 } header: {
                     Text(dayTitle(day))
                 }
+            }
+
+            Section {
+                inviteCard
             }
         }
         .listStyle(.insetGrouped)
