@@ -8,6 +8,10 @@ struct ExpenseEditingDraft: Equatable, Sendable {
     var category: String
     var paymentMethod: String
     var date: Date
+    // The currency the amount field is in. For anything but HKD,
+    // amountInCents is the HK$ estimate and rateToHKD is the rate used.
+    var currencyCode: String = "HKD"
+    var rateToHKD: Double? = nil
 
     // Editor-only provenance. Loaded expenses default to user-owned text.
     var recipientSource: RecipientSource = .userEntered

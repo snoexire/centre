@@ -187,7 +187,7 @@ enum PaymentImportService {
         let known = CampusMerchantAliases.autoClassification(for: payment.merchant)
 
         let expense = CentreExpense(
-            amountInCents: payment.amountInCents,
+            amountInCents: payment.currencyCode == "HKD" ? payment.amountInCents : 0,
             merchant: known?.merchant ?? payment.merchant,
             category: known?.category
                 ?? GroceryMerchantCategory.category(for: payment.merchant)
@@ -198,6 +198,7 @@ enum PaymentImportService {
             date: payment.date
         )
         expense.paymentSourceLabel = source.normalizedLabel
+        markForeign(expense, minor: payment.amountInCents, currency: payment.currencyCode)
         if !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
             expense.latitude = payment.latitude
             expense.longitude = payment.longitude
@@ -241,7 +242,8 @@ enum PaymentImportService {
         guard event.status == "awaitingSourceApproval",
               let amount = event.parsedAmountInCents,
               amount > 0,
-              event.parsedCurrencyCode == "HKD",
+              let currency = event.parsedCurrencyCode,
+              currency == "HKD" || Money.currencies.contains(currency),
               let merchant = event.parsedMerchant?.trimmingCharacters(
                 in: .whitespacesAndNewlines
               ),
@@ -254,7 +256,7 @@ enum PaymentImportService {
             id: event.id,
             fingerprint: event.fingerprint,
             amountInCents: amount,
-            currencyCode: "HKD",
+            currencyCode: currency,
             merchant: merchant,
             category: event.parsedCategory,
             paymentMethod: paymentMethod,
@@ -467,13 +469,7 @@ enum PaymentImportService {
             )
             legacyRequest.fetchLimit = 1
 
-            if payment.currencyCode != "HKD" {
-                event.status = "needsReview"
-                event.parserID = payment.parserID
-                event.processingNote = "Currency is not supported yet."
-
-                message = "Currency not supported yet. No expense recorded."
-            } else if let existing = try context.fetch(legacyRequest).first {
+            if let existing = try context.fetch(legacyRequest).first {
                 event.status = "recorded"
                 event.parserID = payment.parserID
                 event.linkedExpenseID = existing.notificationID
@@ -481,6 +477,7 @@ enum PaymentImportService {
 
                 message = "This notification was already recorded."
             } else if parsedCardPayment != nil,
+                      payment.currencyCode == "HKD",
                       CampusMerchantAliases.isRefundedHold(
                           merchant: payment.merchant,
                           amountInCents: payment.amountInCents
@@ -497,7 +494,7 @@ enum PaymentImportService {
                     : CampusMerchantAliases.autoClassification(for: payment.merchant)
 
                 let expense = CentreExpense(
-                    amountInCents: payment.amountInCents,
+                    amountInCents: payment.currencyCode == "HKD" ? payment.amountInCents : 0,
                     merchant: known?.merchant ?? payment.merchant,
                     category: parsedCardPayment == nil
                         ? payment.category
@@ -508,6 +505,7 @@ enum PaymentImportService {
                     date: payment.date
                 )
                 expense.paymentSourceLabel = cardLabel
+                markForeign(expense, minor: payment.amountInCents, currency: payment.currencyCode)
                 // Online merchants (for example Keeta) have no place,
                 // so where the phone was is not saved.
                 if let latitude, let longitude,
@@ -531,6 +529,7 @@ enum PaymentImportService {
                     latitude: expense.latitude,
                     longitude: expense.longitude,
                     accuracy: expense.locationAccuracy,
+                    originalText: expense.originalAmountText,
                     isMTR: parsedCardPayment == nil && payment.merchant == "MTR",
                     journeyStartLatitude: expense.journeyStartLatitude,
                     journeyStartLongitude: expense.journeyStartLongitude
@@ -558,6 +557,17 @@ enum PaymentImportService {
         }
 
         return message
+    }
+
+    // A payment in another currency is saved in that currency. Its HK$
+    // estimate comes from the day's rate as soon as the phone is online
+    // (ForeignRates), so Centre never drops or breaks on a yen payment.
+    static func markForeign(_ expense: CentreExpense, minor: Int, currency: String) {
+        guard currency != "HKD" else { return }
+        expense.originalAmountMinor = minor
+        expense.originalCurrency = currency
+        expense.rateToHKD = nil
+        expense.amountInCents = 0
     }
 
     // Off in tests, so they don't post notifications.

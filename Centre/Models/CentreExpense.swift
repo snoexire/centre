@@ -41,6 +41,27 @@ final class CentreExpense {
     // Empty for Octopus, manual entries and payments from older builds.
     var paymentSourceLabel: String? = nil
 
+    // Paid in another currency (a Japan trip, Suica): what was really
+    // paid, in that currency's smallest unit, and the rate used for the
+    // HK$ estimate. amountInCents is always the HK$ figure, so budgets,
+    // bundles and totals need no changes. A currency with no rate yet is
+    // "waiting for a rate": amountInCents is 0 until it's filled in.
+    var originalAmountMinor: Int? = nil
+    var originalCurrency: String? = nil
+    var rateToHKD: Double? = nil
+
+    var isForeign: Bool {
+        guard let originalCurrency else { return false }
+        return originalCurrency != "HKD"
+    }
+    var isWaitingForRate: Bool { isForeign && rateToHKD == nil }
+
+    // "¥3,400" for a foreign payment, nil for HK$.
+    var originalAmountText: String? {
+        guard isForeign, let originalCurrency, let originalAmountMinor else { return nil }
+        return Money.format(originalAmountMinor, originalCurrency)
+    }
+
     // Off campus: the area the payment was made in ("Mong Kok"), looked
     // up once with Apple Maps from the saved location.
     var areaName: String? = nil

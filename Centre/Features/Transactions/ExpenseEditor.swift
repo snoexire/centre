@@ -24,6 +24,10 @@ struct ExpenseEditor: View {
     @State private var showingPlacePicker = false
     @State private var focusRecipientOnDismiss = false
     @State private var hasRequestedInitialAmountFocus = false
+    @State private var rate: Decimal?
+    @State private var rateFailed = false
+    @State private var usedSavedRate = false
+    @State private var showingCurrencyPicker = false
     @FocusState private var focusedField: Field?
 
     private enum Field: Hashable {
@@ -54,8 +58,74 @@ struct ExpenseEditor: View {
         _isLoading = State(initialValue: expenseID != nil)
     }
 
+    // Numbers only: digits and one decimal point, with as many decimals as
+    // the currency has (none for yen). A pasted "1,5" becomes "1.5".
+    static func cleanAmount(_ text: String, decimals: Int) -> String {
+        var result = ""
+        var seenPoint = false
+        var decimalCount = 0
+        for character in text {
+            if character.isASCII, character.isNumber {
+                if seenPoint {
+                    guard decimalCount < decimals else { continue }
+                    decimalCount += 1
+                }
+                result.append(character)
+            } else if character == "." || character == ",", !seenPoint {
+                // A currency without decimals (yen) stops at the point: 12.59 becomes 12.
+                if decimals == 0 { break }
+                seenPoint = true
+                result.append(".")
+            }
+        }
+        return String(result.prefix(12))
+    }
+
+    // The HK$ amount: typed directly, or the estimate for another currency.
     private var amountInCents: Int? {
-        ExpenseEditingSession.amountInCents(from: draft.amountInput)
+        if draft.currencyCode == "HKD" {
+            return ExpenseEditingSession.amountInCents(from: draft.amountInput)
+        }
+        guard let minor = Money.minorUnits(from: draft.amountInput, currency: draft.currencyCode),
+              let rate = rateToHKD else { return nil }
+        let cents = Money.convert(minor, from: draft.currencyCode, to: "HKD", rate: rate)
+        return cents > 0 ? cents : nil
+    }
+
+    private var rateToHKD: Decimal? { rate }
+
+    // Looks up the day's rate when the currency or date changes. An expense
+    // opened for editing keeps the rate it was saved with.
+    private var rateKey: String {
+        "\(draft.currencyCode)|\(Calendar.current.startOfDay(for: draft.date).timeIntervalSince1970)"
+    }
+
+    private func refreshRate() async {
+        guard draft.currencyCode != "HKD" else {
+            rate = nil
+            rateFailed = false
+            draft.rateToHKD = nil
+            return
+        }
+        if !usedSavedRate, let saved = draft.rateToHKD {
+            usedSavedRate = true
+            rate = Decimal(saved)
+            return
+        }
+        usedSavedRate = true
+        rate = nil
+        rateFailed = false
+        do {
+            let fetched = try await ExchangeRates.shared.rate(
+                from: draft.currencyCode, to: "HKD", on: draft.date
+            )
+            guard !Task.isCancelled else { return }
+            rate = fetched
+            draft.rateToHKD = NSDecimalNumber(decimal: fetched).doubleValue
+        } catch {
+            guard !Task.isCancelled else { return }
+            rateFailed = true
+        }
     }
 
     var body: some View {
@@ -219,8 +289,57 @@ struct ExpenseEditor: View {
     }
 
     private var amountHeader: some View {
+        VStack(spacing: 6) {
+            amountRow
+            currencyLine
+        }
+        .sheet(isPresented: $showingCurrencyPicker) {
+            CurrencyPickerSheet(selected: draft.currencyCode) { code in
+                draft.currencyCode = code
+                draft.rateToHKD = nil
+                usedSavedRate = true
+            }
+        }
+        .task(id: rateKey) { await refreshRate() }
+    }
+
+    private var currencyLine: some View {
+        HStack(spacing: 8) {
+            Button {
+                focusedField = nil
+                showingCurrencyPicker = true
+            } label: {
+                HStack(spacing: 4) {
+                    Text(draft.currencyCode)
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.bold))
+                        .accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(.centreSmallSecondary)
+            .accessibilityLabel("Currency, \(Money.name(draft.currencyCode))")
+            .accessibilityHint("Choose another currency")
+
+            if draft.currencyCode != "HKD" {
+                if let cents = amountInCents {
+                    Text("About \(hkd(cents))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                } else if rateFailed {
+                    Text("Couldn't get today's rate. Check your connection.")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                } else if rate == nil {
+                    ProgressView().controlSize(.small)
+                }
+            }
+        }
+    }
+
+    private var amountRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text("HK$")
+            Text(Money.symbol(draft.currencyCode))
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
@@ -230,11 +349,18 @@ struct ExpenseEditor: View {
                 .hidden()
                 .padding(.horizontal, 3)
                 .overlay {
-                    TextField("0.00", text: $draft.amountInput)
+                    TextField(Money.fractionDigits(draft.currencyCode) == 0 ? "0" : "0.00", text: $draft.amountInput)
                         .multilineTextAlignment(.center)
-                        .keyboardType(.decimalPad)
+                        .keyboardType(Money.fractionDigits(draft.currencyCode) == 0 ? .numberPad : .decimalPad)
+                        .onChange(of: draft.amountInput) { _, new in
+                            let cleaned = Self.cleanAmount(new, decimals: Money.fractionDigits(draft.currencyCode))
+                            if cleaned != new { draft.amountInput = cleaned }
+                        }
+                        .onChange(of: draft.currencyCode) {
+                            draft.amountInput = Self.cleanAmount(draft.amountInput, decimals: Money.fractionDigits(draft.currencyCode))
+                        }
                         .focused($focusedField, equals: .amount)
-                        .accessibilityLabel("Amount in Hong Kong dollars")
+                        .accessibilityLabel("Amount in \(Money.name(draft.currencyCode))")
                 }
                 .font(.system(size: 56, weight: .bold))
                 .monospacedDigit()
@@ -249,7 +375,7 @@ struct ExpenseEditor: View {
     private var recipientCard: some View {
         HStack(spacing: 8) {
             TextField(
-                "Paid to (name or place)",
+                "Who did you pay?",
                 text: Binding(
                     get: { draft.merchant },
                     set: {
@@ -449,6 +575,12 @@ struct ExpenseEditor: View {
                 paymentMethod: draftToSave.paymentMethod,
                 date: draftToSave.date
             )
+            if draftToSave.currencyCode != "HKD",
+               let minor = Money.minorUnits(from: draftToSave.amountInput, currency: draftToSave.currencyCode) {
+                newExpense.originalAmountMinor = minor
+                newExpense.originalCurrency = draftToSave.currencyCode
+                newExpense.rateToHKD = draftToSave.rateToHKD
+            }
             newExpense.notificationID = draft.notificationID
             context.insert(newExpense)
 

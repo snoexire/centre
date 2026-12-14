@@ -28,7 +28,7 @@ final class LocalExpenseEditingRepository: ExpenseEditingRepository {
             return nil
         }
 
-        return ExpenseEditingDraft(
+        var draft = ExpenseEditingDraft(
             notificationID: expense.notificationID,
             amountInCents: expense.amountInCents,
             amountInput: ExpenseEditingDraft.formattedAmount(
@@ -39,6 +39,13 @@ final class LocalExpenseEditingRepository: ExpenseEditingRepository {
             paymentMethod: expense.paymentMethod,
             date: expense.date
         )
+        if expense.isForeign, let code = expense.originalCurrency,
+           let minor = expense.originalAmountMinor {
+            draft.currencyCode = code
+            draft.rateToHKD = expense.rateToHKD
+            draft.amountInput = Money.editableText(minor, code)
+        }
+        return draft
     }
 
     func updateExpense(_ draft: ExpenseEditingDraft) throws {
@@ -55,6 +62,17 @@ final class LocalExpenseEditingRepository: ExpenseEditingRepository {
         }
 
         expense.amountInCents = draft.amountInCents
+        if draft.currencyCode == "HKD" {
+            expense.originalAmountMinor = nil
+            expense.originalCurrency = nil
+            expense.rateToHKD = nil
+        } else {
+            expense.originalAmountMinor = Money.minorUnits(
+                from: draft.amountInput, currency: draft.currencyCode
+            )
+            expense.originalCurrency = draft.currencyCode
+            expense.rateToHKD = draft.rateToHKD
+        }
         expense.merchant = draft.merchant
         expense.category = draft.category
         expense.paymentMethod = draft.paymentMethod

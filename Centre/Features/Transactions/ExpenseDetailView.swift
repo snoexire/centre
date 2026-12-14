@@ -413,7 +413,7 @@ struct ExpenseDetailView: View {
                 Text(ExpensePlaceAnnotation.displayText(in: expense.merchant))
                     .font(.headline)
 
-                Text(hkd(expense.amountInCents))
+                Text(expense.originalAmountText ?? hkd(expense.amountInCents))
                     .font(
                         .system(
                             size: 36,
@@ -424,6 +424,14 @@ struct ExpenseDetailView: View {
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     .monospacedDigit()
+
+                if expense.isForeign {
+                    Text(expense.isWaitingForRate
+                         ? "Waiting for today's rate. About HK$ will appear when you're online."
+                         : "About \(hkd(expense.amountInCents)) at the rate on the day. Counts toward your budget.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
 
                 Text(
                     "\(expense.paymentMethod) · "

@@ -53,12 +53,14 @@ struct CentreApp: App {
                     #endif
                     await supporterStore.load()
                     await PlaceReporter.sendPending()
+                    await ForeignRates.fillWaiting(context: CentreDataStore.container.mainContext)
                 }
         }
         .modelContainer(CentreDataStore.container)
         .onChange(of: scenePhase) {
             if scenePhase == .active {
                 Task { await splitSync.fetch() }
+                Task { await ForeignRates.fillWaiting(context: CentreDataStore.container.mainContext) }
             }
         }
     }

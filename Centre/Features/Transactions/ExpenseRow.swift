@@ -103,11 +103,23 @@ struct ExpenseRow: View {
 
             Spacer(minLength: 8)
 
-            Text(hkd(expense.amountInCents))
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.primary)
-                .monospacedDigit()
-                .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .trailing, spacing: 2) {
+                if let original = expense.originalAmountText {
+                    // Paid in another currency: what was paid, then the HK$ estimate.
+                    Text(original)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(expense.isWaitingForRate ? "Getting HK$ rate…" : "≈ \(hkd(expense.amountInCents))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(hkd(expense.amountInCents))
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                }
+            }
+            .monospacedDigit()
+            .fixedSize(horizontal: true, vertical: false)
         }
         .accessibilityElement(children: .combine)
     }

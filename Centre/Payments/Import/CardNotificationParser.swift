@@ -37,7 +37,20 @@ enum CardNotificationParser {
         guard let amountInCents = parseHKDAmount(
             amountText
         ) else {
-            return nil
+            // Another currency (a Suica tap in Japan): keep it in that
+            // currency. Centre turns it into an HK$ estimate later.
+            guard let foreign = parseForeignAmount(amountText) else {
+                return nil
+            }
+            return WalletNotificationRouter.Payment(
+                amountInCents: foreign.minor,
+                currencyCode: foreign.code,
+                merchant: merchant,
+                category: "Needs details",
+                paymentMethod: paymentMethod,
+                date: date,
+                parserID: "card.fx.title-subtitle-amount.v1"
+            )
         }
 
         return WalletNotificationRouter.Payment(
@@ -49,6 +62,41 @@ enum CardNotificationParser {
             date: date,
             parserID: "card.hkd.title-subtitle-amount.v1"
         )
+    }
+
+    // Symbols that name one currency here. "$" alone is left out: in Hong
+    // Kong it is HK$, and elsewhere it could be several dollars.
+    private static let symbolCurrencies: [(symbol: String, code: String)] = [
+        ("JP¥", "JPY"), ("CN¥", "CNY"), ("¥", "JPY"), ("￥", "JPY"), ("RMB", "CNY"),
+        ("US$", "USD"), ("S$", "SGD"), ("A$", "AUD"), ("€", "EUR"), ("£", "GBP"),
+        ("₩", "KRW"), ("฿", "THB")
+    ]
+
+    // "¥1,200", "JPY 1,200", "US$12.50", "€ 9.80". Amounts only; the
+    // number must fit the currency's decimals.
+    nonisolated static func parseForeignAmount(_ text: String) -> (minor: Int, code: String)? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count <= 40 else { return nil }
+        var code: String?
+        var rest = trimmed
+        for entry in symbolCurrencies where trimmed.hasPrefix(entry.symbol) {
+            code = entry.code
+            rest = String(trimmed.dropFirst(entry.symbol.count))
+            break
+        }
+        if code == nil, trimmed.count > 3 {
+            let prefix = String(trimmed.prefix(3))
+            if prefix != "HKD", Money.currencies.contains(prefix) {
+                code = prefix
+                rest = String(trimmed.dropFirst(3))
+            }
+        }
+        guard let code,
+              rest.range(of: #"^[ \t]*[0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?$|^[ \t]*[0-9]+(?:\.[0-9]{1,2})?$"#,
+                         options: .regularExpression) != nil,
+              let minor = Money.minorUnits(from: rest, currency: code),
+              minor > 0, minor < 1_000_000_000 else { return nil }
+        return (minor, code)
     }
 
     private static func parseHKDAmount(

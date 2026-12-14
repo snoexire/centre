@@ -17,6 +17,8 @@ enum PaymentNotifications {
         let latitude: Double?
         let longitude: Double?
         let accuracy: Double?
+        // Paid in another currency: what to show instead of HK$ ("¥1,200").
+        var originalText: String? = nil
         var isMTR = false
         var journeyStartLatitude: Double? = nil
         var journeyStartLongitude: Double? = nil
@@ -29,7 +31,7 @@ enum PaymentNotifications {
     static func schedule(_ payment: Payment) {
         guard payment.isMTR else {
             let content = UNMutableNotificationContent()
-            content.title = "Recorded \(Centre.hkd(payment.amountInCents))"
+            content.title = "Recorded \(payment.originalText ?? Centre.hkd(payment.amountInCents))"
             content.body = body(for: payment) + " Tap for more details."
             content.sound = .default
             post(content, for: payment)

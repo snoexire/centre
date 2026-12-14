@@ -28,8 +28,19 @@ final class ExpenseEditingSession {
 
     @discardableResult
     func save() -> Bool {
-        guard let amountInCents = Self.amountInCents(from: draft.amountInput) else {
-            return false
+        // In another currency the editor already worked out the HK$ estimate.
+        let amountInCents: Int
+        if draft.currencyCode == "HKD" {
+            guard let parsed = Self.amountInCents(from: draft.amountInput) else {
+                return false
+            }
+            amountInCents = parsed
+        } else {
+            guard Money.minorUnits(from: draft.amountInput, currency: draft.currencyCode) != nil,
+                  draft.rateToHKD != nil, draft.amountInCents > 0 else {
+                return false
+            }
+            amountInCents = draft.amountInCents
         }
 
         let merchant = draft.merchant.trimmingCharacters(
