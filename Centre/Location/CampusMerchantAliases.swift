@@ -75,15 +75,15 @@ enum CampusMerchantAliases {
         return LearnedPlaces.merchantPlace(for: merchant)?.group
     }
 
-    // The merchant text and category to save for a recognised merchant,
-    // or nil when Centre should ask the user.
+    // Campus rules win, then a name the user taught us, then a general brand.
+    // Only the first two can identify a specific place.
     static func autoClassification(
         for merchant: String
     ) -> (merchant: String, category: String)? {
         guard let rule = rule(for: merchant) else {
             guard let learned = LearnedPlaces.merchantPlace(for: merchant),
                   let name = LearnedPlaces.normalizedName(merchant) else {
-                return nil
+                return BrandMerchants.match(for: merchant).map { ($0.name, $0.category) }
             }
             return (
                 ExpensePlaceAnnotation.applying(
@@ -118,11 +118,14 @@ enum CampusMerchantAliases {
     // Delivery apps and other merchants with no physical place.
     // Their payments never get a location.
     static func isOnline(merchant: String) -> Bool {
-        guard let rule = rule(for: ExpensePlaceAnnotation.merchant(in: merchant)) else {
+        let name = ExpensePlaceAnnotation.merchant(in: merchant)
+        if let rule = rule(for: name) {
+            if case .online = rule.kind { return true }
             return false
         }
-        if case .online = rule.kind { return true }
-        return false
+        // A confirmed physical place also overrides an online brand's location policy.
+        guard BrandMerchants.match(for: name)?.kind == .online else { return false }
+        return LearnedPlaces.merchantPlace(for: name) == nil
     }
 
     static func isRefundedHold(

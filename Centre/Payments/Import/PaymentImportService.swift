@@ -404,7 +404,10 @@ enum PaymentImportService {
             event.parsedMerchant = payment.merchant
             event.parsedCategory = payment.category
             event.parsedPaymentMethod = payment.paymentMethod
-            if let latitude, let longitude {
+            // Keep a shop's location for approval, even when the card is new.
+            // An online payment needs no coordinates while it waits, either.
+            if let latitude, let longitude,
+               !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
                 event.parsedLatitude = latitude
                 event.parsedLongitude = longitude
                 event.parsedLocationAccuracy = accuracy
