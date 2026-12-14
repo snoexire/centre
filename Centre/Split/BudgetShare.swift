@@ -18,9 +18,12 @@ nonisolated enum BudgetShare {
 }
 
 extension CentreExpense {
+    var isTopUp: Bool { category == TopUpMerchants.category }
+
     // What this payment adds to the budget and monthly totals.
     @MainActor
     func countedCents(_ store: SplitStore) -> Int {
+        if isTopUp { return 0 }
         guard let split = SplitSummary(expense: self, store: store) else { return amountInCents }
         return BudgetShare.counted(amountCents: amountInCents, myShareCents: split.myShareCents, totalCents: split.totalCents)
     }

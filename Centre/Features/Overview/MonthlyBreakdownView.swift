@@ -36,7 +36,13 @@ struct MonthlyBreakdownView: View {
     }
 
     private var monthlyExpenses: [CentreExpense] {
-        expenses.filter { sameMonth($0.date, as: month) }
+        Self.spending(in: month, from: expenses)
+    }
+
+    static func spending(in month: Date, from expenses: [CentreExpense]) -> [CentreExpense] {
+        // Filter before grouping so top-ups never add a category or a visit,
+        // including in the "Other" bubble.
+        expenses.filter { !$0.isTopUp && sameMonth($0.date, as: month) }
     }
 
     private var total: Int { monthlyExpenses.reduce(0) { $0 + $1.countedCents(splitStore) } }
@@ -77,7 +83,7 @@ struct MonthlyBreakdownView: View {
 
             if monthlyExpenses.isEmpty {
                 Section {
-                    ContentUnavailableView("No payments in \(month.formatted(.dateTime.month(.wide)))",
+                    ContentUnavailableView("No spending in \(month.formatted(.dateTime.month(.wide)))",
                                            systemImage: "chart.bar")
                 }
             } else if mode == .categories {

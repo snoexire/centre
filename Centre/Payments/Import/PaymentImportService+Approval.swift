@@ -187,7 +187,9 @@ extension PaymentImportService {
             return .alreadyRecorded
         }
 
-        let known = CampusMerchantAliases.autoClassification(for: payment.merchant)
+        let topUp = TopUpMerchants.classification(for: payment.merchant)
+        let known = topUp
+            ?? CampusMerchantAliases.autoClassification(for: payment.merchant)
             ?? LearnedPlaces.spotClassification(
                 merchant: payment.merchant,
                 latitude: payment.latitude,
@@ -208,14 +210,14 @@ extension PaymentImportService {
         )
         expense.paymentSourceLabel = source.normalizedLabel
         markForeign(expense, minor: payment.amountInCents, currency: payment.currencyCode)
-        if !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
+        if topUp == nil, !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
             expense.latitude = payment.latitude
             expense.longitude = payment.longitude
             expense.locationAccuracy = payment.locationAccuracy
             expense.locationCapturedAt = payment.locationCapturedAt
         }
         context.insert(expense)
-        savedCard = expense
+        if topUp == nil { savedCard = expense }
 
         event.status = "recorded"
         event.linkedExpenseID = expense.notificationID

@@ -196,6 +196,7 @@ enum PaymentImportService {
             message = "Payment format not supported yet. No expense recorded."
 
         case .payment(let payment):
+            let topUp = parsedCardPayment.flatMap { TopUpMerchants.classification(for: $0.merchant) }
             // Compatibility with imports saved before
             // PaymentImportEvent was introduced.
             var legacyRequest = FetchDescriptor<CentreExpense>(
@@ -213,6 +214,7 @@ enum PaymentImportService {
 
                 message = "This notification was already recorded."
             } else if parsedCardPayment != nil,
+                      topUp == nil,
                       payment.currencyCode == "HKD",
                       CampusMerchantAliases.isRefundedHold(
                           merchant: payment.merchant,
@@ -226,9 +228,9 @@ enum PaymentImportService {
             } else {
                 // Recognised card merchants, and payments at a spot the user
                 // always answers the same way, are logged straight away.
-                var known = parsedCardPayment == nil
-                    ? nil
-                    : CampusMerchantAliases.autoClassification(for: payment.merchant)
+                var known = topUp ?? parsedCardPayment.flatMap {
+                    CampusMerchantAliases.autoClassification(for: $0.merchant)
+                }
                 if known == nil, payment.merchant != "MTR",
                    !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
                     known = LearnedPlaces.spotClassification(
@@ -252,9 +254,8 @@ enum PaymentImportService {
                 )
                 expense.paymentSourceLabel = cardLabel
                 markForeign(expense, minor: payment.amountInCents, currency: payment.currencyCode)
-                // Online merchants (for example Keeta) have no place,
-                // so where the phone was is not saved.
-                if let latitude, let longitude,
+                // Top-ups and online payments have no physical shop.
+                if topUp == nil, let latitude, let longitude,
                    !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
                     expense.latitude = latitude
                     expense.longitude = longitude
@@ -268,7 +269,7 @@ enum PaymentImportService {
                     expense.journeyStartAccuracy = start.accuracy
                 }
                 context.insert(expense)
-                if parsedCardPayment != nil { savedCard = expense }
+                if parsedCardPayment != nil, topUp == nil { savedCard = expense }
                 saved = PaymentNotifications.Payment(
                     id: expense.notificationID,
                     amountInCents: expense.amountInCents,
@@ -408,8 +409,9 @@ enum PaymentImportService {
             event.parsedCategory = payment.category
             event.parsedPaymentMethod = payment.paymentMethod
             // Keep a shop's location for approval, even when the card is new.
-            // An online payment needs no coordinates while it waits, either.
+            // Top-ups and online payments need no coordinates while waiting.
             if let latitude, let longitude,
+               !TopUpMerchants.isTopUp(merchant: payment.merchant),
                !CampusMerchantAliases.isOnline(merchant: payment.merchant) {
                 event.parsedLatitude = latitude
                 event.parsedLongitude = longitude

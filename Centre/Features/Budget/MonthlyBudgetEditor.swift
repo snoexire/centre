@@ -32,8 +32,12 @@ struct MonthlyBudgetEditor: View {
         return dollars * 100
     }
 
+    static func averageInputs(_ expenses: [CentreExpense]) -> [(cents: Int, date: Date)] {
+        expenses.compactMap { $0.isTopUp ? nil : ($0.amountInCents, $0.date) }
+    }
+
     private var recentAverage: Int? {
-        MonthlyBudget.recentAverage(of: expenses.map { ($0.amountInCents, $0.date) }, before: month)
+        MonthlyBudget.recentAverage(of: Self.averageInputs(expenses), before: month)
     }
 
     var body: some View {

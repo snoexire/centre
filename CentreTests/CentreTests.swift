@@ -978,7 +978,7 @@ struct ExpenseCategoryTileTests {
     func allCategoryTiles() {
         #expect(CentreOptions.categories == [
             "Food", "Groceries", "Transport", "Shopping", "Entertainment",
-            "Bills", "Health", "Transfer", "Other"
+            "Bills", "Health", "Transfer", "Top-up", "Other"
         ])
         for selected in CentreOptions.categories {
             for suggestions in [[], ["Food"], ["Bills"], ["Groceries"]] {

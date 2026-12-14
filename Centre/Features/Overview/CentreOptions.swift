@@ -12,6 +12,7 @@ enum CentreOptions {
         "Bills",
         "Health",
         "Transfer",
+        TopUpMerchants.category,
         "Other"
     ]
 

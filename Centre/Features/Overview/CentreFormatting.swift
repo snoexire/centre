@@ -27,6 +27,8 @@ func categorySymbol(_ category: String) -> String {
         return "cross.case.fill"
     case "Transfer":
         return "arrow.left.arrow.right"
+    case TopUpMerchants.category:
+        return "plus.circle.fill"
     default:
         return "square.grid.2x2.fill"
     }
@@ -45,6 +47,7 @@ func categoryColor(_ category: String) -> Color {
     case "Bills": .yellow
     case "Health": .red
     case "Transfer": .pink
+    case TopUpMerchants.category: .cyan
     default: .gray
     }
 }
