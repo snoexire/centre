@@ -12,7 +12,8 @@ final class CentreBundle {
     var symbol: String = "shippingbox.fill"
     var colorName: String = "indigo"
     var createdAt: Date = Date()
-    // Linked Split group (later step): payments sent to Split go there.
+    // The Split group this bundle was split with. Payments added to the
+    // bundle later wait in that group too (see add(_:)).
     var splitGroupID: String? = nil
 
     init(name: String, symbol: String, colorName: String) {
@@ -22,6 +23,21 @@ final class CentreBundle {
     }
 
     var color: Color { BundleStyle.color(named: colorName) }
+
+    var linkedGroupID: UUID? { splitGroupID.flatMap(UUID.init(uuidString:)) }
+
+    // Puts payments in this bundle. In a bundle linked to a Split group, a
+    // payment that isn't split anywhere yet also waits in that group.
+    func add(_ expenses: [CentreExpense]) {
+        for expense in expenses {
+            expense.bundleID = id
+            if let splitGroupID, expense.splitGroupID == nil {
+                expense.splitGroupID = splitGroupID
+                expense.splitExpenseID = nil
+                expense.splitSource = name
+            }
+        }
+    }
 }
 
 enum BundleStyle {

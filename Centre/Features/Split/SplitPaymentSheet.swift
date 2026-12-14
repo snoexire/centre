@@ -14,15 +14,22 @@ struct SplitPaymentSheet: View {
     // Shown on the waiting payments: "Added from Transactions".
     var source = "Transactions"
     var onDone: () -> Void = {}
+    // Splitting a whole bundle links it to the group, so payments added
+    // to it later go there too.
+    var linking: CentreBundle?
 
     init(expense: CentreExpense, onDone: @escaping () -> Void = {}) {
         self.expenses = [expense]
         self.onDone = onDone
     }
 
-    init(expenses: [CentreExpense], source: String = "Transactions", onDone: @escaping () -> Void = {}) {
+    init(
+        expenses: [CentreExpense], source: String = "Transactions", linking: CentreBundle? = nil,
+        onDone: @escaping () -> Void = {}
+    ) {
         self.expenses = expenses
         self.source = source
+        self.linking = linking
         self.onDone = onDone
     }
 
@@ -249,7 +256,7 @@ struct SplitPaymentSheet: View {
             Button {
                 creatingGroup = true
             } label: {
-                Label("New Split", systemImage: "plus")
+                Label("New group", systemImage: "plus")
                     .font(.body.weight(.semibold))
             }
         } header: {
@@ -316,6 +323,7 @@ struct SplitPaymentSheet: View {
 
     // One payment: fill in Add expense. Several: put them all in now.
     private func open(_ groupID: UUID) {
+        linking?.splitGroupID = groupID.uuidString
         if isMany {
             splitAll(into: groupID)
         } else {

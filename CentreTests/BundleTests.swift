@@ -131,4 +131,53 @@ struct BundleCardTests {
         #expect(span.subtitle(calendar: calendar).contains("–"))
         #expect(span.subtitle(calendar: calendar).hasSuffix("· 2 payments"))
     }
+
+    @Test("A bundle linked to a Split group sends new payments there to wait")
+    func linkedBundleAdd() throws {
+        let container = try ModelContainer(
+            for: CentreBundle.self, CentreExpense.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        )
+        let context = ModelContext(container)
+        let trip = CentreBundle(name: "Japan trip", symbol: "airplane", colorName: "red")
+        let group = UUID()
+        let other = UUID().uuidString
+        trip.splitGroupID = group.uuidString
+        let fresh = CentreExpense(amountInCents: 5_000, merchant: "Ichiran", category: "Food",
+                                  paymentMethod: "Credit card", date: Date())
+        let elsewhere = CentreExpense(amountInCents: 2_000, merchant: "Lawson", category: "Food",
+                                      paymentMethod: "Cash", date: Date())
+        elsewhere.splitGroupID = other
+        context.insert(trip)
+        context.insert(fresh)
+        context.insert(elsewhere)
+
+        trip.add([fresh, elsewhere])
+
+        #expect(trip.linkedGroupID == group)
+        #expect(fresh.bundleID == trip.id)
+        #expect(fresh.splitGroupID == group.uuidString)
+        #expect(fresh.isWaitingForSplit)
+        #expect(fresh.splitSource == "Japan trip")
+        // Already in another split: left there.
+        #expect(elsewhere.bundleID == trip.id)
+        #expect(elsewhere.splitGroupID == other)
+    }
+
+    @Test("An unlinked bundle only collects payments")
+    func unlinkedBundleAdd() throws {
+        let container = try ModelContainer(
+            for: CentreBundle.self, CentreExpense.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        )
+        let context = ModelContext(container)
+        let trip = CentreBundle(name: "Day out", symbol: "bag.fill", colorName: "orange")
+        let payment = CentreExpense(amountInCents: 1_000, merchant: "Cafe", category: "Food",
+                                    paymentMethod: "Cash", date: Date())
+        context.insert(trip)
+        context.insert(payment)
+        trip.add([payment])
+        #expect(payment.bundleID == trip.id)
+        #expect(payment.splitGroupID == nil)
+    }
 }

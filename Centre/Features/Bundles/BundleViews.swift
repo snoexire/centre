@@ -162,6 +162,9 @@ struct BundlePickerSheet: View {
     let expenses: [CentreExpense]
     var onDone: () -> Void = {}
 
+    @Environment(SplitStore.self)
+    private var splitStore
+
     @Environment(\.modelContext)
     private var context
 
@@ -247,7 +250,13 @@ struct BundlePickerSheet: View {
     }
 
     private func add(to bundle: CentreBundle) {
-        setBundle(bundle.id)
+        if let group = bundle.linkedGroupID, splitStore.groups[group] == nil {
+            bundle.splitGroupID = nil
+        }
+        bundle.add(expenses)
+        try? context.save()
+        onDone()
+        dismiss()
     }
 
     private func setBundle(_ id: String?) {
@@ -351,7 +360,8 @@ struct BundleListView: View {
         .sheet(item: $splittingBundle) { bundle in
             SplitPaymentSheet(
                 expenses: expenses.filter { $0.bundleID == bundle.id }.unsplit,
-                source: bundle.name
+                source: bundle.name,
+                linking: bundle
             )
         }
     }
@@ -436,7 +446,9 @@ struct BundleCard: View {
                 CategoryBar(parts: figures.summary.byCategory.map { ($0.label, $0.cents) }, height: 8, fills: true)
             }
 
-            if splitCount > 0 {
+            if figures.hasSplit {
+                BundleShareFigures(figures: figures)
+            } else if splitCount > 0 {
                 BundleSplitCount(count: splitCount)
             }
         }
@@ -445,6 +457,33 @@ struct BundleCard: View {
 }
 
 // "In 2 splits", for a bundle whose payments are in Split groups.
+// Cost you · Your share · To get back, once a payment in the bundle is split.
+struct BundleShareFigures: View {
+    let figures: BundleFigures
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            figure("Cost you", figures.costCents, color: .primary)
+            figure("Your share", figures.myShareCents, color: .primary)
+            figure("To get back", figures.owedBackCents,
+                   color: figures.owedBackCents > 0 ? .moneyOwed : .secondary)
+        }
+    }
+
+    private func figure(_ title: String, _ cents: Int, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(hkd(cents))
+                .font(.subheadline.bold())
+                .monospacedDigit()
+                .foregroundStyle(color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 struct BundleSplitCount: View {
     let count: Int
 
@@ -521,6 +560,15 @@ struct BundleDetailView: View {
         BundleSummary(payments: payments.map { ($0.amountInCents, $0.category, $0.date) })
     }
 
+    // The linked Split group's name, or nil when there's none or it's gone.
+    private var linkedGroupName: String? {
+        guard let id = bundle.linkedGroupID, let ledger = splitStore.groups[id] else { return nil }
+        if splitStore.isPair(ledger) {
+            return ledger.other(than: splitStore.me(in: id))?.displayName
+        }
+        return ledger.group?.name
+    }
+
     var body: some View {
         let summary = summary
         List(selection: $selection) {
@@ -560,6 +608,22 @@ struct BundleDetailView: View {
                 .padding(.vertical, 8)
             }
             .listRowBackground(Color.clear)
+
+            if let groupName = linkedGroupName {
+                Section {
+                    Label {
+                        Text("New payments here wait in \(Text(groupName).bold()) to be split.")
+                    } icon: {
+                        Image("SplitGlyph").renderingMode(.template)
+                            .resizable().scaledToFit().frame(width: 18, height: 18)
+                    }
+                    .font(.subheadline)
+                    Button("Stop adding to \(groupName)", role: .destructive) {
+                        bundle.splitGroupID = nil
+                        try? context.save()
+                    }
+                }
+            }
 
             if summary.byCategory.count > 1 {
                 Section("By category") {
