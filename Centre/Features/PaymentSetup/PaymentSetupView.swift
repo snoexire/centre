@@ -41,6 +41,9 @@ struct PaymentSetupView: View {
                     tiles
                     shortcutButtons
                 }
+                // The tiles fill their Grid row; without this the List
+                // sized the row too short and cut off the buttons.
+                .fixedSize(horizontal: false, vertical: true)
                 .listRowInsets(EdgeInsets())
             }
             .listRowBackground(Color.clear)
@@ -62,7 +65,7 @@ struct PaymentSetupView: View {
                     PaymentFixView.wrongPlace
                 }
                 NavigationLink("A card isn\u{2019}t being recorded") {
-                    PaymentSourcesView()
+                    PaymentSourcesView(returnsToPaymentSetup: true)
                 }
             } header: {
                 Text("Something not working?")
@@ -179,6 +182,9 @@ struct PaymentSetupView: View {
                 }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, minHeight: 46)
                     .background(Color(.tertiarySystemFill), in: Capsule())
                     .opacity(0.8)
@@ -188,6 +194,9 @@ struct PaymentSetupView: View {
                     Text("Install Shortcut")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color(.systemBackground))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
                         .frame(maxWidth: .infinity, minHeight: 46)
                         .background(Color.primary, in: Capsule())
                         .contentShape(Capsule())
@@ -198,6 +207,9 @@ struct PaymentSetupView: View {
                 Text("Open Shortcuts")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, minHeight: 46)
                     .background(Color.centreCard, in: Capsule())
                     .contentShape(Capsule())

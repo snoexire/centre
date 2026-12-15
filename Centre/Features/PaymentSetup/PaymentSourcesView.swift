@@ -8,6 +8,9 @@ struct PaymentSourcesView: View {
     @Environment(\.modelContext)
     private var context
 
+    @Environment(\.dismiss)
+    private var dismiss
+
     @Query(sort: \PaymentSourceSettings.createdAt)
     private var sources: [PaymentSourceSettings]
 
@@ -24,9 +27,15 @@ struct PaymentSourcesView: View {
     @State private var settingUp: PaymentSourceSettings?
     @State private var stackWidth: CGFloat = 358
     @State private var initialApprovalSourceID: String?
+    @State private var showingPaymentSetup = false
 
-    init(initialApprovalSourceID: String? = nil) {
+    // True when this screen was opened from Payment Setup, so its
+    // Payment Setup button goes back instead of pushing a copy.
+    private let returnsToPaymentSetup: Bool
+
+    init(initialApprovalSourceID: String? = nil, returnsToPaymentSetup: Bool = false) {
         _initialApprovalSourceID = State(initialValue: initialApprovalSourceID)
+        self.returnsToPaymentSetup = returnsToPaymentSetup
     }
 
     // A card is in the stack once it has been set up (on or off).
@@ -49,12 +58,21 @@ struct PaymentSourcesView: View {
                 } description: {
                     Text("Cards show up here after their first payment.")
                 } actions: {
-                    NavigationLink("Payment Setup") { PaymentSetupView() }
-                        .buttonStyle(.centrePrimaryCompact)
+                    Button("Payment Setup") {
+                        if returnsToPaymentSetup {
+                            dismiss()
+                        } else {
+                            showingPaymentSetup = true
+                        }
+                    }
+                    .buttonStyle(.centrePrimaryCompact)
                 }
             } else {
                 content
             }
+        }
+        .navigationDestination(isPresented: $showingPaymentSetup) {
+            PaymentSetupDestination()
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Cards to record")
@@ -272,4 +290,14 @@ private extension String {
         if contains(":") { return "today" }
         return "on \(self)"
     }
+}
+
+// Pushes Payment Setup from Cards to record. When this screen was itself
+// pushed, SwiftUI rebuilds it on every update of the stack; pushing
+// PaymentSetupView directly (it holds queries and state, so it never
+// compares equal) made each rebuild redraw it, which updated the stack
+// again: an endless loop that froze the app. This wrapper has no
+// properties, so it always compares equal and the loop stops.
+private struct PaymentSetupDestination: View {
+    var body: some View { PaymentSetupView() }
 }
