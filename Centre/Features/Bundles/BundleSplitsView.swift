@@ -76,6 +76,7 @@ struct BundleSplitsView: View {
                 }
             }
         }
+        .listStyle(.insetGrouped)
         .navigationTitle(rows.count == 1 ? "1 split" : "\(rows.count) splits")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -5,17 +5,25 @@ import Foundation
 extension BundleDetailView {
     func summarySection(_ summary: BundleSummary) -> some View {
         Section {
-            VStack(spacing: 12) {
-                bundle.tile(size: 84)
-                Text(bundle.name)
-                    .font(.title2.bold())
-                    .multilineTextAlignment(.center)
+            // Bold, left-aligned title, like the rest of the Centre Board.
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 14) {
+                    bundle.tile(size: 56)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(bundle.name)
+                            .font(.title2.bold())
+                            .lineLimit(2)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(subtitle(summary))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Text(hkd(summary.totalCents))
-                    .font(.system(size: 36, weight: .semibold, design: .rounded))
+                    .font(.system(size: 36, weight: .bold))
                     .monospacedDigit()
-                Text(subtitle(summary))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
                 if payments.splitGroupCount > 0 {
                     Button { showingSplits = true } label: {
                         HStack(spacing: 4) {
@@ -36,7 +44,7 @@ extension BundleDetailView {
                         .padding(.top, 4)
                 }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 8)
         }
         .listRowBackground(Color.clear)

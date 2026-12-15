@@ -89,7 +89,7 @@ struct ControlPanelView: View {
             } header: {
                 Text("You")
             } footer: {
-                Text("Laundry and air-con are only offered in your college. Your Split name and FPS details are shown to people in your groups.")
+                Text("Laundry and air-con are only offered in your college. Your Split name, picture and FPS details are shown to people in your groups.")
             }
 
             Section {

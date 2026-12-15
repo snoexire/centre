@@ -51,7 +51,13 @@ struct AddPeopleView: View {
                                 Text(person.name).font(.body.weight(.semibold))
                                 Text(person.summary).font(.footnote).foregroundStyle(.secondary)
                             }
+                            Spacer(minLength: 8)
+                            // Word and colour, as on the board.
+                            Label("Added", systemImage: "checkmark")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.centreGreen)
                         }
+                        .accessibilityElement(children: .combine)
                     }
                     .onDelete { adding.remove(atOffsets: $0) }
                 } header: {
@@ -87,21 +93,23 @@ struct AddPeopleView: View {
         Button {
             inviting = true
         } label: {
-            VStack(spacing: 6) {
-                Image(systemName: "person.2.badge.plus")
-                    .font(.title)
-                    .padding(.bottom, 4)
-                Text("Invite with a link or code")
-                    .font(.body.weight(.semibold))
-                Text("Friends with Centre join \(Text(groupName).bold()) and see every change straight away.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+            HStack(spacing: 14) {
+                IconBadge(systemName: "person.2.badge.plus", tint: .primary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Invite with a link or code")
+                        .font(.headline)
+                    Text("Friends with Centre join \(Text(groupName).bold()) and see every change straight away.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
             }
             .foregroundStyle(.primary)
-            .frame(maxWidth: .infinity)
-            .padding(20)
-            .background(Color.centreCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .centreCard()
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
     }

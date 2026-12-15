@@ -30,6 +30,9 @@ struct BundleEditor: View {
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
+            }
+
+            Section {
                 TextField("Name, like Japan trip", text: $name)
                     .font(.headline)
             }

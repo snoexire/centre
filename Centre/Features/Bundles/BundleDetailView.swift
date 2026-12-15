@@ -70,6 +70,7 @@ struct BundleDetailView: View {
             paymentsSection
             daySection(summary)
         }
+        .listStyle(.insetGrouped)
         .navigationLinkIndicatorVisibility(.hidden)
         .navigationTitle(bundle.name)
         .navigationBarTitleDisplayMode(.inline)

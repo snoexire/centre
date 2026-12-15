@@ -19,6 +19,7 @@ struct MyCollegeView: View {
                 Text("Centre offers laundry and air-con only for payments where you live.")
             }
         }
+        .listStyle(.insetGrouped)
         .navigationTitle("My college")
     }
 
