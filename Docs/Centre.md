@@ -34,7 +34,23 @@ Free, no account, no ads. Your payments stay on your iPhone.
 3. Centre reads the amount and merchant, guesses the place (on campus from its list of 49 CUHK places; off campus from Apple Maps, shown as "Near Mong Kok"), and saves it on the iPhone.
 4. A notification appears a few seconds later: "Recorded HK$38.00 · New Asia Canteen", with how much of your budget is used.
 
-**Works:** Apple Pay, Octopus in Wallet. **Not recorded automatically:** a physical Octopus card, AlipayHK, WeChat Pay HK, cash (add these by hand; Back Tap is planned for AlipayHK and WeChat Pay).
+**Works:** Apple Pay, Octopus in Wallet. **With Back Tap or the Action Button:** AlipayHK, WeChat Pay HK and bank transfers (FPS), from the app's success screen (see below). **Not recorded automatically:** a physical Octopus card, cash (add these by hand).
+
+### Screen payments with Back Tap (Release 1)
+
+Moved into Release 1 on 15 Dec 2026. Wallet automations only fire for Apple Pay, iOS doesn't let apps read other apps' notifications, and AlipayHK sends no payment notification. So:
+
+1. Pay in AlipayHK, WeChat Pay HK or a bank app; the "successful" screen is showing.
+2. Double-tap the back of the iPhone (Back Tap) or press the Action Button (iPhone 15 Pro or later). A second shortcut takes a screenshot, reads its text on the iPhone, and passes the text to Centre's **Record Payment from Screen**.
+3. Centre picks out the amount, who you paid, the app and the screen's own date, and records it like an Apple Pay payment.
+
+- The setup guide is in Payment Setup. Running it from Control Center doesn't work, because Control Center covers the screen.
+- The screenshot never goes into Photos and never reaches Centre; Centre never asks for Photos access.
+- Needs a success word plus an HK$ amount. On any other screen it does nothing, silently.
+- A bank transfer with FPS is recorded as FPS. The success screen and the same payment opened from history are saved once.
+- Screen payments never save a location: the screen may be read later or somewhere else.
+- Mark a payment to your own account as Top-up once, and later payments to that name become Top-ups.
+- Tested on a real iPhone with AlipayHK and HSBC screens.
 
 ### Setup (6 steps)
 
@@ -48,7 +64,7 @@ About you decides two things: your name in Split groups, and where laundry and a
 
 | Area | What's there |
 | --- | --- |
-| **Recording** | Shortcut + App Intent; one recording path (`PaymentImportService`); untrusted input checks; notification text is not stored |
+| **Recording** | Shortcut + App Intent; screen payments with Back Tap or the Action Button; one recording path (`PaymentImportService`); untrusted input checks; notification text is not stored |
 | **Places** | 49 CUHK places with student names ("Morningside Canteen", "Ebeneezer's"); campus merchant aliases (FOTD, Social Corner, IVM, Keeta); college laundry and air-con; off-campus areas from Apple Maps ("Near Mong Kok"); payments named by place ("Morningside College · Laundry") |
 | **Learning** | Learned merchants and vending machines, sent to Centre's public iCloud database when "Help improve places" is on |
 | **Spending** | Monthly budget ring, breakdown by category, recent payments, edit and add by hand |
@@ -94,7 +110,7 @@ Card payments often show a cryptic merchant ("KPAY* NOODLE HSE"), and Octopus pa
 | ![What was it for?](images/places-1-what-was-it-for.png) | **1 · Card payment: what was it for?** Centre knows where you paid (New Asia College) but not what the shop is. You pick Canteen, Café, Restaurant or Vending machine, and it will be saved as "Noodle House · New Asia Canteen". |
 | ![Saved and learned](images/places-2-saved-and-learned.png) | **2 · Saved and learned.** On this iPhone, the next card payment that says NOODLE HSE goes straight to New Asia Canteen. With Help improve places on, Centre is told "NOODLE HSE is New Asia Canteen" (never the amount, date or card). Once a few people agree, everyone's Centre knows it. |
 | ![Filled in next time](images/places-3-filled-in-next-time.png) | **3 · Same spot again: filled in.** Pick the same answer at a spot 3 times and Centre stops asking: "You picked Canteen here the last 3 times." Works for every type. Changing an answer starts that spot over. Stays on this iPhone. |
-| ![Help improve places](images/places-4-help-improve-places.png) | **4 · Help improve places** (Control panel). Sends shop names from card payments and what a spot is (rounded to about 10 m). When several people agree, the place is trusted, and everyone's Centre gets it without an app update. |
+| ![Help improve places](images/places-4-help-improve-places.png) | **4 · Help improve places** (Control panel). Sends shop names from card payments and what a spot is (its exact spot). When several people agree, the place is trusted, and everyone's Centre gets it without an app update. |
 | ![Busy streets, later](images/places-5-busy-streets-later.png) | **5 · Later: busy streets in Hong Kong.** Off campus, 12 shops can be within 20 m. Centre shows only the 3 most likely: where you've been before, then what most people picked there, then time and amount. Shops come from Apple Maps. Card payments name the shop, so they skip this list. |
 
 Live mockup: the "Centre places learning demo" canvas in Claude.
@@ -104,6 +120,8 @@ Live mockup: the "Centre places learning demo" canvas in Claude.
 ## Release plan to 1.0
 
 Each phase ends with a TestFlight build so testers try it before the next starts.
+
+**Timeline (changed 15 Dec):** TestFlight for CUHK friends 22 Dec with what's built now → build Phase 3b, 26 Dec to 23 Jan → final TestFlight and fixes, 24–31 Jan → submit early Feb → **App Store launch target 9 Feb 2027** (manual release).
 
 ### Phase 1: Split, finished ✅ (code done 8 Dec)
 
@@ -120,7 +138,7 @@ Each phase ends with a TestFlight build so testers try it before the next starts
 - [ ] "Split this" from a payment: swipe to split, and a prompt for payments over HK$300
 - [ ] Budget counts only your share of a split payment and shows what's owed back
 - [ ] Places learning: same answer 3 times → filled in (screens 1–3 above)
-- [ ] Help improve places: send spot + type for every type, rounded to ~10 m (screen 4)
+- [ ] Help improve places: send spot + type for every type, exact coordinates (screen 4)
 - [ ] Bundles: gather payments, link a bundle to a Split group
 - [ ] Recurring payments (moved to 1.1)
 - [ ] Real-iPhone test: Apple Pay, Octopus, laundry in your college, off campus → TestFlight
@@ -136,6 +154,17 @@ Shared pieces first, then screen by screen, with a screenshot after each.
 - [ ] Split home, group page, Split chooser, Add people
 - [ ] Control panel, My college, Payment Setup, Cards to record, Card detail
 - [ ] Dark mode on every screen → TestFlight
+
+### Phase 3b: Places all over Hong Kong, and abroad (added 15 Dec; launch moved to February for it)
+
+- [ ] Learn off-campus places: your own corrections teach shops and spots anywhere, not only at CUHK
+- [ ] Name the nearby business with Apple Maps (`MKLocalSearch`) from the payment's coordinates, e.g. "Starbucks · Festival Walk"
+- [ ] Public places database sorted by area, so it works city-wide; agreement from several people before a place is trusted
+- [ ] College step optional in setup (non-students skip it); wording for all of Hong Kong, not only CUHK
+- [ ] Travel (added 15 Dec): works worldwide. "Paid in Japan" from the payment's country (Apple, free), amount converted with the existing currency feature, looser name matching abroad (katakana, romaji, abbreviations), and the shop lookup waits until the phone is online (hotel Wi-Fi) and fills in later
+- [ ] Trip bundle: several payments in a row abroad → suggest a "Japan trip" bundle
+- [ ] Fix known currency gaps first: Cards to record may show a foreign amount as HK$; foreign payment through the Shortcut and the offline rate error not tried on a phone
+- [ ] Real-iPhone test off campus in several districts → TestFlight
 
 ### Phase 4: Ready for the App Store
 
@@ -213,17 +242,9 @@ Big amount with a number pad, category grid, "Paid with" chips, place card, "Wha
 
 ## After 1.0
 
-### AlipayHK and WeChat Pay HK with Back Tap
+### Quick Log
 
-Wallet automations only fire for Apple Pay, and iOS doesn't let apps read other apps' notifications. So:
-
-1. Pay in AlipayHK or WeChat Pay HK; the "Payment successful" screen is showing.
-2. Double-tap the back of the iPhone (or press the Action Button). A second Centre shortcut takes a screenshot, reads its text on the iPhone, and passes the text and location to Centre.
-3. Centre picks out the amount, merchant and app, and records it like an Apple Pay payment. About 2–3 seconds (estimate).
-
-- The screenshot never goes into Photos and never reaches Centre; Centre never asks for Photos access.
-- Needs payment-result words ("Payment successful", "支付成功") plus an HK$ amount, or it saves nothing ("No payment found on that screen").
-- **Quick Log** button (Control Center, Lock Screen, Action Button) for everything else: a number pad with the method and location filled in.
+A **Quick Log** button (Control Center, Lock Screen, Action Button) for everything else: a number pad with the method and location filled in.
 
 ### Receipt scanning (on device)
 
@@ -246,7 +267,7 @@ Places screen 5 above: busy streets with many shops, ranked by your history, wha
 
 - Payments, budgets and learned places stay on the iPhone (SwiftData, never synced).
 - **Split** groups are shared through the members' own iCloud. Group members see your name, college and photo. Join codes are kept in Centre's public iCloud database.
-- **Help improve places** (on by default, switch in Control panel) sends shop names and spot types to Centre's public iCloud database. Never amounts, dates, cards or payments. Spots are rounded to about 10 m.
+- **Help improve places** (on by default, switch in Control panel) sends shop names and spot types to Centre's public iCloud database. Never amounts, dates, cards or payments. Spots are sent as exact coordinates (decided 15 Dec: nearby vending machines stay apart; it's the machine's spot, not where you live).
 - Off-campus areas are looked up with Apple Maps.
 - Capture Log (notification text, precise locations) exists only in debug builds.
 - Copy rules: one timing claim everywhere ("a few seconds after you pay"); never "one tap" or "automatic for everything"; "Your payments stay on this iPhone."
@@ -286,6 +307,7 @@ Centre stays free. No ads, no subscription.
 - Archive → Leave group (only when settled).
 - Currencies: original amount + estimate in the group currency at that day's saved rate (rates from a free daily source; only currency codes are sent).
 - Learned places are sent automatically, with an off switch.
+- Back Tap screen payments are in Release 1 (moved in 15 Dec).
 
 **Decided against**
 

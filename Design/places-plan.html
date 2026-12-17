@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centre places plan</title>
+<meta name="claude:search" content="A visual plan for how an expense app names the shop you paid at, at home or abroad. An interactive diagram lets you pick how you paid and what the app knows about the spot, and lights up which of four lookup layers answers, from the phone itself to a paid maps service. Below are cost bars, usage limits, privacy and the build order.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#111,#f5f5f7);--sub:light-dark(#6b6b72,#a1a1aa);
+--line:light-dark(#e3e3e8,#2c2c30);--mint:light-dark(#d9f2e4,#0c2a1c);--green:light-dark(#14894e,#3ccf86);
+--red:light-dark(#d93b3b,#ff6b6b);--btn:light-dark(#111,#f5f5f7);--btnink:light-dark(#fff,#111);--faint:light-dark(#ececf1,#242428)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;margin:0 0 12px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--sub);max-width:60ch}
+.hero{background:var(--mint)}
+.card{background:var(--card);border-radius:20px;padding:20px}
+.sub{color:var(--sub)}
+.small{font-size:13px;color:var(--sub)}
+.mech{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
+@media(max-width:860px){.mech{grid-template-columns:minmax(0,1fr)}}
+.ctl{margin-bottom:16px}
+.ctl b{display:block;font-size:14px;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.seg button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.layers{display:grid;gap:0;margin-top:8px}
+.layer{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border-radius:18px;padding:14px 16px;border:2px solid transparent;transition:opacity .25s,border-color .25s}
+.layer .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--faint);color:var(--sub);font-weight:800}
+.layer .dot svg{width:22px;height:22px}
+.layer .st{font-size:13px;font-weight:700;text-align:right;white-space:nowrap}
+.layer .cost{font-size:13px;color:var(--sub);text-align:right}
+.layer.hit{border-color:var(--green)}
+.layer.hit .dot{background:var(--green);color:#fff}
+.layer.hit .st{color:var(--green)}
+.layer.miss .st{color:var(--sub)}
+.layer.skip{opacity:.4}
+.layer.blocked .st{color:var(--red)}
+.join{height:26px;display:flex;align-items:center;padding-left:37px;font-size:13px;color:var(--sub);gap:10px}
+.join i{display:block;width:2px;height:100%;background:var(--line)}
+.join.on i{background:var(--sub)}
+.phone{width:min(320px,100%);margin:0 auto;background:#111;border-radius:46px;padding:12px;box-shadow:0 30px 60px -30px rgba(0,0,0,.45)}
+.scr{background:light-dark(#f2f2f7,#000);border-radius:36px;padding:18px 14px 22px;min-height:520px}
+.notch{width:110px;height:30px;background:#111;border-radius:20px;margin:0 auto 16px}
+.scr .t{font-size:13px;color:var(--sub);margin:0 4px 6px}
+.amt{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.pill{display:inline-block;font-size:13px;font-weight:600;background:var(--faint);border-radius:999px;padding:4px 10px;margin-top:8px}
+.place{margin-top:12px}
+.place .nm{font-size:18px;font-weight:700;line-height:1.25}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:8px 12px;background:var(--card)}
+.chip.first{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.tag{font-size:13px;color:var(--green);font-weight:600;margin-top:8px}
+.gcap{font-size:12px;color:var(--sub);margin-top:4px}
+.sends{margin-top:16px;font-size:14px}
+.sends span{font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+@media(max-width:760px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(36px,5vw,56px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.ex{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;font-weight:600}
+.ex code{background:var(--faint);border-radius:8px;padding:4px 8px;font-size:14px}
+.arrow{color:var(--sub)}
+.bars{margin-top:20px;display:grid;gap:22px}
+.grp h3{font-size:16px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:12px;align-items:center;margin-top:6px;font-size:14px}
+.track{background:var(--faint);border-radius:8px;height:30px;position:relative;overflow:hidden}
+.fill{height:100%;border-radius:8px}
+.val{position:absolute;left:10px;top:0;line-height:30px;font-weight:700;font-size:14px}
+.key{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:14px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.terms{display:grid;gap:10px;margin-top:16px}
+.term{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:14px 16px}
+.ok{color:var(--green);font-weight:700}.no{color:var(--red);font-weight:700}.mid{font-weight:700}
+.steps{display:grid;gap:0;margin-top:20px}
+.step{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.step .d{font-weight:700;font-size:14px}
+.step.opt h3::after{content:"Only if the shop test says so";font-size:12px;font-weight:600;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--faint);color:var(--sub);vertical-align:2px}
+.step.end .d,.step.end h3{color:var(--green)}
+@media(max-width:560px){.step{grid-template-columns:minmax(0,1fr);gap:4px}}
+ul{margin:8px 0 0;padding-left:20px}li{margin-bottom:6px}
+@media(prefers-reduced-motion:reduce){.layer{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+<div class="in">
+<h1>How Centre will name the shop, in Hong Kong and abroad</h1>
+<p class="lead">Centre's own data answers first because it's free. For a new shop, Google comes next, because it has the current names. Apple takes over when Google's free limit is used up. Pick a payment and a spot to see which layer answers.</p>
+
+<div class="mech">
+<div>
+<div class="ctl"><b>How you paid</b><div class="seg" id="pay"></div></div>
+<div class="ctl"><b>At this spot</b><div class="seg" id="spot"></div></div>
+<div class="layers" id="layers"></div>
+<p class="sends" id="sends"></p>
+</div>
+<div>
+<div class="phone" aria-live="polite"><div class="scr"><div class="notch"></div><div id="screen"></div></div></div>
+<p class="small" style="text-align:center;margin-top:10px">Example shops at Festival Walk, Kowloon Tong.</p>
+</div>
+</div>
+</div>
+</header>
+
+<section class="band">
+<div class="in">
+<h2>Two kinds of payment, one lookup</h2>
+<p class="sub">Every payment with a location gets one list of nearby shops. What Centre does with the list depends on whether the payment came with a name.</p>
+<div class="grid2">
+<div class="card">
+<h3>Octopus: no shop name</h3>
+<p>Centre shows the 3 nearest shops as chips. One tap picks it. Pick the same shop at the same spot 3 times and it fills in by itself.</p>
+<div class="chips"><span class="chip first">Starbucks</span><span class="chip">Pacific Coffee</span><span class="chip">Muji Café</span></div>
+</div>
+<div class="card">
+<h3>Card, AlipayHK, WeChat Pay: a name to match</h3>
+<p>Centre matches the payment's merchant text against the nearby list on the phone. A clear match fills in. No clear match shows the top 3.</p>
+<div class="ex"><code>SBUX HK 1234</code><span class="arrow">→</span><span>Starbucks · Festival Walk</span></div>
+</div>
+</div>
+<div class="grid3">
+<div class="card"><h3>Search radius follows GPS</h3><p class="sub" style="margin:0">Indoors and in malls GPS is often 20–60 m off, so 10 m is too tight. Centre searches within the location's own accuracy: at least 25 m, at most 100 m.</p></div>
+<div class="card"><h3>One lookup per payment</h3><p class="sub" style="margin:0">The same list feeds the top 3 and the name match. A payment is never looked up twice, even when nothing was found.</p></div>
+<div class="card"><h3>Back Tap needs a fresh screen</h3><p class="sub" style="margin:0">AlipayHK and WeChat come through Back Tap. A location is saved only when the success screen's time is within about 2 minutes of now.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:var(--card)">
+<div class="in">
+<h2>Google first stays at $0 with the cap</h2>
+<p class="sub">Monthly cost at about 3 lookups per person per day, assuming Centre's own data answers about half of them. Google gives 5,000 free calls a month, then about US$32 per 1,000. Estimates, not quotes.</p>
+<div class="key">
+<span style="--c:var(--green)">Google first, capped at the free 5,000</span>
+<span style="--c:var(--ink)">Google first, no cap</span>
+<span style="--c:var(--red)">Google on every payment, no own data</span>
+</div>
+<div class="bars" id="bars"></div>
+<p class="small" style="margin-top:16px">With the cap, the trade-off is coverage, not money: the more users, the smaller the share of new-shop lookups Google can answer for free. Every shop someone confirms goes into Centre's own places, so that share grows again over time.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+<div class="grid2" style="margin-top:0">
+<div>
+<h2>Why not cache Google on our own server</h2>
+<p>A server that stores Google's results and hands them to other users is what Google's terms forbid. It would also mean running a server, holding everyone's location, and protecting it from scripts that burn the quota.</p>
+<div class="terms">
+<div class="term"><span>Google place IDs</span><span class="ok">Keep forever</span></div>
+<div class="term"><span>Coordinates from Google</span><span class="mid">30 days, then delete</span></div>
+<div class="term"><span>Shop names and details</span><span class="no">Can't be stored</span></div>
+</div>
+<p class="small" style="margin-top:12px">From Google Maps Platform Service Specific Terms and the Places API policies.</p>
+</div>
+<div>
+<h2>Our own data is the middle layer</h2>
+<p>When users confirm a shop at a spot, that's their data, not Google's. Centre can keep it forever and share it with everyone through its public iCloud database. It needs no server and no accounts, and costs nothing at this scale. <code>PlaceReporter</code> already writes it; it only needs grouping by area.</p>
+<div class="card" style="margin-top:16px">
+<h3>Careful with Google names</h3>
+<p class="sub" style="margin:0">A name a user picked from Google's chips is still Google's content, so Centre places can't share it as-is. Share the Google place ID (allowed forever) with the spot type, plus any name the user typed or edited themselves. A place ID hit then needs one fresh Google call for the current name, which counts toward the limit.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Already built</h3>
+<ul><li><code>LearnedPlaces</code>: your own answers, filled in after 3</li><li><code>PlaceReporter</code>: sends confirmed shops to the public database</li><li>Apple Maps nearby lookup and "Near Mong Kok" areas</li></ul>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:var(--mint)">
+<div class="in">
+<h2>Limits that keep Google at $0</h2>
+<p class="sub">Google comes first, so these matter from day one. When any limit is hit, the user just gets Apple results: no error, no pop-up.</p>
+<div class="grid3">
+<div class="card"><div class="big">5,000</div><h3 style="margin-top:8px">Google calls a month, everyone together</h3><p class="sub" style="margin:0">The free allowance. The proxy counts every call and switches to Apple until the 1st.</p></div>
+<div class="card"><div class="big">20</div><h3 style="margin-top:8px">Google calls a day, per phone</h3><p class="sub" style="margin:0">Far above normal use (about 3 a day). Stops one phone or a script from using up everyone's month.</p></div>
+<div class="card"><div class="big">170</div><h3 style="margin-top:8px">Hard daily cap in Google Cloud</h3><p class="sub" style="margin:0">About 5,000 a month, set in Google's own console. It spreads Google across the whole month instead of using it all up in the first days, and protects you even if the proxy has a bug. Budget alerts alone never stop charges.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+<h2>What leaves your iPhone</h2>
+<div class="grid2">
+<div class="card">
+<h3>Sent</h3>
+<ul>
+<li>The payment's location, to Google through Centre's proxy, or to Apple Maps once the limit is reached. The proxy keeps no locations, only counters.</li>
+<li>"Which shops are confirmed in this area", to Centre's public database</li>
+<li>A shop you confirmed and its spot type, with Help improve places on (switch in Control panel)</li>
+</ul>
+</div>
+<div class="card">
+<h3>Stays on the phone</h3>
+<ul>
+<li>The merchant text during matching</li>
+<li>Amounts, cards, dates</li>
+<li>Split groups and your spending history</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:var(--card)">
+<div class="in">
+<h2>Build order to the 9 February launch</h2>
+<p class="sub">Dates inside January are a proposal. Each brief goes to Codex on its own branch.</p>
+<div class="steps" id="steps"></div>
+<p class="small">The brief now in <code>tasks/next.md</code> still describes the earlier Google-first version; it gets rewritten as Briefs 1 and 2.</p>
+</div>
+</section>
+
+<script>
+{
+const pays=[
+ {id:'oct',label:'Octopus',method:'Octopus',merchant:'',amount:'HK$38.00'},
+ {id:'card',label:'Credit card',method:'Credit card',merchant:'SBUX HK 1234',amount:'HK$42.00'},
+ {id:'ali',label:'AlipayHK',method:'AlipayHK · Back Tap',merchant:'STARBUCKS COFFEE',amount:'HK$42.00'}
+];
+const spots=[
+ {id:'mine',label:'Your usual spot',hit:0},
+ {id:'crowd',label:'Someone confirmed it',hit:1},
+ {id:'new',label:'New shop',hit:2},
+ {id:'limit',label:'Google limit reached',hit:3,blocked:2},
+ {id:'none',label:'No map knows it',hit:-1}
+];
+const ic={
+ phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="10" y1="18" x2="14" y2="18"/></svg>',
+ cloud:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18Z"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>'
+};
+const layers=[
+ {name:'Your iPhone',sub:'Shops you confirmed before',cost:'Free',icon:ic.phone,ask:''},
+ {name:'Centre places',sub:'Shops other users confirmed, in iCloud',cost:'Free',icon:ic.cloud,ask:'asks for confirmed shops in this area'},
+ {name:'Google Maps',sub:'Current shop names, up to the daily limit',cost:'5,000 free a month',icon:ic.pin,ask:'sends the location only, through Centre’s proxy'},
+ {name:'Apple Maps',sub:'When the Google limit is reached',cost:'Free',icon:ic.pin,ask:'sends the location only'}
+];
+let st={pay:'oct',spot:'new'};
+const $=id=>document.getElementById(id);
+function seg(el,items,key){
+ el.innerHTML=items.map(i=>`<button type="button" id="${key}-${i.id}" data-v="${i.id}" aria-pressed="${st[key]===i.id}">${i.label}</button>`).join('');
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;draw()};
+}
+function draw(){
+ seg($('pay'),pays,'pay');seg($('spot'),spots,'spot');
+ const p=pays.find(x=>x.id===st.pay),s=spots.find(x=>x.id===st.spot),hit=s.hit;
+ $('layers').innerHTML=layers.map((l,i)=>{
+  let cls,txt;
+  if(hit===-1){cls='miss';txt='Not here'}
+  else if(i===s.blocked){cls='blocked';txt='Limit reached, skipped'}
+  else if(i<hit){cls='miss';txt='Not here'}
+  else if(i===hit){cls='hit';txt='Answers'}
+  else{cls='skip';txt='Not asked'}
+  const join=i<3?`<div class="join ${(hit===-1||i<hit)?'on':''}"><i></i>${layers[i+1].ask&&(hit===-1||i<hit)?layers[i+1].ask:''}</div>`:'';
+  return `<div class="layer ${cls}"><div class="dot">${l.icon}</div><div><h3>${l.name}</h3><div class="small">${l.sub}</div></div><div><div class="st">${txt}</div><div class="cost">${l.cost}</div></div></div>${join}`;
+ }).join('');
+ const sent=hit===-1?'Google and Apple both got the location and found nothing. The merchant text stayed on the phone.':hit===0?'Nothing left the phone for this payment.':hit===1?'Only the area was asked; no map service called.':hit===2?'Google got the location through Centre’s proxy. The merchant text stayed on the phone.':'Google was skipped (limit reached). Apple got the location. The merchant text stayed on the phone.';
+ $('sends').innerHTML=`<span>Sent:</span> ${sent}`;
+ let place;
+ if(hit===0||hit===1){
+  place=`<div class="nm">Starbucks · Festival Walk</div><div class="tag">${hit===0?'Filled in from your earlier answers':'Filled in, confirmed by other Centre users'}</div>`;
+ }else if(hit===-1){
+  place=`<div class="nm">Near Kowloon Tong</div><div class="t" style="margin:10px 0 0">What was it?</div><div class="chips"><span class="chip">Food</span><span class="chip">Coffee</span><span class="chip">Shopping</span><span class="chip">More…</span></div>`;
+ }else if(p.merchant){
+  place=`<div class="nm">Starbucks · Festival Walk</div><div class="tag">Matched “${p.merchant}” on your iPhone</div>${hit===2?'<div class="gcap">Google Maps</div>':''}`;
+ }else{
+  place=`<div class="t" style="margin:0">Which one was it?</div><div class="chips"><span class="chip first">Starbucks</span><span class="chip">Pacific Coffee</span><span class="chip">Muji Café</span></div>${hit===2?'<div class="gcap">Google Maps</div>':''}`;
+ }
+ $('screen').innerHTML=`<div class="t">Recorded just now</div><div class="card"><div class="amt">${p.amount}</div><span class="pill">${p.method}</span>${p.merchant?`<div class="small" style="margin-top:8px">${p.merchant}</div>`:''}<div class="place">${place}</div></div>${p.id==='ali'?'<p class="small" style="margin:12px 4px 0">Location kept because the success screen was less than 2 minutes old.</p>':''}`;
+}
+draw();
+
+const cost=[
+ {u:'100 users',n:'Google answers every new-shop lookup',v:[0,0,0]},
+ {u:'1,000 users',n:'Google answers about 1 in 9 new-shop lookups, Apple the rest',v:[0,1300,2700]},
+ {u:'10,000 users',n:'Google answers about 1 in 90 new-shop lookups, Apple the rest',v:[0,14000,29000]}
+];
+const names=['Capped','No cap','Google always'],cols=['var(--green)','var(--ink)','var(--red)'];
+const max=29000,fmt=n=>n===0?'$0':'about $'+n.toLocaleString('en-US');
+$('bars').innerHTML=cost.map(g=>`<div class="grp"><h3>${g.u}</h3><div class="small">With the cap: ${g.n}</div>${g.v.map((v,i)=>{const w=v?Math.max(2,v/max*100):0;const light=w>40;return `<div class="row"><span class="sub">${names[i]}</span><div class="track"><div class="fill" style="width:${w}%;background:${cols[i]}"></div><span class="val" style="${light?'color:var(--card)':''}">${fmt(v)} a month</span></div></div>`}).join('')}</div>`).join('');
+
+const steps=[
+ {d:'22–25 Dec',t:'Accounts (you)',x:'Google Cloud project with billing, Places API (New) on, key restricted, daily cap of 170. A Cloudflare account for the proxy. Claude never types keys or passwords.'},
+ {d:'Done 15 Dec',t:'Brief 1: Google proxy with limits',x:'Cloudflare Worker that hides the key, counts 5,000 a month and 20 a day per phone, keeps no locations, and answers "use Apple" when a limit is hit. Built by Codex, 59 tests passing, not deployed yet.'},
+ {d:'26 Dec – 7 Jan',t:'Brief 2: Nearby list, top 3 and name matching',x:'Google through the proxy, Apple as fallback, GPS-based radius, top 3 chips for Octopus, merchant name matching on the phone, "Google Maps" credit, fresh-screen location for Back Tap. Travel: "Paid in Japan" with the amount converted, looser matching abroad, and the lookup waits for Wi-Fi when there is no data.'},
+ {d:'8 – 15 Jan',t:'Brief 3: Centre places by area',x:'Group confirmed shops by area in the public iCloud database (place IDs and user-typed names only), fetch "confirmed shops near here", learn off-campus places.'},
+ {d:'16 – 23 Jan',t:'Brief 4: Centre for everyone, and trips',x:'College step optional in setup, wording for everyone, privacy text and label updated for Google. Trip bundle suggestion after several payments abroad, and the known currency gaps fixed.'},
+ {d:'24 – 31 Jan',t:'Final TestFlight and App Store prep',x:'Fixes from testers, beta wording out, privacy label, listing.'},
+ {d:'9 Feb',t:'App Store launch',x:'Manual release.',end:1}
+];
+$('steps').innerHTML=steps.map(s=>`<div class="step ${s.opt?'opt':''} ${s.end?'end':''}"><div class="d">${s.d}</div><div><h3>${s.t}</h3><p class="sub" style="margin:0">${s.x}</p></div></div>`).join('');
+}
+</script>
+</body>
+</html>

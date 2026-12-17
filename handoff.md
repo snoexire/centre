@@ -1,40 +1,59 @@
-# Centre handoff (14 Dec 2026)
+# Centre handoff (15 Dec 2026)
 
-Read this first. It replaces the 8 Dec handoff (in git history).
+Read this first. It replaces the 14 Dec handoff (in git history).
 
 - **What Centre is, every feature, and the full roadmap:** [`Docs/Centre.md`](Docs/Centre.md) (with the Places screens in `Docs/images/`).
-- **Plans and task lists:** Notion → Centre ("Release plan: Centre 1.0" is the current plan).
-- **Last commits (on `main`, not pushed):** `18fa2e6` Octopus/vending spot learning + place code merged, `df28c86` merchant learning needs 3 matching answers, `9bec140` budget counts only your share of split payments, `53c8140` multi-currency. TestFlight 2.0 (9) is uploaded.
-- **Uncommitted on purpose:** `Centre.storekit` (Xcode keeps touching it), `Design/CUHK-places.xlsx` (the college places data), `Design/split-joining-demo.mp4`, `tasks/` (`next.md` = last Codex brief + report; `learn-3x-brief.md`, `back-tap-brief.md` = old briefs).
-- Branch `codex/learn-3x` is merged into `main` (fast-forward); safe to delete.
-- **Back Tap (AlipayHK, WeChat Pay) is NOT in Launch 1.** It lives only on branch `codex/back-tap` (`cf4e1a2`); don't merge it.
+- **Plans and task lists:** Notion → Centre. "Release plan: Centre 1.0" was ticked against the code on 15 Dec. "Supporter plan" (new, 15 Dec) has the free vs supporter split.
+- **Last commits on `main` (pushed, in sync with GitHub):** `ef2ecd8` Payment Setup freeze + cut-off Shortcut buttons, `887f42a` Centre Board look on Breakdown, Bundles, Split chooser, Add people, `9ea0e6a` views split, `105507b` tests split.
+- **Uncommitted on purpose:** `Centre.storekit` (Xcode keeps touching it), `Design/CUHK-places.xlsx`, `Design/split-joining-demo.mp4`, `tasks/` (`next.md` = tidy-up brief + Codex report).
+- Only branches left: `main` and `codex/back-tap` (old Back Tap, superseded; safe to delete). The `Centre-payments` worktree and all merged `codex-*` branches are gone.
 
 ## Where things stand
 
-**Launch 1 scope (decided 14 Dec):** automatic recording (Apple Pay, Octopus), manual add, multi-currency, budget, Bundles, Split, the CUHK college tier, Centre Board look everywhere. **Out:** Recurring payments (moved to 1.1 on 14 Dec), AlipayHK/WeChat Pay Back Tap, Support Centre tips and any profile-photo perk (hide the tips; payments are on hold for legal reasons), widgets (Launch 2), Quick Log, receipt scanning, the HK$300 "Split this?" prompt (dropped; swipe-to-split stays), crowd agreement on places (2–3 people confirm a spot; later).
+**Launch moved to February (decided 15 Dec)** so 1.0 works all over Hong Kong, not only CUHK. Plan: **TestFlight for CUHK friends 22 Dec** with what's built now (phone-test first) → build **places all over HK** 26 Dec to 23 Jan → final TestFlight + fixes 24–31 Jan → submit early Feb → **App Store target 9 Feb 2027** (manual release). App Store prep (beta wording, privacy label, listing) moves to late Jan. The 2 Jan date is gone.
 
-**Done this session:**
-- **Multi-currency.** `CentreExpense` keeps `amountInCents` as the HK$ figure (budgets, bundles, totals unchanged) plus `originalAmountMinor`, `originalCurrency`, `rateToHKD`. Add/Edit expense has a currency picker (`CurrencyPickerSheet`) with a live "About HK$…" line, a numbers-only amount field and "Who did you pay?". `CardNotificationParser.parseForeignAmount` reads "¥1,200", "JPY 1,200" etc.; the payment is saved in that currency with HK$ 0 until `ForeignRates.fillWaiting` gets the day's rate (runs at launch and when the app becomes active). Octopus parser is still HK$ only.
-- **Budget share.** `BudgetShare` + `CentreExpense.countedCents(store)`: Spending total, breakdown and list total count only your share of a split payment (`SplitSummary.totalCents` added).
-- **Place learning, one system: `Location/LearnedPlaces.swift`** (replaces `LearnedMerchants` + `LearnedVendingMachines`). **Read [`Docs/Places.md`](Docs/Places.md) before touching places** (what each file does, what to change where).
-  - By card name (Codex built, reviewed): confirmed at 3 votes → filled in. A different answer costs the old one 1 vote; confirmed stays until 0. Edit expense teaches the name only when the place changed.
-  - By spot (Octopus, vending, any location ≤50 m): taps within 25 m = one spot, pin = median of last 20 taps. Confirmed (3) with 2/3 of votes → listed first in "What was it for?"; 10 votes + 80% → filled in when the payment arrives. A spot becomes a pin only once confirmed (one wrong tap never adds a pin).
-  - One UserDefaults key `centre.learnedPlaces`; old keys migrate once (old entries count as confirmed). `PlaceReporter` uploads confirmed card names and vending spots only (no new CloudKit types).
-  - Merged duplicates: `CentrePlaceChoice` (group+service), `ExpensePlaceAnnotation` is the only "NA — Canteen" reader, `CentrePlaceMatcher.usableLocation/isMatch` used by the detail screen and Capture Log, `CentrePlaceCatalog.allPlaces`.
-- Tested in the simulator: multi-currency (picker, yen save, list, detail, edit) and spot learning (3 vending answers at SHHO Café → listed first). 221 tests pass. Not tried in the app: fill-in at 10, migration of old data, live CloudKit upload. The BBDA simulator's three HK$62 test Octopus payments are now SHHO vending.
+**Supporter (decided 15 Dec, not in 1.0; payments on legal hold):** recording, totals, history, export and Split stay free; supporters get fun/customization/power tools (Watch-style bubbles, MTR lines, icons, all widgets, recurring alerts + cancel helper, "Early access" not "beta"). Must be non-consumable or subscription (tips can't unlock features). Recurring detection suggested free. Details in Notion "Supporter plan".
+
+**Launch 1 scope (decided 14 Dec; HK-wide places added 15 Dec):** automatic recording (Apple Pay, Octopus), manual add, multi-currency, budget, Bundles, Split, the CUHK college tier, Top-ups, **Back Tap screen payments (moved in 15 Dec)**, Centre Board look everywhere. **Out:** Recurring payments (1.1), Support Centre tips and any profile-photo perk (hidden; payments on hold for legal reasons), widgets (Launch 2), Quick Log, receipt scanning, the HK$300 "Split this?" prompt, crowd agreement on places.
+
+**Done 15 Dec (later session, Claude via Opus subagents):**
+- Centre Board look on Breakdown (bubbles only bob now; split into `MonthlyBreakdownView+Bubbles`), Bundles (left-aligned bundle header, inset lists), Split chooser (split into `SplitPaymentSheet+Chooser`; some `private` dropped), Add people (left-aligned invite card, green "Added"). Control panel, My college already matched.
+- Dark mode checked in the simulator on 16 screens; only New Bundle editor needed a fix. Not checked: a bundle's page, the card list (no data).
+- **Freeze fixed:** empty Cards to record → "Payment Setup" froze (render loop at 100% CPU when Cards to record is pushed from a list). Now a Button + `.navigationDestination` pushing a property-less `PaymentSetupDestination`; from Payment Setup it `dismiss()`es instead (`returnsToPaymentSetup`). Relies on SwiftUI internals; value-based navigation at the stack root would be sturdier (after launch).
+- Payment Setup Shortcut buttons no longer cut off (`.fixedSize` on the top row, padding for large text).
+
+**Done 14–15 Dec:**
+- **Add expense redesign** (`ExpenseCategoryTiles`, `ExpenseEditor`): round tinted category icons, 4 per row, 7 common + More (a hidden selected category shows in the More spot). Paid with = Octopus, Credit card, Cash + More…. Edit expense uses the same screen. User wanted colour, not monochrome.
+- **Top-up category (on `main`):** money moved into your own wallet. `countedCents` = 0, left out of totals, breakdown, place ranking and budget average; cyan plus, under More. Card payment whose merchant is exactly "Octopus", contains "Octopus Card…", or 八達通 → Top-up, no location, no place/brand learning (`TopUpMerchants`). Octopus's own fares/purchases still count. A real card top-up shows merchant "Octopus", Credit card.
+- **CloudKit schema deployed to Production** (14 Dec).
+- **Tidy-up (15 Dec, Codex, pure moves):** `CentreTests.swift` split into one file per suite plus `TestFixtures.swift`. `BundleViews.swift` split into one file per type; `ExpenseEditor`, `ContentView`, `GroupDetailView` split into `Type+Topic.swift` extensions (`private` dropped where needed). All under 300 lines; checked in the simulator.
+- **Back Tap (on `main`, Release 1):** Shortcut = Take Screenshot → Extract Text from Image → **Record Payment from Screen** (Centre), run by **Action Button** (15 Pro+) or **Back Tap**. Control Center doesn't work (it covers the screen). Setup guide in Payment setup.
+  - `ScreenPaymentParser` is general, not per app: needs a success word; HK$ amount before or after the number ("HKD 1.00", "10.00 HKD"), skipping balance/fee/discount lines; payee from Payee/To/Merchant/"Sent to", masked "(TSUI, C** T***)" and trailing "(…)" dropped, labels read as a column handled; app = first one named on screen (AlipayHK also by its own wording, since its success screen doesn't say "AlipayHK"); bank + FPS → FPS; the screen's own date ("14/12/26 17:46:24", "14 Dec 2026 / 19:55 HKT") and transaction number.
+  - `PaymentImportService+Screen`: success screen + same payment from history saved once (amount + app + name within 10 min, or same transaction number). **Screen payments never save a location** (may be read later/elsewhere). Taps on non-payment screens do nothing, silently.
+  - **Learn-once top-ups** (`TopUpPayees`): setting a payment to Top-up in Edit expense remembers the payee (any order/case); later screen payments to that name → Top-up. Name matching on the setup name was rejected (nicknames vs legal names).
+  - Older payments say their date in the "Recorded" notification ("· 12 Nov"). A November transfer captured from history correctly lands in November.
+  - Tested on Anvay's iPhone with real AlipayHK (both screens) and HSBC confirmation screens; all three triggers checked except Control Center.
+- Tests: 280 on `main`, all passing.
 
 ## Known gaps
-- Suica notification format is a guess; capture a real one with the Capture Log and check the parser.
-- Cards to record screen may still show a foreign payment's amount as HK$.
-- Offline error ("Couldn't get today's rate") not tried; foreign payment via the Shortcut not tried on a phone.
-- "What was it?" chips on Edit expense are hard-coded (Canteen, Laundry, Air conditioning, Vending machine).
-- The "What was it for?" college list shows only near a campus pin, a confirmed spot or a known alias (off campus gets Food, Groceries, …); off-campus places aren't learned.
-- Edit expense can't teach a spot (the draft has no location).
+- **HSBC sends a notification for outgoing FPS** ("Your FPS transfer is completed… We've debited HKD10.00 … to payee account … 'KEMKAR, A****…'"), so HSBC could record automatically like Octopus. Not built; capture the full text with the Capture Log first. If built, de-duplicate against screen payments.
+- AlipayHK sends no payment notification, so Back Tap/Action Button is the only way. Screenshot-scanning (read new screenshots when Centre opens; needs Photos access) was proposed, not built.
+- Back Tap "Remarks" (e.g. "Centre test") isn't saved (no note field on `CentreExpense`).
+- "HKD balance" counts as AlipayHK wording; a WeChat Pay or bank screen using it would be misnamed. Only made-up WeChat/PayMe/Chinese screens are tested.
+- Suica notification format is a guess; capture a real one with the Capture Log.
+- Cards to record screen may still show a foreign payment's amount as HK$. Offline rate error and foreign payment via the Shortcut not tried on a phone.
+- "What was it?" chips on Edit expense and the detail screen's category list (`ExpenseDetailView.swift:54`) are hard-coded; no Top-up there.
+- Off-campus places aren't learned; Edit expense can't teach a spot.
+- **Privacy:** `PlaceReporter` sends exact coordinates on purpose (decided 15 Dec; docs updated). App Store privacy label must list Precise Location if the public place report counts as collected data.
+- Bundles hold-and-gather animation never built. Add people doesn't show the join code inline (board does). New-card sheet has no Done button.
+- None of the 15 Dec UI changes tried on the real iPhone yet.
 
 ## The person you're working with
 
 - Anvay. Builds in Xcode and also uses Claude in Xcode on the same files; Xcode can overwrite your edits with an older buffer, so re-read a file if an edit seems to have vanished.
-- Writes fast with typos; wants plain, short answers. Tests on a real iPhone and in two simulators.
+- Writes fast with typos; wants plain, short answers. Tests on a real iPhone 16 Pro (UDID `00008140-001E78112684801C`; `devicectl` often can't reach it, so they run from Xcode) and in two simulators.
+- Wants things to "just happen": no extra taps, no visible AI.
+- **UI changes go to a subagent on Opus, medium effort** (after task-router and the Claude/Codex choice). Likes visual summaries.
 - **Commit only when asked**, with `git -c user.name=vay -c user.email=anvaykemkar123@gmail.com commit …`, ending the message with the Co-Authored-By trailer. **Push only when asked.**
 - Never type passwords; they sign in to iCloud on simulators themselves.
 - Contact: centreinfo@nonauthors.com. Team 8H6N82M36C, bundle `com.nonauthors.centre`, container `iCloud.com.nonauthors.centre`.
@@ -44,13 +63,15 @@ Read this first. It replaces the 8 Dec handoff (in git history).
 - Xcode project with folder-synchronised groups: new files in `Centre/` are picked up automatically. Nothing outside `Centre/` (e.g. `Docs/`, `Design/`, `Config/`) is in the app.
 - iOS 27, Swift 5 mode, **default MainActor isolation**, member import visibility (import every module you use). Pure data types are `nonisolated`.
 - Asset catalog generates colour symbols (`Color.centreGreen`); don't redeclare them.
-- Tests: Swift Testing. 221 passing (xcodebuild's "Executed 0 tests" is XCTest; read the "Test run with N tests" line). SwiftData tests use `ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)`. `HomeCollege.defaults` is injectable so tests don't touch the app's saved college.
+- Tests: Swift Testing, one file per feature in `CentreTests/` (shared fixtures in `TestFixtures.swift`). 280 passing on `main` (xcodebuild's "Executed 0 tests" is XCTest; read the "Test run with N tests" line). SwiftData tests use `ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)`. `HomeCollege.defaults` is injectable so tests don't touch the app's saved college.
 - **Payments database must stay local:** `ModelConfiguration(cloudKitDatabase: .none)`, or SwiftData tries to sync and crashes.
 - Build and test:
 
 ```bash
-xcodebuild -project Centre.xcodeproj -scheme Centre -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' test
+xcodebuild -project Centre.xcodeproj -scheme Centre -destination 'platform=iOS Simulator,id=BBDA4165-368E-4ECB-BCF5-57CEF64AF6CF' test
 ```
+
+Use the simulator ID: two simulators are named "iPhone 18 Pro Max", so the name no longer matches.
 
 ## Layout
 
@@ -92,17 +113,30 @@ xcodebuild -project Centre.xcodeproj -scheme Centre -destination 'platform=iOS S
 
 ## Open work (in order)
 
-1. **Place learning: done** (card names + spots). Crowd agreement (other people's answers) is after launch; uploads already exist for it.
-2. **Finish Bundles:** fly-in stack in hold-and-gather, and link a bundle to a Split group (model has `splitGroupID`, no UI).
-3. **College tier:** one pin per college (middle of the main building; the user only knows Morningside's exact spots). Laundry offered in every college. Everything else (air-con, electricity, other charges) under **College bills**. Vending machine option offered in every college without a known pin. Offered by home college, not by location. Chung Chi stays one entry. I-House and postgraduate halls get one pin each. Add an Electricity/bills service; fill the catalog from `Design/CUHK-places.xlsx`; rename/delete shops last (the user does that).
-4. **Recurring payments: moved to 1.1** (nothing built). Suggest v1 = manual subscriptions with reminders; auto-detecting repeats later.
-5. **Centre Board look everywhere,** design system first, then dark mode.
-6. **App Store:** hide Support Centre, privacy policy and terms (the user does these last), privacy label, listing, review notes, remove "beta". CloudKit schema: deployed to Production 14 Dec; any new record type or field needs another deploy.
-7. Tidy: big files (`OnboardingView`, `ExpenseDetailView`, `PaymentImportService`); tests for `PlaceReporter`, `PermissionWarnings`.
+**Next session: bring the code to corporate level, in this order** (scorecard 15 Dec: structure 9, tests 8, view split 7, DI 4, tooling 3, localisation 2):
+- **A. Automatic checks:** add SwiftLint, and make Xcode Cloud run the tests on every PR.
+- **B. Swappable parts:** inject instead of `.shared` for `SplitSync`, `ExchangeRates`, `CaptureLogStore`, `CentreNotificationRouter` (protocols, so tests and previews can use fakes).
+- **C. Localisation:** move UI text into a String Catalog (`.xcstrings`); also fix the hard-coded `"HKD"` in `ForeignRates.swift:18`.
+
+A–C can now fit before the February launch (good time: during or after the HK-wide work). For launch, in order:
+1. **Try the 15 Dec UI changes on the phone.**
+2. **Check Top-up on the phone:** card top-up to Octopus shows as Top-up, totals unchanged; pick Top-up by hand.
+3. **Centre Board leftovers:** dark-check a bundle's page and the card list with data; decide on the Budget button and indigo Split colour.
+4. **App Store:** privacy policy and terms (the user does these last), privacy label, listing, review notes, and **remove "beta" text at the same time** (Beta Terms screen in `TermsAndPrivacyView.swift`, "Contact the beta owner" in `PaymentSetupView.swift`, "Early beta features" in `SupportCentreView.swift`). Apple rejects apps calling themselves beta.
+5. **Back Tap follow-up:** update `Docs/Centre.md` (still says Back Tap is out); test learn-once top-ups on the phone; HSBC notification recording.
+6. Tidy: remaining big files (`OnboardingView`, `ExpenseDetailView`, `PaymentImportService`, `SplitSync`, `CentrePlaceCatalog`, `LearnedPlaces`, Split sheets).
+7. **Recurring payments: 1.1** (nothing built). Suggest v1 = manual subscriptions with reminders.
+8. **Places all over Hong Kong, and abroad (in 1.0, 26 Dec to 23 Jan).** Design on the "Centre places plan" artifact (`Design/places-plan.html`). Order per payment: your iPhone → Centre places (public CloudKit, place IDs + user-typed names only) → **Google** (current names) through our proxy → Apple when a limit is hit. Octopus → top 3 chips; card/Alipay/WeChat → match merchant name on the phone. Radius from GPS accuracy (25–100 m). Screen payments keep a location only if the screen is <2 min old.
+   - **Brief 1 done (Codex, branch `codex/places-proxy`, uncommitted):** Cloudflare Worker in `Server/places-proxy/`. Limits: 5,000/month + 170/day (Pacific time, Google's clock), 20/day per install and 60/day per IP (HK time), worldwide coordinates, stores only hashed counters. 59 tests pass. Not deployed; the user sets up Google Cloud (Places API (New), daily quota 170) and Cloudflare, then `npm run deploy`. npm isn't on PATH on this Mac.
+   - **Brief 2:** app side: proxy client + Apple fallback (treat any proxy failure as Apple), top 3, name matching, "Google Maps" credit, fresh-screen location, plus travel: "Paid in Japan" country, looser matching abroad, lookup waits for a connection.
+   - **Brief 3:** Centre places by area. **Brief 4:** optional college, HK/worldwide wording, privacy text + label for Google, trip bundle suggestion, the known currency gaps.
+   - Google terms: never store Google names or results; place IDs forever, coordinates 30 days.
 
 ## For the user to do
 
 - **CloudKit Console:** schema deployed to Production on 14 Dec (SplitChange, JoinCode, FriendInvite, GroupRehost, LearnedMerchant, VendingMachine). Redeploy after any new type or field; Production fields can never be deleted.
+- Screenshot an Octopus card top-up notification and the full HSBC FPS notification (Capture Log).
+- Capture MTR ride notifications (Capture Log): do they name stations / include the Octopus balance? Decides the MTR-lines perk and low-balance warning.
 - Capture a real Suica notification (Capture Log) for the parser.
 - Test re-hosting on two real iPhones.
 - Turn on Precise Location for Shortcuts.
