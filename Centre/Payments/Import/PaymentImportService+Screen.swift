@@ -76,12 +76,17 @@ extension PaymentImportService {
             paymentMethod: payment.paymentMethod,
             date: payment.date
         )
-        // No location is saved. The screen can be read minutes later or
-        // somewhere else, so where the phone is says nothing reliable about
-        // where the payment happened, and it must never teach a place.
-        // (Octopus and card payments are different: their notification
-        // arrives at the moment of the tap.) Older shortcuts that still
-        // pass a location keep working; it's ignored.
+        // A history screen can be opened anywhere. Trust the supplied fix
+        // only when the payment itself has a recent timestamp on screen.
+        if result.dateFromScreen, abs(now.timeIntervalSince(payment.date)) <= 120,
+           category != TopUpMerchants.category,
+           !CampusMerchantAliases.isOnline(merchant: payment.merchant),
+           let fix = validLocation(latitude: latitude, longitude: longitude, accuracy: accuracy) {
+            expense.latitude = fix.latitude
+            expense.longitude = fix.longitude
+            expense.locationAccuracy = fix.accuracy
+            expense.locationCapturedAt = now
+        }
         context.insert(expense)
 
         let event = PaymentImportEvent(
@@ -102,6 +107,7 @@ extension PaymentImportService {
             throw error
         }
 
+        if expense.latitude != nil { PlaceFill.afterImport(in: context) }
         if notifiesPayments {
             PaymentNotifications.schedule(PaymentNotifications.Payment(
                 id: expense.notificationID,
@@ -170,7 +176,7 @@ extension PaymentImportService {
             guard expense.paymentMethod == method || expense.paymentMethod == "Other" || method == "Other" else {
                 return false
             }
-            let other = expense.merchant.lowercased()
+            let other = ExpensePlaceAnnotation.merchant(in: expense.merchant).lowercased()
             return other == name || generic.contains(other) || generic.contains(name)
         }
     }

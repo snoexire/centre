@@ -25,6 +25,17 @@ struct SplitPaymentTests {
         #expect(prefill.date == payment.date)
     }
 
+    @Test("Google shop names stay out of Split even when a branch mentions a brand")
+    func privatePlace() {
+        let payment = expense(800, hoursAgo: 1, merchant: "Octopus purchase")
+        PlaceFill.apply(NearbyShop(name: "洪記", distance: 6, googlePlaceID: "id", source: .google), to: payment)
+        #expect(SplitPrefill(expense: payment).title == "Food")
+        payment.merchant = ExpensePlaceAnnotation.applying(place: "Starbucks Sha Tin", preserving: "Bank text")
+        #expect(SplitPrefill(expense: payment).title == "Bank text")
+        payment.merchant = ExpensePlaceAnnotation.applying(place: "Starbucks", preserving: "Octopus purchase")
+        #expect(SplitPrefill(expense: payment).title == "Starbucks")
+    }
+
     @Test("Your share and what's owed back come from the linked group expense")
     func summary() throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)

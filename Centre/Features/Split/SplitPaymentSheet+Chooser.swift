@@ -9,7 +9,7 @@ extension SplitPaymentSheet {
             Section {
                 VStack(spacing: 2) {
                     Text(isMany ? "\(expenses.count) payments" : Self.whenText(
-                        place: ExpensePlaceAnnotation.displayText(in: expense.merchant),
+                        place: SplitPrefill(expense: expense).title,
                         date: expense.date
                     ))
                     .font(.subheadline)

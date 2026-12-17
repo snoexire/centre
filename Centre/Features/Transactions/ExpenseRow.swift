@@ -7,6 +7,9 @@ struct ExpenseRow: View {
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
     
+    @Environment(\.dynamicTypeSize)
+    private var typeSize
+
     let expense: CentreExpense
     var animateArrival: Bool = false
     
@@ -23,7 +26,6 @@ struct ExpenseRow: View {
     
     var body: some View {
         rowContent
-            .task(id: expense.notificationID) { await AreaLookup.fillArea(of: expense) }
             .padding(.vertical, 5)
             .background {
                 RoundedRectangle(cornerRadius: 12)
@@ -86,24 +88,27 @@ struct ExpenseRow: View {
     }
     
     private var rowContent: some View {
-        HStack(alignment: .center, spacing: 12) {
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                             : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+        return layout {
             CategoryIcon(category: expense.category)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(Self.title(for: expense))
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(stacked ? nil : 1)
 
                 Text(Self.subtitle(for: expense))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(stacked ? nil : (CountryName.paidIn(expense) == nil ? 1 : 2))
             }
 
-            Spacer(minLength: 8)
+            if !stacked { Spacer(minLength: 8) }
 
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: stacked ? .leading : .trailing, spacing: 2) {
                 if let original = expense.originalAmountText {
                     // Paid in another currency: what was paid, then the HK$ estimate.
                     Text(original)
@@ -119,7 +124,7 @@ struct ExpenseRow: View {
                 }
             }
             .monospacedDigit()
-            .fixedSize(horizontal: true, vertical: false)
+            .fixedSize(horizontal: !stacked, vertical: false)
         }
         .accessibilityElement(children: .combine)
     }
@@ -137,16 +142,19 @@ struct ExpenseRow: View {
     // "Food · Octopus · Yesterday", or "Near Shaw College · tap to add details".
     static func subtitle(for expense: CentreExpense, now: Date = Date(), calendar: Calendar = .current) -> String {
         let place = ExpensePlaceAnnotation.placeName(in: expense.merchant)
+        let paidIn = CountryName.paidIn(expense)
         let area = expense.areaName.map { "Near \($0)" }
         if expense.category == "Needs details" {
-            return [place.map { "Near \($0)" } ?? area, "tap to add details"]
+            let campusPlace = ExpensePlaceAnnotation.group(in: expense.merchant) == nil ? nil : place
+            return [paidIn, campusPlace.map { "Near \($0)" } ?? area, "tap to add details"]
                 .compactMap { $0 }
                 .joined(separator: " · ")
         }
         let recipient = ExpensePlaceAnnotation.merchant(in: expense.merchant)
         let firstPart = (place != nil && !ExpensePlaceAnnotation.isUnnamed(recipient)) ? place!
             : (place == nil ? area : nil) ?? expense.category
-        return [firstPart, shortMethod(expense.paymentMethod), when(expense.date, now: now, calendar: calendar)]
+        return [paidIn, firstPart, shortMethod(expense.paymentMethod), when(expense.date, now: now, calendar: calendar)]
+            .compactMap { $0 }
             .joined(separator: " · ")
     }
 

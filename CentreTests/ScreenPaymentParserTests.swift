@@ -354,8 +354,8 @@ struct ScreenPaymentImportTests {
         #expect(expenses.first?.merchant == "Jack Tsui")
     }
 
-    @Test("A screen payment never keeps a location, even when the shortcut sends one")
-    func shopKeepsLocation() throws {
+    @Test("An undated screen never keeps a location")
+    func undatedShop() throws {
         let context = try makeContext()
         try withoutNotifications {
             _ = try PaymentImportService.recordScreen(
@@ -368,6 +368,25 @@ struct ScreenPaymentImportTests {
         #expect(expense.latitude == nil)
         #expect(expense.longitude == nil)
         #expect(expense.category == "Needs details")
+    }
+
+    @Test("Only a fresh timestamp on screen can keep a Shortcut location", arguments: [
+        ("17:45:40", true), ("17:44:40", true), ("17:41:40", false), ("17:49:40", false)
+    ])
+    func datedShop(time: String, keepsLocation: Bool) throws {
+        let context = try makeContext()
+        let screen = "AlipayHK\nPayment successful\nHK$45.00\nMerchant\nTea House\n14/12/26 \(time)"
+        try withoutNotifications {
+            _ = try PaymentImportService.recordScreen(
+                screenText: screen, latitude: 22.3, longitude: 114.1, accuracy: 12,
+                now: now, context: context
+            )
+        }
+        let expense = try #require(try context.fetch(FetchDescriptor<CentreExpense>()).first)
+        #expect(expense.latitude == (keepsLocation ? 22.3 : nil))
+        #expect(expense.longitude == (keepsLocation ? 114.1 : nil))
+        #expect(expense.locationAccuracy == (keepsLocation ? 12 : nil))
+        #expect(expense.locationCapturedAt == (keepsLocation ? now : nil))
     }
 
     @Test("Oversized or unreadable screens save nothing")

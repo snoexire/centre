@@ -14,6 +14,10 @@ extension ExpenseDetailView {
                 Text(ExpensePlaceAnnotation.displayText(in: expense.merchant))
                     .font(.headline)
 
+                if expense.googlePlaceID != nil {
+                    googleCredit
+                }
+
                 Text(expense.originalAmountText ?? hkd(expense.amountInCents))
                     .font(
                         .system(
@@ -25,6 +29,12 @@ extension ExpenseDetailView {
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     .monospacedDigit()
+
+                if let paidIn = CountryName.paidIn(expense) {
+                    Text(paidIn)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
 
                 if expense.isForeign {
                     Text(expense.isWaitingForRate
@@ -46,6 +56,42 @@ extension ExpenseDetailView {
             }
             .padding(.vertical, 12)
         }
+    }
+
+    // MARK: - Nearby shops
+
+    var nearbyShopSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { shopChips }.fixedSize()
+                    VStack(alignment: .leading, spacing: 8) { shopChips }
+                }
+                if nearbyShops.first?.source == .google {
+                    googleCredit
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        } header: {
+            Text("Which one was it?")
+        }
+    }
+
+    private var shopChips: some View {
+        ForEach(nearbyShops.indices, id: \.self) { index in
+            let shop = nearbyShops[index]
+            CentreChip(title: shop.name, isSelected: false) {
+                savePlaceSelection(shop)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var googleCredit: some View {
+        Text("Google Maps")
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 
     // MARK: - Nearby brands

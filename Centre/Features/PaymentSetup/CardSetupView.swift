@@ -5,8 +5,8 @@ import SwiftData
 // switch recording on or off, and see the latest payment. A new card's
 // waiting payment is added to spending when you turn it on and tap Done.
 struct CardSetupView: View {
-    struct Latest {
-        let cents: Int
+    nonisolated struct Latest {
+        let amount: String
         let merchant: String
         let date: Date
         let isWaiting: Bool
@@ -86,7 +86,7 @@ struct CardSetupView: View {
                     if let latest {
                         LabeledContent("Latest payment") {
                             VStack(alignment: .trailing, spacing: 2) {
-                                Text(hkd(latest.cents))
+                                Text(latest.amount)
                                     .font(.body.weight(.semibold))
                                     .foregroundStyle(.primary)
                                     .monospacedDigit()

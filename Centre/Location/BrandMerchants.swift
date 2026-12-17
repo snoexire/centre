@@ -109,6 +109,7 @@ nonisolated enum BrandMerchants {
         Brand("Subway", "Food", .shop, ["SUBWAY SANDWICH", "SUBWAY SANDWICHES", "SUBWAY RESTAURANTS", "SUBWAY #"]),
         Brand("Burger King", "Food", .shop, ["BURGER KING", "BURGERKING"]),
         Brand("Jollibee", "Food", .shop, ["JOLLIBEE"]),
+        Brand("Pepper Lunch", "Food", .shop, ["PEPPER LUNCH", "PEPPER LUNCH EXPRESS"]),
         Brand("MOS Burger", "Food", .shop, ["MOS BURGER", "MOSBURGER"]),
         Brand("Pizza Hut", "Food", .shop, ["PIZZA HUT", "PIZZAHUT"]),
         Brand("Domino's", "Food", .shop, ["DOMINO'S", "DOMINO'S PIZZA", "DOMINOS PIZZA"]),

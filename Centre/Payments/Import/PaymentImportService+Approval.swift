@@ -103,6 +103,7 @@ extension PaymentImportService {
             throw CardApprovalError.missingResult
         }
         if let savedCard { BrandSpots.learn(from: savedCard) }
+        if savedCard?.latitude != nil { PlaceFill.afterImport(in: context) }
         return result
     }
 

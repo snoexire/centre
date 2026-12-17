@@ -224,7 +224,7 @@ struct PaymentSourcesView: View {
     // "New card · paid HK$45.00 today"
     private func newCardDetail(_ source: PaymentSourceSettings) -> String {
         guard let latest = latestPayment(for: source) else { return "New card" }
-        return "New card · paid \(hkd(latest.cents)) \(ExpenseRow.when(latest.date, now: Date(), calendar: .current).lowercasedDay)"
+        return "New card · paid \(latest.amount) \(ExpenseRow.when(latest.date, now: Date(), calendar: .current).lowercasedDay)"
     }
 
     // MARK: - Data
@@ -254,13 +254,20 @@ struct PaymentSourcesView: View {
     }
 
     private func latestPayment(for source: PaymentSourceSettings) -> CardSetupView.Latest? {
-        if let event = waitingEvents.first(where: { $0.id == source.pendingPaymentEventID }),
-           let cents = event.parsedAmountInCents {
-            return .init(cents: cents, merchant: event.parsedMerchant ?? "", date: event.notificationDate, isWaiting: true)
+        Self.latestPayment(
+            waiting: waitingEvents.first { $0.id == source.pendingPaymentEventID },
+            recorded: expenses.first { $0.paymentSourceLabel == source.normalizedLabel }
+        )
+    }
+
+    static func latestPayment(waiting: PaymentImportEvent?, recorded: CentreExpense?) -> CardSetupView.Latest? {
+        if let event = waiting, let minor = event.parsedAmountInCents {
+            return .init(amount: Money.format(minor, event.parsedCurrencyCode ?? "HKD"),
+                         merchant: event.parsedMerchant ?? "", date: event.notificationDate, isWaiting: true)
         }
-        if let expense = expenses.first(where: { $0.paymentSourceLabel == source.normalizedLabel }) {
-            return .init(cents: expense.amountInCents, merchant: ExpenseRow.title(for: expense),
-                         date: expense.date, isWaiting: false)
+        if let expense = recorded {
+            return .init(amount: expense.originalAmountText ?? hkd(expense.amountInCents),
+                         merchant: ExpenseRow.title(for: expense), date: expense.date, isWaiting: false)
         }
         return nil
     }

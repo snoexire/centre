@@ -56,7 +56,7 @@ struct CentrePrivacyView: View {
             }
             Section("Services and device backups") {
                 Text("Centre has no account, analytics or advertising. Your expenses are not synced to iCloud. Campus places come from the catalog bundled with Centre (© OpenStreetMap contributors).")
-                Text("For an Octopus payment with usable coordinates and no nearby campus match, opening its details can request an address hint from Apple MapKit using those coordinates.")
+                Text("Centre uses Apple Maps on this iPhone to find the area and country and to identify shops for card payments. Opening an off-campus Octopus payment can send only the location and search radius to Centre’s server, which asks Google Maps for nearby shops. A random install ID limits requests. A shop name you pick stays on this iPhone.")
             }
             Section("Deletion controls") {
                 Text("Delete transactions from the transaction list or detail screen. Leave a Split group once you're settled up; a shared group stays in iCloud for the others. Removing a card stops future recording for that label and discards its waiting payment.")

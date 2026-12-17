@@ -9,6 +9,7 @@ struct CentreApp: App {
 
     private let expenseEditingRepository: any ExpenseEditingRepository
 
+    @State private var connectivity = Connectivity.shared
     @State private var supporterStore = SupporterStore()
     @State private var splitStore: SplitStore
     @State private var splitSync: SplitSync
@@ -46,6 +47,9 @@ struct CentreApp: App {
                 .environment(splitStore)
                 .environment(splitSync)
                 .task {
+                    await PlaceFill.fillWaiting(in: CentreDataStore.container.mainContext)
+                }
+                .task {
                     #if DEBUG
                     if ProcessInfo.processInfo.arguments.contains("-centreSampleData") {
                         SampleTransactions.addSampleGroups(to: splitStore)
@@ -57,9 +61,15 @@ struct CentreApp: App {
                 }
         }
         .modelContainer(CentreDataStore.container)
+        .onChange(of: connectivity.isOnline) {
+            if connectivity.isOnline && scenePhase == .active {
+                Task { await PlaceFill.fillWaiting(in: CentreDataStore.container.mainContext) }
+            }
+        }
         .onChange(of: scenePhase) {
             if scenePhase == .active {
                 Task { await splitSync.fetch() }
+                Task { await PlaceFill.fillWaiting(in: CentreDataStore.container.mainContext) }
                 Task { await ForeignRates.fillWaiting(context: CentreDataStore.container.mainContext) }
             }
         }

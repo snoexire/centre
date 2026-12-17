@@ -12,7 +12,7 @@ struct RecordScreenPaymentIntent: AppIntent {
     @Parameter(title: "Screen Text")
     var screenText: String
 
-    @Parameter(title: "Location")
+    @Parameter(title: "Location", description: "Optional. Use Current Location to name the shop when the screen shows a payment within two minutes of now.")
     var location: CLPlacemark?
 
     @MainActor

@@ -73,6 +73,9 @@ final class LocalExpenseEditingRepository: ExpenseEditingRepository {
             expense.originalCurrency = draft.currencyCode
             expense.rateToHKD = draft.rateToHKD
         }
+        if ExpensePlaceAnnotation.place(in: expense.merchant) != ExpensePlaceAnnotation.place(in: draft.merchant) {
+            expense.googlePlaceID = nil
+        }
         expense.merchant = draft.merchant
         expense.category = draft.category
         expense.paymentMethod = draft.paymentMethod

@@ -65,6 +65,9 @@ final class CentreExpense {
     // Off campus: the area the payment was made in ("Mong Kok"), looked
     // up once with Apple Maps from the saved location.
     var areaName: String? = nil
+    var placeLookupAt: Date? = nil
+    var googlePlaceID: String? = nil
+    var countryCode: String? = nil
 
     init(
         amountInCents: Int,

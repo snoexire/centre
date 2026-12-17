@@ -65,6 +65,7 @@ extension ExpenseDetailView {
 
     var brandSuggestions: [BrandSpots.Spot] {
         guard needsDetails, isOctopus, !isMTRJourney, !isOnline,
+              ExpensePlaceAnnotation.place(in: expense.merchant) == nil,
               spotSuggestion?.strength != .filledIn else { return [] }
         return BrandSpots.suggestions(
             latitude: expense.latitude,
@@ -73,8 +74,8 @@ extension ExpenseDetailView {
         )
     }
 
-    var hasSavedCoordinates: Bool {
-        expense.latitude != nil && expense.longitude != nil
+    var showAreaHint: Bool {
+        areaName != nil && nearbyShops.isEmpty && ExpensePlaceAnnotation.place(in: expense.merchant) == nil
     }
 
     // Already sorted closest first.

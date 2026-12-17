@@ -10,8 +10,15 @@ nonisolated struct SplitPrefill: Equatable {
 extension SplitPrefill {
     // The short place name, amount and date of a payment.
     init(expense: CentreExpense) {
+        let title: String
+        if PlaceFill.hasGoogleName(expense) {
+            let merchant = ExpensePlaceAnnotation.merchant(in: expense.merchant)
+            title = ExpensePlaceAnnotation.isUnnamed(merchant) ? expense.category : merchant
+        } else {
+            title = ExpensePlaceAnnotation.displayText(in: expense.merchant)
+        }
         self.init(
-            title: ExpensePlaceAnnotation.displayText(in: expense.merchant),
+            title: title,
             amountCents: expense.amountInCents,
             date: expense.date
         )

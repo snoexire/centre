@@ -2,11 +2,8 @@ import Foundation
 import CoreLocation
 import MapKit
 
-// Names for places off campus, looked up with Apple Maps. The area is kept
-// on the payment on this iPhone and shown as "Near Mong Kok"; nothing is
-// sent anywhere else.
 enum AreaLookup {
-    // Off-campus hints accept rougher locations than campus matching.
+    // MTR journey hints accept rougher locations than shop matching.
     static let maximumAccuracy: Double = 1000
 
     static func location(
@@ -23,32 +20,16 @@ enum AreaLookup {
         return CLLocation(latitude: latitude, longitude: longitude)
     }
 
-    // Names the area of an off-campus payment once: one with a usable
-    // location, no place chosen and no campus place nearby.
-    static func fillArea(of expense: CentreExpense) async {
-        guard expense.areaName == nil,
-              ExpensePlaceAnnotation.place(in: expense.merchant) == nil,
-              !CampusMerchantAliases.isOnline(merchant: expense.merchant),
-              ExpensePlaceAnnotation.merchant(in: expense.merchant) != "MTR",
-              let location = location(latitude: expense.latitude, longitude: expense.longitude,
-                                      accuracy: expense.locationAccuracy),
-              CentrePlaceMatcher.matches(latitude: expense.latitude, longitude: expense.longitude,
-                                         accuracy: expense.locationAccuracy).isEmpty,
-              let name = await areaName(near: location) else { return }
-        expense.areaName = String(name.prefix(60))
-    }
-
-    // A general area such as "Central" or "Sha Tin".
-    static func areaName(near location: CLLocation) async -> String? {
+    // A successful request may have no named area, or only a country.
+    static func reverseGeocode(near location: CLLocation) async throws -> (area: String?, country: String?) {
         guard let request = MKReverseGeocodingRequest(location: location),
-              let item = try? await request.mapItems.first else {
-            return nil
+              let item = try await request.mapItems.first else {
+            return (nil, nil)
         }
-        return areaName(
-            city: item.addressRepresentations?.cityName,
-            region: item.addressRepresentations?.regionName,
-            shortAddress: item.address?.shortAddress
-        )
+        let address = item.addressRepresentations
+        let area = areaName(city: address?.cityName, region: address?.regionName,
+                            shortAddress: item.address?.shortAddress)
+        return (area, address?.region?.identifier)
     }
 
     // The city name unless it only repeats the territory ("Hong Kong"),
@@ -89,7 +70,7 @@ enum AreaLookup {
                 return nearest.name
             }
         }
-        return await areaName(near: location)
+        return try? await reverseGeocode(near: location).area
     }
 
     // "Kowloon Tong Station" → "Kowloon Tong". Bus stops and other

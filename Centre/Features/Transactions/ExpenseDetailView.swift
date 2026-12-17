@@ -32,6 +32,7 @@ struct ExpenseDetailView: View {
     @State var selectedGroup: CentrePlaceGroup?
     @State var choosingLocation = false
     @State var showingAllServices = false
+    @State var nearbyShops: [NearbyShop] = []
     @State var journeyFrom: String?
     @State var journeyTo: String?
     @State var journeyLookupDone = false
@@ -61,6 +62,10 @@ struct ExpenseDetailView: View {
         List {
             summarySection
 
+            if !nearbyShops.isEmpty, shopLocation != nil {
+                nearbyShopSection
+            }
+
             if isMTRJourney {
                 if journeyStart != nil || journeyEnd != nil {
                     journeySection
@@ -83,7 +88,7 @@ struct ExpenseDetailView: View {
                 } else {
                     generalSection
                 }
-            } else if hasCollegeSuggestion || hasSavedCoordinates {
+            } else if hasCollegeSuggestion || showAreaHint {
                 locationSection
             }
 
@@ -105,10 +110,10 @@ struct ExpenseDetailView: View {
             selectedGroup = ExpensePlaceAnnotation.group(in: expense.merchant)
             choosingLocation = false
         }
-        .task {
-            await lookupArea()
-            await lookupJourney()
+        .task(id: Connectivity.shared.isOnline ? expense.notificationID : nil) {
+            await lookupShops()
         }
+        .task { await lookupJourney() }
         .navigationTitle("Transaction")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingEdit) {
@@ -186,14 +191,29 @@ struct ExpenseDetailView: View {
         }
     }
 
-    // MARK: - Area lookup (off campus)
+    // MARK: - Nearby shops and MTR journeys
 
     var areaName: String? { expense.areaName }
 
-    // No hint is shown if the lookup fails or is offline.
-    func lookupArea() async {
-        guard !isOnline, !isMTRJourney, nearbyGroups.isEmpty else { return }
-        await AreaLookup.fillArea(of: expense)
+    private var shopLocation: CLLocation? {
+        guard isOctopus,
+              ExpensePlaceAnnotation.isUnnamed(ExpensePlaceAnnotation.merchant(in: expense.merchant))
+        else { return nil }
+        return PlaceFill.location(for: expense)
+    }
+
+    func lookupShops() async {
+        nearbyShops = []
+        guard Connectivity.shared.isOnline, let location = shopLocation else { return }
+        let answer = await NearbyShops.shared.shops(for: expense.notificationID, near: location, useGoogle: true)
+        guard !Task.isCancelled, answer.online else { return }
+        nearbyShops = Array(answer.shops.prefix(NearbyShops.chipCount(for: answer.shops)))
+    }
+
+    func savePlaceSelection(_ shop: NearbyShop) {
+        guard shopLocation != nil else { return }
+        PlaceFill.apply(shop, to: expense)
+        save()
     }
 
     func lookupJourney() async {
@@ -211,6 +231,7 @@ struct ExpenseDetailView: View {
 
     func classifyBrand(_ brand: BrandSpots.Spot) {
         expense.merchant = ExpensePlaceAnnotation.applying(place: nil, preserving: brand.name)
+        expense.googlePlaceID = nil
         expense.category = brand.category
         guard save() else { return }
         BrandSpots.confirm(brand, for: expense)
@@ -232,6 +253,7 @@ struct ExpenseDetailView: View {
             preserving: expense.merchant
         )
 
+        expense.googlePlaceID = nil
         expense.category = choice.service.category
 
         guard save() else { return }
@@ -256,6 +278,7 @@ struct ExpenseDetailView: View {
             service: service.rawValue,
             preserving: expense.merchant
         )
+        expense.googlePlaceID = nil
         expense.category = service.category
         save()
     }
@@ -268,6 +291,7 @@ struct ExpenseDetailView: View {
     }
 
     func savePlaceSelection(_ group: CentrePlaceGroup) {
+        expense.googlePlaceID = nil
         expense.merchant = ExpensePlaceAnnotation.applying(
             group: group,
             preserving: expense.merchant

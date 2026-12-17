@@ -301,6 +301,7 @@ enum PaymentImportService {
             throw error
         }
         if let savedCard { BrandSpots.learn(from: savedCard) }
+        if saved?.latitude != nil { PlaceFill.afterImport(in: context) }
         if let saved, notifiesPayments {
             PaymentNotifications.schedule(saved)
         }
