@@ -29,7 +29,8 @@ struct PlacesProxyClientTests {
         PlacesProtocol.requests.withLock { $0.removeAll() }
         for _ in 0..<2 {
             let result = await client("https://example.invalid/google/").lookup(near: location, radius: 60)
-            #expect(result.shops == [NearbyShop(name: "Tea", distance: 20, googlePlaceID: "tea-id", source: .google)])
+            #expect(result.shops == [NearbyShop(name: "Tea", distance: 20, googlePlaceID: "tea-id", source: .google,
+                                                 latitude: 35.68, longitude: 139.76, category: "Food")])
             #expect(result.online)
         }
         let sent = PlacesProtocol.requests.withLock { $0 }

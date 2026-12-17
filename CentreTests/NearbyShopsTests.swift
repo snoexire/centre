@@ -9,18 +9,18 @@ import Testing
 struct NearbyShopsTests {
     private let location = CLLocation(latitude: 22.3, longitude: 114.1)
 
-    @Test("Clamp accuracy, reject unusable fixes and stop after ten in range")
+    @Test("Clamp accuracy, reject unusable fixes and keep shops in range")
     func radius() async {
         var radii: [Double] = []
         let service = NearbyShops(proxy: { _, radius in
             radii.append(radius)
-            return ((1...15).reversed().map {
+            return ((1...40).reversed().map {
                 NearbyShop(name: "Shop", distance: Double($0), googlePlaceID: String($0), source: .google)
             }, true)
-        }, apple: { _, _, _ in Issue.record("Google answered"); return [] })
+        }, apple: { _, _, _ in [] })
         for accuracy in [10.0, 60, 100] {
             let result = await service.shops(near: location, accuracy: accuracy, useGoogle: true)
-            #expect(result.shops.map(\.distance) == (1...10).map(Double.init))
+            #expect(result.shops.map(\.distance) == (1...min(Int(max(accuracy, 25)), NearbyShops.limit)).map(Double.init))
             #expect(result.online)
         }
         for accuracy in [150.0, -1, .infinity, .nan] {
@@ -34,7 +34,7 @@ struct NearbyShopsTests {
     func apple() async {
         let service = NearbyShops(proxy: { _, _ in (nil, true) }, apple: { _, radius, limit in
             #expect(radius == 25)
-            #expect(limit == 10)
+            #expect(limit == 20)
             return [30, 15, 10].map { NearbyShop(name: "Shop", distance: $0, googlePlaceID: nil, source: .apple) }
         })
         let answer = await service.shops(near: location, accuracy: 10, useGoogle: true)
@@ -46,7 +46,7 @@ struct NearbyShopsTests {
     @Test("An empty Google list is an answer")
     func empty() async {
         let service = NearbyShops(proxy: { _, _ in ([], true) },
-                                  apple: { _, _, _ in Issue.record("Unnecessary fallback"); return [] })
+                                  apple: { _, _, _ in [NearbyShop(name: "Old Cafe", distance: 5, googlePlaceID: nil, source: .apple)] })
         let result = await service.shops(near: location, accuracy: 25, useGoogle: true)
         #expect(result.shops.isEmpty)
         #expect(result.online)
@@ -63,19 +63,6 @@ struct NearbyShopsTests {
         #expect(!offline.online)
         #expect(none.online)
         #expect(NearbyShops.networkFailure(CLError(.network)))
-    }
-
-    @Test("Five shops within 15 metres of the nearest distance get six chips")
-    func chipCount() {
-        func count(_ distances: [Double]) -> Int {
-            NearbyShops.chipCount(for: distances.map {
-                NearbyShop(name: "Shop", distance: $0, googlePlaceID: nil, source: .apple)
-            })
-        }
-        #expect(count([]) == 3)
-        #expect(count([10, 11, 12, 13]) == 3)
-        #expect(count([10, 11, 12, 13, 25.1, 32]) == 3)
-        #expect(count([25, 10, 11, 12, 13, 32]) == 6)
     }
 
     private var fix: CLLocation {
@@ -134,7 +121,8 @@ struct NearbyShopsTests {
             #expect(apple.shops.first?.source == .apple)
             #expect(google.shops.first?.source == .google)
         }
-        #expect(appleCalls == 1)
+        // Apple is asked in both modes, once each: its names can be kept.
+        #expect(appleCalls == 2)
         #expect(googleCalls == 1)
     }
 

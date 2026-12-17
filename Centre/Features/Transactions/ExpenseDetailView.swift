@@ -33,6 +33,7 @@ struct ExpenseDetailView: View {
     @State var choosingLocation = false
     @State var showingAllServices = false
     @State var nearbyShops: [NearbyShop] = []
+    @State var showingAllShops = false
     @State var journeyFrom: String?
     @State var journeyTo: String?
     @State var journeyLookupDone = false
@@ -51,9 +52,9 @@ struct ExpenseDetailView: View {
         let isTentative: Bool
     }
 
-    let generalCategories = [
-        "Food", "Groceries", "Shopping", "Transport", "Transfer", "Other"
-    ]
+    // CentreOptions.categories without Top-up, which only comes from a
+    // recognised top-up.
+    let generalCategories = CentreOptions.categories.filter { $0 != TopUpMerchants.category }
 
 
     // MARK: - Screen
@@ -118,6 +119,11 @@ struct ExpenseDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingEdit) {
             ExpenseEditor(expenseID: expense.notificationID)
+        }
+        .sheet(isPresented: $showingAllShops) {
+            NearbyShopsSheet(shops: nearbyShops) { shop in
+                savePlaceSelection(shop)
+            }
         }
         .sheet(isPresented: $showingSplit) {
             SplitPaymentSheet(expense: expense)
@@ -207,7 +213,7 @@ struct ExpenseDetailView: View {
         guard Connectivity.shared.isOnline, let location = shopLocation else { return }
         let answer = await NearbyShops.shared.shops(for: expense.notificationID, near: location, useGoogle: true)
         guard !Task.isCancelled, answer.online else { return }
-        nearbyShops = Array(answer.shops.prefix(NearbyShops.chipCount(for: answer.shops)))
+        nearbyShops = answer.shops.sorted { $0.distance < $1.distance }
     }
 
     func savePlaceSelection(_ shop: NearbyShop) {

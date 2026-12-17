@@ -22,7 +22,7 @@ it.each([[5, 25], [80, 80], [500, 100]])(
       locationRestriction: {
         circle: { center: { latitude: -33.87, longitude: 151.21 }, radius: expected },
       },
-      rankPreference: "DISTANCE", maxResultCount: 10, languageCode: "en",
+      rankPreference: "DISTANCE", maxResultCount: 20, languageCode: "en",
     });
     const sent = JSON.stringify([url, init]);
     expect(sent).not.toContain("regionCode");

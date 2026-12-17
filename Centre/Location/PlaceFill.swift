@@ -96,7 +96,7 @@ enum PlaceFill {
     // For automatic matches the bank names the brand. For a chip the
     // selected shop is the only descriptor.
     nonisolated private static func placeName(for shop: NearbyShop, matching merchant: String?) -> String? {
-        let name = BrandMerchants.match(for: merchant ?? shop.name)?.name ?? shop.name
+        let name = BrandMerchants.match(for: merchant ?? shop.name)?.name ?? shop.displayName
         if let merchant {
             func compact(_ value: String) -> String {
                 value.uppercased().filter { !$0.isWhitespace && !$0.isPunctuation }
@@ -109,7 +109,13 @@ enum PlaceFill {
     static func apply(_ shop: NearbyShop, to expense: CentreExpense, matching merchant: String? = nil) {
         let name = placeName(for: shop, matching: merchant)
         expense.merchant = ExpensePlaceAnnotation.applying(place: name, preserving: expense.merchant)
-        expense.googlePlaceID = shop.source == .google ? shop.googlePlaceID : nil
+        // Keep Google's ID only when the name is Google's own, which marks it
+        // as one that stays on this iPhone (hasGoogleName).
+        expense.googlePlaceID = shop.source == .google && shop.keptName == nil ? shop.googlePlaceID : nil
+        // A picked shop also says what the payment was for.
+        if merchant == nil, expense.category == "Needs details", let category = shop.category {
+            expense.category = category
+        }
         expense.placeLookupAt = .now
     }
 

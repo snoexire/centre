@@ -13,6 +13,9 @@ nonisolated struct PlacesProxyClient: Sendable {
             let id: String
             let name: String
             let distance: Double
+            let type: String?
+            let lat: Double?
+            let lng: Double?
 
             var isValid: Bool {
                 !id.isEmpty && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && distance >= 0
@@ -69,7 +72,10 @@ nonisolated struct PlacesProxyClient: Sendable {
                   reply.source == "google", let places = reply.places,
                   places.allSatisfy(\.isValid) else { return (nil, true) }
             return (places.map {
-                NearbyShop(name: $0.name, distance: $0.distance, googlePlaceID: $0.id, source: .google)
+                NearbyShop(
+                    name: $0.name, distance: $0.distance, googlePlaceID: $0.id, source: .google,
+                    latitude: $0.lat, longitude: $0.lng, category: ShopCategory.centreCategory(for: $0.type)
+                )
             }, true)
         } catch {
             return (nil, !NearbyShops.networkFailure(error))

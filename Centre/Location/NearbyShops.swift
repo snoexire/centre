@@ -7,17 +7,34 @@ final class NearbyShops {
     typealias Answer = (shops: [NearbyShop], online: Bool)
     typealias Proxy = (CLLocation, Double) async -> (shops: [NearbyShop]?, online: Bool)
     typealias Apple = (CLLocation, Double, Int) async throws -> [NearbyShop]
+    typealias Listed = (CLLocationCoordinate2D, Double) -> [ListedShop]
 
     static let shared = NearbyShops()
     private let proxy: Proxy
     private let apple: Apple
+    private let listed: Listed
 
     init(
         proxy: @escaping Proxy = PlacesProxyClient().lookup,
-        apple: @escaping Apple = NearbyBusinessLookup.shops
+        apple: @escaping Apple = NearbyBusinessLookup.shops,
+        listed: @escaping Listed = NearbyShops.bundledList
     ) {
         self.proxy = proxy
         self.apple = apple
+        self.listed = listed
+    }
+
+    // Centre's bundled Hong Kong shop list (Overture Maps data).
+    nonisolated static func bundledList(near coordinate: CLLocationCoordinate2D, radius: Double) -> [ListedShop] {
+        // A mall can hold hundreds within the radius.
+        OverturePlaces.places(near: coordinate, radius: radius, limit: 300).map { place in
+            ListedShop(
+                name: place.name,
+                otherNames: [place.nameEN, place.nameZH].compactMap { $0 }.filter { $0 != place.name },
+                category: OverturePlaces.centreCategory(for: place.category),
+                latitude: place.latitude, longitude: place.longitude, distance: place.distance
+            )
+        }
     }
 
     func shops(near location: CLLocation, accuracy: Double, useGoogle: Bool) async -> Answer {
@@ -25,21 +42,91 @@ final class NearbyShops {
               CLLocationCoordinate2DIsValid(location.coordinate) else { return ([], true) }
         let radius = min(max(accuracy, 25), 100)
         let result = useGoogle ? await proxy(location, radius) : (shops: nil, online: false)
-        let shops: [NearbyShop]
-        if let google = result.shops {
-            shops = google
-        } else {
-            do {
-                shops = try await apple(location, radius, 10)
-            } catch {
+        // Apple is asked even when Google answers: its names can be kept.
+        let appleShops: [NearbyShop]
+        do {
+            appleShops = try await apple(location, radius, 20)
+        } catch {
+            if result.shops == nil {
                 // Throttling is not an answer either: try again later.
                 if Self.throttled(error) { return ([], false) }
-                return ([], result.online || !Self.networkFailure(error))
+                if !result.online && Self.networkFailure(error) { return ([], false) }
+            }
+            appleShops = []
+        }
+        let listedShops = listed(location.coordinate, radius)
+        let merged = Self.merge(google: result.shops, apple: appleShops, listed: listedShops)
+        let nearby = merged.filter { $0.distance >= 0 && $0.distance <= radius }
+        return (Array(nearby.prefix(Self.limit)), true)
+    }
+
+    nonisolated static let limit = 30
+
+    /// Google, when it answered, says which shops are there now. Each one
+    /// takes a name Centre may keep from the same shop in Apple Maps or
+    /// Centre's list. Shops only Apple or the list know are added when
+    /// Google didn't answer, or when its list was likely cut short (a mall).
+    nonisolated static func merge(google: [NearbyShop]?, apple: [NearbyShop], listed: [ListedShop]) -> [NearbyShop] {
+        struct Candidate {
+            var shop: NearbyShop
+            let names: [String]
+        }
+        func same(_ a: Candidate, _ b: Candidate) -> Bool {
+            guard apart(a.shop, b.shop).map({ $0 <= 80 }) ?? true else { return false }
+            return a.names.contains { x in b.names.contains { MerchantNameMatcher.sameShop(x, $0) } }
+        }
+
+        var keepable = apple.map { shop in
+            var shop = shop
+            shop.keptName = shop.name
+            return Candidate(shop: shop, names: [shop.name])
+        }
+        for place in listed {
+            let candidate = Candidate(
+                shop: NearbyShop(name: place.name, distance: place.distance, googlePlaceID: nil, source: .listed,
+                                 latitude: place.latitude, longitude: place.longitude,
+                                 category: place.category, keptName: place.name),
+                names: [place.name] + place.otherNames
+            )
+            // Merge list shops into Apple's only, which keeps a mall's list fast.
+            if let index = keepable.prefix(apple.count).firstIndex(where: { same($0, candidate) }) {
+                if keepable[index].shop.category == nil { keepable[index].shop.category = place.category }
+            } else {
+                keepable.append(candidate)
             }
         }
-        let nearby = shops.filter { $0.distance >= 0 && $0.distance <= radius }
-            .sorted { $0.distance < $1.distance }
-        return (Array(nearby.prefix(10)), true)
+        guard let google else { return keepable.map(\.shop).sorted { $0.distance < $1.distance } }
+
+        var used = Set<Int>()
+        var result = google.map { shop -> NearbyShop in
+            var shop = shop
+            let google = Candidate(shop: shop, names: [shop.name])
+            let matches = keepable.indices.filter { same(google, keepable[$0]) }
+            used.formUnion(matches)
+            if let best = matches.min(by: { first, second in
+                (apart(shop, keepable[first].shop) ?? 0) < (apart(shop, keepable[second].shop) ?? 0)
+            }) {
+                shop.keptName = keepable[best].shop.keptName
+                if shop.category == nil { shop.category = keepable[best].shop.category }
+            } else if let brand = BrandMerchants.match(for: shop.name) {
+                shop.keptName = brand.name
+            }
+            return shop
+        }
+        if google.count >= denseCount {
+            result += keepable.indices.filter { !used.contains($0) }.map { keepable[$0].shop }
+        }
+        return result.sorted { $0.distance < $1.distance }
+    }
+
+    /// Google returns at most 20 shops. This many (after the proxy drops
+    /// stops and car parks) means there were probably more.
+    nonisolated static let denseCount = 15
+
+    nonisolated private static func apart(_ a: NearbyShop, _ b: NearbyShop) -> Double? {
+        guard let aLat = a.latitude, let aLng = a.longitude, let bLat = b.latitude, let bLng = b.longitude
+        else { return nil }
+        return CLLocation(latitude: aLat, longitude: aLng).distance(from: CLLocation(latitude: bLat, longitude: bLng))
     }
 
     // Each provider mode shares its own in-flight request and successful
@@ -64,11 +151,6 @@ final class NearbyShops {
         pending[key] = nil
         if answer.online { answered[key] = answer.shops }
         return answer
-    }
-
-    nonisolated static func chipCount(for shops: [NearbyShop]) -> Int {
-        guard let nearest = shops.map(\.distance).min() else { return 3 }
-        return shops.count(where: { $0.distance <= nearest + 15 }) >= 5 ? 6 : 3
     }
 
     nonisolated static func throttled(_ error: Error) -> Bool {

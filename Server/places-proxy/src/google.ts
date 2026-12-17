@@ -54,7 +54,7 @@ function cleanPlaces(data: unknown, from: Nearby) {
     }
     places.push({ id, name, type, lat, lng, distance: metres(from, lat, lng) });
   }
-  return places.sort((a, b) => a.distance - b.distance).slice(0, 10);
+  return places.sort((a, b) => a.distance - b.distance).slice(0, 20);
 }
 
 export async function searchNearby(from: Nearby, key: string) {
@@ -76,7 +76,7 @@ export async function searchNearby(from: Nearby, key: string) {
           circle: { center: { latitude: from.lat, longitude: from.lng }, radius: from.radius },
         },
         rankPreference: "DISTANCE",
-        maxResultCount: 10,
+        maxResultCount: 20,
         languageCode: "en",
       }),
     });

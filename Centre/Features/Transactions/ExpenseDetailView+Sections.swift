@@ -61,30 +61,36 @@ extension ExpenseDetailView {
     // MARK: - Nearby shops
 
     var nearbyShopSection: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 8) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { shopChips }.fixedSize()
-                    VStack(alignment: .leading, spacing: 8) { shopChips }
-                }
-                if nearbyShops.first?.source == .google {
-                    googleCredit
+        let shown = Array(nearbyShops.prefix(3))
+        return Section {
+            ForEach(shown.indices, id: \.self) { index in
+                NearbyShopRow(shop: shown[index]) {
+                    savePlaceSelection(shown[index])
                 }
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
+            if nearbyShops.count > shown.count {
+                Button {
+                    showingAllShops = true
+                } label: {
+                    HStack {
+                        Text("See all \(nearbyShops.count) nearby")
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         } header: {
             Text("Which one was it?")
-        }
-    }
-
-    private var shopChips: some View {
-        ForEach(nearbyShops.indices, id: \.self) { index in
-            let shop = nearbyShops[index]
-            CentreChip(title: shop.name, isSelected: false) {
-                savePlaceSelection(shop)
+        } footer: {
+            if shown.contains(where: { $0.source == .google }) {
+                googleCredit
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

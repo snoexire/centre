@@ -202,10 +202,14 @@ struct PlaceFillTests {
         #expect(unmatched.merchant == "Unrelated")
         let location = try #require(PlaceFill.location(for: octopus))
         let answer = await service.shops(for: octopus.notificationID, near: location, useGoogle: true)
-        #expect(calls == 2)
+        // Google, then Apple for a name Centre may keep.
+        #expect(calls == 3)
         let shop = try #require(answer.shops.first)
+        #expect(shop.source == .google)
+        #expect(shop.keptName == "ローソン")
         PlaceFill.apply(shop, to: octopus)
-        #expect(octopus.googlePlaceID == "jp-lawson")
+        #expect(octopus.googlePlaceID == nil)
+        #expect(!PlaceFill.hasGoogleName(octopus))
         #expect(ExpenseRow.title(for: octopus) == "ローソン")
         #expect(PlaceFill.location(for: octopus) == nil)
     }

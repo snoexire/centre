@@ -17,7 +17,7 @@ nonisolated enum MerchantNameMatcher {
         ["WELLCOME", "惠康"]
     ]
     private static let ignored: Set<String> = [
-        "HK", "HONGKONG", "LTD", "LIMITED", "CO", "COMPANY", "SHOP", "STORE", "BRANCH"
+        "HK", "HONGKONG", "LTD", "LIMITED", "CO", "COMPANY", "SHOP", "STORE", "BRANCH", "AND", "THE"
     ]
 
     static func match(merchant: String, among shops: [NearbyShop], abroad: Bool) -> NearbyShop? {
@@ -29,6 +29,30 @@ nonisolated enum MerchantNameMatcher {
             match = shop
         }
         return match
+    }
+
+    /// Whether two map listings name the same shop, e.g. Google's
+    /// "Pizza Maru (Langham Place)" and "Pizza Maru". Branch and mall notes
+    /// in brackets or after " - " or " | " are ignored.
+    static func sameShop(_ a: String, _ b: String) -> Bool {
+        func core(_ raw: String) -> String {
+            var text = raw.replacing(#/[(（\[【][^)）\]】]*[)）\]】]?/#, with: " ")
+            for separator in [" - ", " | ", " – ", "｜"] {
+                if let range = text.range(of: separator) { text = String(text[..<range.lowerBound]) }
+            }
+            return text.trimmingCharacters(in: .whitespaces)
+        }
+        let left = core(a), right = core(b)
+        func compact(_ value: String) -> String {
+            value.uppercased().filter { $0.isLetter || $0.isNumber }
+        }
+        if !compact(left).isEmpty, compact(left) == compact(right) { return true }
+        guard let x = Name(left), let y = Name(right) else { return false }
+        if let brand = x.brand, brand == y.brand { return true }
+        // One name starts the other: "MING COURT" and "MING COURT MONG KOK",
+        // but not the mall "LANGHAM PLACE" and "SWATCH LANGHAM PLACE".
+        guard !x.words.isEmpty, !y.words.isEmpty else { return false }
+        return x.words.starts(with: y.words) || y.words.starts(with: x.words)
     }
 
     private struct Name {

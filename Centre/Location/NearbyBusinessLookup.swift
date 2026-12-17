@@ -16,13 +16,20 @@ enum NearbyBusinessLookup {
         ])
         let response = try await MKLocalSearch(request: request).start()
         // Maps can also return uncategorized buildings and street addresses.
-        let candidates = response.mapItems.compactMap { item -> (name: String?, distance: Double)? in
-            guard item.pointOfInterestCategory != nil else { return nil }
+        let shops = response.mapItems.compactMap { item -> NearbyShop? in
+            guard let category = item.pointOfInterestCategory,
+                  let name = item.name?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !name.isEmpty else { return nil }
             let distance = item.location.distance(from: location)
             guard distance <= radius else { return nil }
-            return (item.name, distance)
+            let coordinate = item.location.coordinate
+            return NearbyShop(
+                name: name, distance: distance, googlePlaceID: nil, source: .apple,
+                latitude: coordinate.latitude, longitude: coordinate.longitude,
+                category: ShopCategory.centreCategory(for: category.rawValue)
+            )
         }
-        return named(candidates, limit: limit)
+        return Array(shops.sorted { $0.distance < $1.distance }.prefix(limit))
     }
 
     nonisolated static func nearest(_ candidates: [(name: String?, distance: Double)]) -> String? {
