@@ -1,0 +1,20 @@
+name = "centre-places-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-08-01"
+
+[observability]
+enabled = false
+
+[vars]
+MONTH_LIMIT = "5000"
+DAY_LIMIT = "170"
+DEVICE_DAY_LIMIT = "20"
+IP_DAY_LIMIT = "60"
+
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "Limits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Limits"]

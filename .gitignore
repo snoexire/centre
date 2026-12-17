@@ -9,3 +9,8 @@ xcuserdata/
 
 # Local StoreKit testing configuration
 Centre.storekit
+
+# Local Places proxy
+Server/places-proxy/node_modules/
+Server/places-proxy/.dev.vars
+Server/places-proxy/.wrangler/

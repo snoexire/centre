@@ -1,0 +1,88 @@
+export interface Nearby {
+  lat: number;
+  lng: number;
+  radius: number;
+}
+
+const excludedTypes = new Set([
+  "atm", "gas_station", "locality", "political", "route",
+  "parking", "parking_garage", "parking_lot", "park_and_ride",
+  "transit", "transit_depot", "transit_station", "transit_stop",
+  "bus_station", "bus_stop", "ferry_terminal", "light_rail_station",
+  "subway_station", "taxi_stand", "train_station", "tram_stop",
+  "bed_and_breakfast", "budget_japanese_inn", "campground", "camping_cabin",
+  "cottage", "extended_stay_hotel", "farmstay", "guest_house", "hostel",
+  "hotel", "inn", "japanese_inn", "lodging", "mobile_home_park", "motel",
+  "private_guest_room", "resort_hotel", "rv_park",
+]);
+
+const fieldMask = "places.id,places.displayName,places.primaryType,places.location";
+
+export function inRange(value: unknown, bound: number): value is number {
+  return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= bound;
+}
+
+function metres(from: Nearby, lat: number, lng: number): number {
+  const rad = Math.PI / 180;
+  const a = Math.sin((lat - from.lat) * rad / 2) ** 2
+    + Math.cos(from.lat * rad) * Math.cos(lat * rad) * Math.sin((lng - from.lng) * rad / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(Math.min(1, a)));
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function cleanPlaces(data: unknown, from: Nearby) {
+  if (!isObject(data) || !Array.isArray(data.places)) throw new Error("Invalid Places response");
+  const places = [];
+  for (const place of data.places) {
+    if (!isObject(place)) throw new Error("Invalid place");
+    const { id, displayName, primaryType: type, location } = place;
+    if (displayName == null || (typeof type === "string" && excludedTypes.has(type))) continue;
+    if (!isObject(displayName)) throw new Error("Invalid display name");
+    if (displayName.text == null) continue;
+    if (typeof displayName.text !== "string") throw new Error("Invalid name");
+    const name = displayName.text.trim();
+    if (!name) continue;
+    if (typeof id !== "string" || !id || typeof type !== "string" || !type || !isObject(location)) {
+      throw new Error("Invalid place fields");
+    }
+    const { latitude: lat, longitude: lng } = location;
+    if (!inRange(lat, 90) || !inRange(lng, 180)) {
+      throw new Error("Invalid location");
+    }
+    places.push({ id, name, type, lat, lng, distance: metres(from, lat, lng) });
+  }
+  return places.sort((a, b) => a.distance - b.distance).slice(0, 10);
+}
+
+export async function searchNearby(from: Nearby, key: string) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch("https://places.googleapis.com/v1/places:searchNearby", {
+      method: "POST",
+      redirect: "error",
+      cache: "no-store",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": key,
+        "X-Goog-FieldMask": fieldMask,
+      },
+      body: JSON.stringify({
+        locationRestriction: {
+          circle: { center: { latitude: from.lat, longitude: from.lng }, radius: from.radius },
+        },
+        rankPreference: "DISTANCE",
+        maxResultCount: 10,
+        languageCode: "en",
+      }),
+    });
+    if (response.status !== 200) throw new Error("Places request failed");
+    return cleanPlaces(await response.json(), from);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
