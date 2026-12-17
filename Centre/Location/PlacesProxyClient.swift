@@ -72,10 +72,12 @@ nonisolated struct PlacesProxyClient: Sendable {
                   reply.source == "google", let places = reply.places,
                   places.allSatisfy(\.isValid) else { return (nil, true) }
             return (places.map {
-                NearbyShop(
+                var shop = NearbyShop(
                     name: $0.name, distance: $0.distance, googlePlaceID: $0.id, source: .google,
                     latitude: $0.lat, longitude: $0.lng, category: ShopCategory.centreCategory(for: $0.type)
                 )
+                shop.isShop = ShopCategory.isShop(type: $0.type)
+                return shop
             }, true)
         } catch {
             return (nil, !NearbyShops.networkFailure(error))

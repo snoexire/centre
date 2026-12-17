@@ -17,6 +17,8 @@ nonisolated struct NearbyShop: Sendable, Equatable {
     /// Centre's own shop list. Nil for a Google-only name, which stays on
     /// this iPhone.
     var keptName: String?
+    /// False for a place Google says isn't a shop (a college, an office).
+    var isShop = true
 
     init(
         name: String, distance: Double, googlePlaceID: String?, source: Source,

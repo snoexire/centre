@@ -95,7 +95,9 @@ final class NearbyShops {
                 keepable.append(candidate)
             }
         }
-        guard let google else { return keepable.map(\.shop).sorted { $0.distance < $1.distance } }
+        guard let everything = google else { return keepable.map(\.shop).sorted { $0.distance < $1.distance } }
+        // Google also lists colleges, offices and community centres.
+        let google = everything.filter(\.isShop)
 
         var used = Set<Int>()
         var result = google.map { shop -> NearbyShop in
@@ -113,10 +115,12 @@ final class NearbyShops {
             }
             return shop
         }
-        if google.count >= denseCount {
+        if everything.count >= denseCount {
             result += keepable.indices.filter { !used.contains($0) }.map { keepable[$0].shop }
         }
-        return result.sorted { $0.distance < $1.distance }
+        // Shops of a known kind first (a travel agency is rarely an Octopus
+        // payment), each group nearest first.
+        return result.sorted { ($0.category == nil ? 1 : 0, $0.distance) < ($1.category == nil ? 1 : 0, $1.distance) }
     }
 
     /// Google returns at most 20 shops. This many (after the proxy drops

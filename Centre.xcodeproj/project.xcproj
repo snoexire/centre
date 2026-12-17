@@ -40,6 +40,7 @@
         "CODE_SIGN_ENTITLEMENTS": "Centre/Centre.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "11",
+        "CENTRE_PLACES_PROXY_URL": "https://centre-places-proxy.nonauthors.workers.dev",
         "DEVELOPMENT_TEAM": "8H6N82M36C",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_PREVIEWS": "YES",

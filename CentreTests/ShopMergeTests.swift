@@ -62,6 +62,19 @@ struct ShopMergeTests {
         #expect(merged[1].keptName == "Starbucks")
     }
 
+    @Test("Google places that aren't shops are left out")
+    func notShops() {
+        var college = google("Morningside College", 5)
+        college.isShop = ShopCategory.isShop(type: "university")
+        let merged = NearbyShops.merge(
+            google: [college, google("Morningside Café", 8, category: "Food")], apple: [], listed: []
+        )
+        #expect(merged.map(\.name) == ["Morningside Café"])
+        #expect(ShopCategory.isShop(type: "cafe"))
+        #expect(!ShopCategory.isShop(type: "community_center"))
+        #expect(ShopCategory.isShop(type: nil))
+    }
+
     @Test("A same-named shop far away is not the same shop")
     func farApart() {
         let merged = NearbyShops.merge(
@@ -80,7 +93,9 @@ struct ShopMergeTests {
         let dense = NearbyShops.merge(google: many, apple: [], listed: [listed("Bamboo Thai", 3.5)])
         #expect(dense.count == NearbyShops.denseCount + 1)
         #expect(dense.contains { $0.name == "Bamboo Thai" && $0.keptName == "Bamboo Thai" })
-        #expect(dense.map(\.distance) == dense.map(\.distance).sorted())
+        // The listed café has a category, so it leads; the rest stay nearest first.
+        #expect(dense.first?.name == "Bamboo Thai")
+        #expect(dense.dropFirst().map(\.distance) == dense.dropFirst().map(\.distance).sorted())
     }
 
     @Test("Without Google, Apple and the list are combined once each")

@@ -19,6 +19,21 @@ nonisolated enum ShopCategory {
         ("Shopping", ["store", "shop", "mall", "boutique", "florist", "jewel"])
     ]
 
+    private static let notShops = [
+        "university", "school", "college", "community_center", "corporate_office", "government",
+        "city_hall", "courthouse", "embassy", "church", "mosque", "temple", "place_of_worship",
+        "apartment", "housing", "condominium", "non_profit", "association", "playground",
+        "consultant", "lawyer", "accounting", "insurance", "real_estate", "employment", "library",
+        "police", "fire_station", "post_office", "local_government", "hospital"
+    ]
+
+    /// Whether a Google place type can be a place someone paid at.
+    static func isShop(type: String?) -> Bool {
+        guard let key = type?.lowercased() else { return true }
+        // "hospital" is not a shop, but a pharmacy inside one keeps its own type.
+        return !notShops.contains { key.contains($0) }
+    }
+
     /// `type` is a Google primary type ("ramen_restaurant") or an Apple
     /// category raw value ("MKPOICategoryCafe").
     static func centreCategory(for type: String?) -> String? {
