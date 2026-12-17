@@ -42,6 +42,8 @@ struct OnboardingFooter: View {
     let action: () -> Void
     var linkTitle: String?
     var linkAction: () -> Void = {}
+    // Greys out only the primary button, so the secondary one still works.
+    var isEnabled = true
 
     var body: some View {
         VStack(spacing: 14) {
@@ -68,6 +70,7 @@ struct OnboardingFooter: View {
                     }
                 }
                 .buttonStyle(.centrePrimary)
+                .disabled(!isEnabled)
             }
             if let linkTitle {
                 Button(linkTitle, action: linkAction)

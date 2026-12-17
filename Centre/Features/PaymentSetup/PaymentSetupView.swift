@@ -22,6 +22,12 @@ struct PaymentSetupView: View {
     @Query
     private var expenses: [CentreExpense]
 
+    @AppStorage(ScreenPaymentSetup.appsKey)
+    private var screenPaymentApps = ""
+
+    @AppStorage(ScreenPaymentSetup.setUpAtKey)
+    private var screenPaymentSetUpAt: Double = 0
+
     private var lastReceivedAt: Date? {
         shortcutLastReceivedAtInterval.map(Date.init(timeIntervalSince1970:))
     }
@@ -50,8 +56,18 @@ struct PaymentSetupView: View {
             .listRowSeparator(.hidden)
 
             Section {
-                NavigationLink("Record AlipayHK, PayMe and bank payments") {
-                    PaymentFixView.screenPayment
+                NavigationLink {
+                    ScreenPaymentSetupView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("AlipayHK, WeChat Pay and bank transfers")
+                        Text(ScreenPaymentSetup.summary(
+                            apps: ScreenPaymentSetup.decode(screenPaymentApps),
+                            setUpAt: screenPaymentSetUpAt > 0 ? Date(timeIntervalSince1970: screenPaymentSetUpAt) : nil
+                        ))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    }
                 }
             } footer: {
                 Text("Press the Action Button or double-tap the back of your iPhone on the payment\u{2019}s \u{201C}successful\u{201D} screen.")
@@ -328,21 +344,6 @@ struct PaymentFixView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }
-
-    static let screenPayment = PaymentFixView(
-        title: "AlipayHK, PayMe and banks",
-        steps: [
-            "Open Shortcuts, tap +, and name it \u{201C}Centre Screen Pay\u{201D}.",
-            "Add \u{201C}Take Screenshot\u{201D}.",
-            "Add \u{201C}Extract Text from Image\u{201D}.",
-            "Optional — add “Get Current Location” so Centre can name the shop.",
-            "Add “Record Payment from Screen” (Centre). Set Screen Text to Text from Image. If you added the location step, set Location to Current Location.",
-            "iPhone 15 Pro or later: Settings \u{2192} Action Button \u{2192} Shortcut \u{2192} Centre Screen Pay.",
-            "Or any iPhone: Settings \u{2192} Accessibility \u{2192} Touch \u{2192} Back Tap \u{2192} Double Tap \u{2192} Centre Screen Pay.",
-            "After paying, press the Action Button or double-tap the back of your iPhone while the \u{201C}successful\u{201D} screen is showing. Opening the payment from the app\u{2019}s history works too."
-        ],
-        note: "The screenshot isn\u{2019}t saved to Photos and isn\u{2019}t sent anywhere. Centre saves a location only if the screen shows a payment time within the last two minutes. Running it from Control Center doesn\u{2019}t work, because Control Center covers the screen."
-    )
 
     static let missingPayment = PaymentFixView(
         title: "Missing payment",

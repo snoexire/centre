@@ -10,6 +10,16 @@ enum CentreShortcut {
         URL(string: installURLString).flatMap { isValidICloudShortcutURL($0) ? $0 : nil }
     }
 
+    // iCloud link for Centre Screen Pay. Set it when the shared shortcut exists.
+    static let screenInstallURLString: String? =
+        "https://www.icloud.com/shortcuts/fde6efae4218492d8dd892bcbb42c411"
+
+    static var screenInstallURL: URL? {
+        screenInstallURLString
+            .flatMap(URL.init(string:))
+            .flatMap { isValidICloudShortcutURL($0) ? $0 : nil }
+    }
+
     // Accepts only https://www.icloud.com/shortcuts/<32 lowercase hex characters>.
     static func isValidICloudShortcutURL(_ url: URL) -> Bool {
         let components = url.pathComponents

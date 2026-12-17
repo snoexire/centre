@@ -7,10 +7,10 @@ struct OnboardingView: View {
     static let completedKey = "centre.onboarding.completed"
 
     private enum Step: Int, CaseIterable {
-        case welcome, legal, permissions, shortcut, automation, aboutYou, done
+        case welcome, legal, permissions, shortcut, automation, otherPayments, aboutYou, done
 
-        // Six segments: welcome … automation.
-        static let segments = 6
+        // Seven segments: welcome … about you.
+        static let segments = 7
         var progress: Int { min(rawValue + 1, Self.segments) }
     }
 
@@ -28,6 +28,7 @@ struct OnboardingView: View {
     @State private var permissions = OnboardingPermissions()
     @State private var shortcutFailed = false
     @State private var profile = AboutYou.Profile.saved
+    @State private var otherPaymentsPage: ScreenPaymentPage = .choose
 
     var body: some View {
         NavigationStack {
@@ -69,6 +70,8 @@ struct OnboardingView: View {
         case .shortcut:
             if shortcutFailed { shortcutFailedStep } else { shortcutStep }
         case .automation: automation
+        case .otherPayments:
+            ScreenPaymentFlow(page: $otherPaymentsPage, onNotNow: next, onFinish: next)
         case .done: done
         }
     }
@@ -77,10 +80,16 @@ struct OnboardingView: View {
         forward = true
         withAnimation(.smooth) {
             step = Step(rawValue: step.rawValue + 1) ?? .done
+            otherPaymentsPage = .choose
         }
     }
 
     private func back() {
+        // Other payments has its own pages; step back through those first.
+        if step == .otherPayments, let previous = otherPaymentsPage.previous {
+            withAnimation(.smooth) { otherPaymentsPage = previous }
+            return
+        }
         forward = false
         withAnimation(.smooth) {
             step = Step(rawValue: step.rawValue - 1) ?? .welcome
@@ -97,7 +106,7 @@ struct OnboardingView: View {
             VStack(spacing: 12) {
                 Text("Every tap,\nwritten down.")
                     .font(.system(size: 34, weight: .bold))
-                Text("Apple Pay and Octopus in Wallet payments, recorded a few seconds after you pay.")
+                Text("Apple Pay and Octopus in Wallet payments, recorded a few seconds after you pay. AlipayHK, WeChat Pay and bank transfers with a tap on the back of your iPhone.")
                     .foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
@@ -266,7 +275,9 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: - 6 About you
+    // MARK: - 6 Other payments (ScreenPaymentFlow)
+
+    // MARK: - 7 About you
 
     private var aboutYou: some View {
         OnboardingPage(
@@ -283,7 +294,7 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: - 7 Done
+    // MARK: - 8 Done
 
     private var done: some View {
         VStack(spacing: 0) {
