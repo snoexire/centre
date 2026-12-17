@@ -55,7 +55,7 @@ struct CentrePrivacyView: View {
                 Text("Centre requests notification permission for new-card review alerts. Card labels may appear in those alerts. Detected cards remain available in Cards to record.")
             }
             Section("Services and device backups") {
-                Text("Centre has no account, analytics or advertising. Your expenses are not synced to iCloud. Campus places come from the catalog bundled with Centre (© OpenStreetMap contributors).")
+                Text("Centre has no account, analytics or advertising. Your expenses are not synced to iCloud. Campus places come from the catalog bundled with Centre (© OpenStreetMap contributors). Hong Kong shop names come from Overture Maps Foundation data (CDLA Permissive 2.0, Apache 2.0).")
                 Text("Centre uses Apple Maps on this iPhone to find the area and country and to identify shops for card payments. Opening an off-campus Octopus payment can send only the location and search radius to Centre’s server, which asks Google Maps for nearby shops. A random install ID limits requests. A shop name you pick stays on this iPhone.")
             }
             Section("Deletion controls") {

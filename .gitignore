@@ -14,3 +14,6 @@ Centre.storekit
 Server/places-proxy/node_modules/
 Server/places-proxy/.dev.vars
 Server/places-proxy/.wrangler/
+
+# Overture places builder
+Scripts/places/.venv/
