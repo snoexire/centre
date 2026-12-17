@@ -4,7 +4,7 @@ This Cloudflare Worker makes worldwide Nearby Search requests for Centre. The Go
 
 Send `POST /v1/nearby` with a random UUID in `X-Centre-Install` and a JSON body under 1,024 bytes. Latitude and longitude must be finite and within ±90° and ±180° respectively. The Worker clamps the radius to 25–100 metres.
 
-- A successful lookup returns HTTP 200 with `source: "google"` and up to ten places, nearest first. Each has `id`, `name`, `type`, `lat`, `lng` and `distance` in metres.
+- A successful lookup returns HTTP 200 with `source: "google"` and up to twenty places, nearest first. Each has `id`, `name`, `type`, `lat`, `lng` and `distance` in metres.
 - HTTP 200 with `source: "apple"` tells the app to use Apple Maps silently. The reason is `month_limit`, `day_limit`, `device_limit`, `ip_limit` or `google_error`. Missing secrets and storage failures also use `google_error`.
 - Invalid input gets HTTP 400 with `{"error":"bad_request"}`. Other methods and paths get 404.
 

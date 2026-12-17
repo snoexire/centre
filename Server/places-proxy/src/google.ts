@@ -63,7 +63,8 @@ export async function searchNearby(from: Nearby, key: string) {
   try {
     const response = await fetch("https://places.googleapis.com/v1/places:searchNearby", {
       method: "POST",
-      redirect: "error",
+      // Workers need a flag for "error"; a redirect is a non-200 failure below.
+      redirect: "manual",
       cache: "no-store",
       signal: controller.signal,
       headers: {

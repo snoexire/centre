@@ -11,7 +11,7 @@ it.each([[5, 25], [80, 80], [500, 100]])(
     const [url, init] = google.mock.calls[0];
     expect(url).toBe("https://places.googleapis.com/v1/places:searchNearby");
     expect(init?.method).toBe("POST");
-    expect(init?.redirect).toBe("error");
+    expect(init?.redirect).toBe("manual");
     expect(init?.cache).toBe("no-store");
     expect(Object.fromEntries(new Headers(init?.headers))).toEqual({
       "content-type": "application/json",
@@ -64,11 +64,11 @@ it("drops nameless places and excluded primary types", async () => {
   ] });
 });
 
-it("keeps the closest ten even if Google returns more", async () => {
-  const places = Array.from({ length: 12 }, (_, i) => place(String(i), 22.3 + i / 100_000));
+it("keeps the closest twenty even if Google returns more", async () => {
+  const places = Array.from({ length: 22 }, (_, i) => place(String(i), 22.3 + i / 100_000));
   google.mockResolvedValueOnce(Response.json({ places: places.reverse() }));
   const result = await (await post()).json<{ places: { id: string }[] }>();
-  expect(result.places.map(p => p.id)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+  expect(result.places.map(p => p.id)).toEqual(Array.from({ length: 20 }, (_, i) => String(i)));
 });
 
 async function expectCountedError(response: Response) {
