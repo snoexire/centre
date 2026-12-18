@@ -12,7 +12,10 @@ enum NearbyBusinessLookup {
         request.pointOfInterestFilter = MKPointOfInterestFilter(excluding: [
             .publicTransport, .parking, .atm, .evCharger, .park, .school,
             .university, .hospital, .police, .postOffice, .restroom, .fireStation,
-            .mailbox, .library, .landmark, .nationalPark, .beach, .informationBooth
+            .mailbox, .library, .landmark, .nationalPark, .beach, .informationBooth,
+            // Maps files guest houses and serviced flats as hotels; none are shops.
+            .hotel, .campground, .rvPark, .bank, .conventionCenter, .marina,
+            .castle, .fortress, .nationalMonument
         ])
         let response = try await MKLocalSearch(request: request).start()
         // Maps can also return uncategorized buildings and street addresses.
