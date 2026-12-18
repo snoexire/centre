@@ -149,7 +149,7 @@ struct ScreenPaymentFlow: View {
                 title: "Add the shortcut",
                 subtitle: "Build it once in Shortcuts. It takes a screenshot, reads the text and passes the payment to Centre."
             ) {
-                OnboardingSteps(steps: Self.buildSteps)
+                ScreenShortcutBuildSteps(steps: Self.buildSteps)
                 ScreenShortcutPrivacyCard()
             } footer: {
                 OnboardingFooter(

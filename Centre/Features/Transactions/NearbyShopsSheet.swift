@@ -35,14 +35,6 @@ struct NearbyShopsSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                if categories.count > 1 {
-                    Section {
-                        filterRow
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets())
-                    }
-                }
-
                 Section {
                     ForEach(matches.indices, id: \.self) { index in
                         let shop = matches[index]
@@ -57,6 +49,15 @@ struct NearbyShopsSheet: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                }
+            }
+            .listSectionSpacing(.compact)
+            .contentMargins(.top, 8, for: .scrollContent)
+            // Chips sit right under the nav bar, ~8 pt above and below.
+            .safeAreaBar(edge: .top, spacing: 0) {
+                if categories.count > 1 {
+                    filterRow
+                        .padding(.vertical, 8)
                 }
             }
             .overlay {
@@ -89,8 +90,8 @@ struct NearbyShopsSheet: View {
                     }
                 }
             }
-            .padding(.vertical, 4)
         }
+        .contentMargins(.horizontal, 16, for: .scrollContent)
     }
 }
 
@@ -142,6 +143,42 @@ struct NearbyShopRow: View {
             "\(shop.displayName), \(shop.category ?? "Shop"), \(Self.distanceSpoken(shop.distance))"
         )
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+// Three redacted NearbyShopRows that pulse gently while shops load.
+struct NearbyShopPlaceholderRows: View {
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
+
+    @State private var dimmed = false
+
+    private static let samples = [
+        NearbyShop(name: "Nearby shop name", distance: 20, googlePlaceID: nil, source: .apple, category: "Food"),
+        NearbyShop(name: "Another shop", distance: 30, googlePlaceID: nil, source: .apple, category: "Shopping"),
+        NearbyShop(name: "A third shop here", distance: 40, googlePlaceID: nil, source: .apple, category: "Groceries")
+    ]
+
+    var body: some View {
+        ForEach(Self.samples.indices, id: \.self) { index in
+            NearbyShopRow(shop: Self.samples[index]) {}
+                .redacted(reason: .placeholder)
+                .disabled(true)
+                .opacity(dimmed ? 0.45 : 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Finding nearby shops")
+                .accessibilityRemoveTraits(.isButton)
+                .accessibilityHidden(index > 0)
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+                dimmed = true
+            }
+        }
+        .onChange(of: reduceMotion) {
+            if reduceMotion { dimmed = false }
+        }
     }
 }
 

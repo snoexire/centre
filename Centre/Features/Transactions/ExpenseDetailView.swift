@@ -34,6 +34,12 @@ struct ExpenseDetailView: View {
     @State var showingAllServices = false
     @State var nearbyShops: [NearbyShop] = []
     @State var showingAllShops = false
+    // True from the first frame until the shop lookup answers, so the
+    // "Which one was it?" section holds its place instead of popping in.
+    @State var shopsLoading = true
+    @State var shopsLookupRun = 0
+    @Environment(\.accessibilityReduceMotion)
+    var reduceMotion
     @State var journeyFrom: String?
     @State var journeyTo: String?
     @State var journeyLookupDone = false
@@ -63,7 +69,10 @@ struct ExpenseDetailView: View {
         List {
             summarySection
 
-            if !nearbyShops.isEmpty, shopLocation != nil {
+            if shopsLoading, Connectivity.shared.isOnline, shopLocation != nil {
+                nearbyShopPlaceholderSection
+                    .transition(.opacity)
+            } else if !nearbyShops.isEmpty, shopLocation != nil {
                 nearbyShopSection
             }
 
@@ -210,10 +219,24 @@ struct ExpenseDetailView: View {
 
     func lookupShops() async {
         nearbyShops = []
+        shopsLookupRun += 1
+        let run = shopsLookupRun
+        // A newer lookup (the task id changed) owns the loading flag.
+        defer {
+            if shopsLookupRun == run {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
+                    shopsLoading = false
+                }
+            }
+        }
         guard Connectivity.shared.isOnline, let location = shopLocation else { return }
+        shopsLoading = true
         let answer = await NearbyShops.shared.shops(for: expense.notificationID, near: location, useGoogle: true)
         guard !Task.isCancelled, answer.online else { return }
-        nearbyShops = answer.shops.sorted { $0.distance < $1.distance }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
+            nearbyShops = answer.shops.sorted { $0.distance < $1.distance }
+            shopsLoading = false
+        }
     }
 
     func savePlaceSelection(_ shop: NearbyShop) {

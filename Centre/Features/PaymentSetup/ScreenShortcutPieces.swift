@@ -142,7 +142,7 @@ struct ScreenShortcutBuildDisclosure: View {
             .accessibilityHint("Shows how to build the shortcut by hand")
 
             if isExpanded {
-                OnboardingSteps(steps: steps)
+                ScreenShortcutBuildSteps(steps: steps)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
@@ -159,4 +159,28 @@ struct ScreenShortcutBuildDisclosure: View {
         .padding(24)
     }
     .background(Color.centreBackground)
+}
+
+// The numbered manual build steps. Long steps wrap, so each row gets even
+// vertical padding and the number sits on the first line of text.
+struct ScreenShortcutBuildSteps: View {
+    let steps: [String]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, text in
+                if index > 0 { Divider().padding(.leading, 40) }
+                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    StepNumber(number: index + 1)
+                    Text(text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 12)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Step \(index + 1): \(text)")
+            }
+        }
+        .centreCard(padding: 16)
+    }
 }

@@ -94,6 +94,15 @@ extension ExpenseDetailView {
         }
     }
 
+    // Shown while the shop lookup runs, so the section keeps its place.
+    var nearbyShopPlaceholderSection: some View {
+        Section {
+            NearbyShopPlaceholderRows()
+        } header: {
+            Text("Which one was it?")
+        }
+    }
+
     private var googleCredit: some View {
         Text("Google Maps")
             .font(.caption)
