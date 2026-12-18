@@ -16,12 +16,20 @@ it.each([[5, 25], [80, 80], [500, 100]])(
     expect(Object.fromEntries(new Headers(init?.headers))).toEqual({
       "content-type": "application/json",
       "x-goog-api-key": "test-only",
-      "x-goog-fieldmask": "places.id,places.displayName,places.primaryType,places.location",
+      "x-goog-fieldmask": "places.id,places.displayName,places.primaryType,places.location,places.shortFormattedAddress",
     });
     expect(JSON.parse(String(init?.body))).toEqual({
       locationRestriction: {
         circle: { center: { latitude: -33.87, longitude: 151.21 }, radius: expected },
       },
+      includedTypes: [
+        "restaurant", "cafe", "bakery", "bar", "coffee_shop", "fast_food_restaurant", "meal_takeaway", "food_court",
+        "dessert_shop", "tea_house", "food_store", "store", "supermarket", "convenience_store", "grocery_store", "market",
+        "shopping_mall", "department_store", "clothing_store", "electronics_store", "book_store", "pharmacy", "drugstore",
+        "cell_phone_store", "hardware_store", "beauty_salon", "hair_salon", "nail_salon", "barber_shop", "spa", "massage",
+        "gym", "movie_theater", "karaoke", "laundry", "doctor", "dentist", "dental_clinic", "medical_clinic",
+        "physiotherapist", "chiropractor", "veterinary_care",
+      ],
       rankPreference: "DISTANCE", maxResultCount: 20, languageCode: "en",
     });
     const sent = JSON.stringify([url, init]);
@@ -62,6 +70,25 @@ it("drops nameless places and excluded primary types", async () => {
   expect(await lookup()).toEqual({ source: "google", places: [
     { id: "Shop", name: "Shop", type: "store", lat: 22.3, lng: 114.17, distance: 0 },
   ] });
+});
+
+it.each([
+  ["Mong Kok", false],
+  ["Joypur kenduguri", false],
+  ["   ", false],
+  ["194 Apliu Street", true],
+  ["Chung Chi College, Ma Liu Shui", true],
+  ["崇基學院，馬料水", true],
+  ["9/F 旺角", true],
+  ["旺角９樓", true],
+  [undefined, true],
+])("filters short address %j without returning it to the app", async (shortFormattedAddress, keep) => {
+  google.mockResolvedValueOnce(Response.json({ places: [
+    { ...place("Shop", 22.3), shortFormattedAddress },
+  ] }));
+  expect(await lookup()).toEqual({ source: "google", places: keep ? [
+    { id: "Shop", name: "Shop", type: "cafe", lat: 22.3, lng: 114.17, distance: 0 },
+  ] : [] });
 });
 
 it("keeps the closest twenty even if Google returns more", async () => {

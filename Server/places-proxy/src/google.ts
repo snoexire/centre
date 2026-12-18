@@ -4,6 +4,16 @@ export interface Nearby {
   radius: number;
 }
 
+// Ask only for places people pay at so toilets and offices don't use up the 20 results.
+const includedTypes = [
+  "restaurant", "cafe", "bakery", "bar", "coffee_shop", "fast_food_restaurant", "meal_takeaway", "food_court",
+  "dessert_shop", "tea_house", "food_store", "store", "supermarket", "convenience_store", "grocery_store", "market",
+  "shopping_mall", "department_store", "clothing_store", "electronics_store", "book_store", "pharmacy", "drugstore",
+  "cell_phone_store", "hardware_store", "beauty_salon", "hair_salon", "nail_salon", "barber_shop", "spa", "massage",
+  "gym", "movie_theater", "karaoke", "laundry", "doctor", "dentist", "dental_clinic", "medical_clinic",
+  "physiotherapist", "chiropractor", "veterinary_care",
+];
+
 const excludedTypes = new Set([
   "atm", "gas_station", "locality", "political", "route",
   "parking", "parking_garage", "parking_lot", "park_and_ride",
@@ -16,7 +26,7 @@ const excludedTypes = new Set([
   "private_guest_room", "resort_hotel", "rv_park",
 ]);
 
-const fieldMask = "places.id,places.displayName,places.primaryType,places.location";
+const fieldMask = "places.id,places.displayName,places.primaryType,places.location,places.shortFormattedAddress";
 
 export function inRange(value: unknown, bound: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= bound;
@@ -38,8 +48,10 @@ function cleanPlaces(data: unknown, from: Nearby) {
   const places = [];
   for (const place of data.places) {
     if (!isObject(place)) throw new Error("Invalid place");
-    const { id, displayName, primaryType: type, location } = place;
+    const { id, displayName, primaryType: type, location, shortFormattedAddress: address } = place;
     if (displayName == null || (typeof type === "string" && excludedTypes.has(type))) continue;
+    // Fake listings often give only a district, with no street number or comma.
+    if (typeof address === "string" && !/[,，\p{Decimal_Number}]/u.test(address.trim())) continue;
     if (!isObject(displayName)) throw new Error("Invalid display name");
     if (displayName.text == null) continue;
     if (typeof displayName.text !== "string") throw new Error("Invalid name");
@@ -76,6 +88,7 @@ export async function searchNearby(from: Nearby, key: string) {
         locationRestriction: {
           circle: { center: { latitude: from.lat, longitude: from.lng }, radius: from.radius },
         },
+        includedTypes,
         rankPreference: "DISTANCE",
         maxResultCount: 20,
         languageCode: "en",
