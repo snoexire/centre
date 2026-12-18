@@ -72,7 +72,7 @@ struct ExpenseDetailView: View {
             if shopsLoading, Connectivity.shared.isOnline, shopLocation != nil {
                 nearbyShopPlaceholderSection
                     .transition(.opacity)
-            } else if !nearbyShops.isEmpty, shopLocation != nil {
+            } else if shopLocation != nil {
                 nearbyShopSection
             }
 
@@ -229,20 +229,26 @@ struct ExpenseDetailView: View {
                 }
             }
         }
-        guard Connectivity.shared.isOnline, let location = shopLocation else { return }
-        shopsLoading = true
-        let answer = await NearbyShops.shared.shops(for: expense.notificationID, near: location, useGoogle: true)
-        guard !Task.isCancelled, answer.online else { return }
+        guard let location = shopLocation else { return }
+        // A saved name can still be offered when the lookup is unavailable.
+        var shops: [NearbyShop] = []
+        if Connectivity.shared.isOnline {
+            shopsLoading = true
+            let answer = await NearbyShops.shared.shops(for: expense.notificationID, near: location, useGoogle: true)
+            guard !Task.isCancelled else { return }
+            shops = answer.shops
+        }
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
-            nearbyShops = answer.shops.sorted { $0.distance < $1.distance }
+            nearbyShops = PickedShops.shared.order(shops, near: location)
             shopsLoading = false
         }
     }
 
     func savePlaceSelection(_ shop: NearbyShop) {
-        guard shopLocation != nil else { return }
+        guard let location = shopLocation else { return }
         PlaceFill.apply(shop, to: expense)
-        save()
+        guard save() else { return }
+        PickedShops.shared.record(shop, at: location)
     }
 
     func lookupJourney() async {
