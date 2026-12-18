@@ -2,7 +2,13 @@ import Foundation
 
 nonisolated struct NearbyShop: Sendable, Equatable {
     enum Source: Sendable {
-        case google, apple, listed
+        /// From Google Places; the name stays on this iPhone.
+        case google
+        /// From Apple Maps.
+        case apple
+        /// A name Centre may keep and share: from Centre's own shop list or
+        /// typed by the user.
+        case listed
     }
 
     let name: String

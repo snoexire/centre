@@ -1,7 +1,8 @@
 import SwiftUI
 
 // Every shop near an Octopus payment that needs details, for a mall with
-// dozens of them: search by name, filter by category, nearest first.
+// dozens of them: search by name, filter by category, in the order given.
+// A name that isn't in the list can be typed and used as a new shop.
 struct NearbyShopsSheet: View {
     @Environment(\.dismiss)
     private var dismiss
@@ -12,10 +13,6 @@ struct NearbyShopsSheet: View {
     @State private var search = ""
     @State private var category: String?
 
-    private var sorted: [NearbyShop] {
-        shops.sorted { $0.distance < $1.distance }
-    }
-
     // Only the categories these shops have, in Centre's usual order.
     private var categories: [String] {
         let present = Set(shops.map(NearbyShopRow.category(of:)))
@@ -24,12 +21,24 @@ struct NearbyShopsSheet: View {
         return known + others
     }
 
+    private var query: String {
+        search.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private var matches: [NearbyShop] {
-        let query = search.trimmingCharacters(in: .whitespaces)
-        return sorted.filter { shop in
+        shops.filter { shop in
             (category == nil || NearbyShopRow.category(of: shop) == category)
                 && (query.isEmpty || shop.displayName.localizedCaseInsensitiveContains(query))
         }
+    }
+
+    // The typed name, when no shop already has it. Ignores the chip.
+    private var typedName: String? {
+        let name = String(query.prefix(80))
+        guard !name.isEmpty,
+              !shops.contains(where: { MerchantNameMatcher.sameShop($0.displayName, name) })
+        else { return nil }
+        return name
     }
 
     var body: some View {
@@ -50,6 +59,18 @@ struct NearbyShopsSheet: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+
+                if let typedName {
+                    Section {
+                        TypedShopRow(name: typedName) {
+                            onSelect(NearbyShop(
+                                name: typedName, distance: 0, googlePlaceID: nil,
+                                source: .listed, keptName: typedName
+                            ))
+                            dismiss()
+                        }
+                    }
+                }
             }
             .listSectionSpacing(.compact)
             .contentMargins(.top, 8, for: .scrollContent)
@@ -61,11 +82,11 @@ struct NearbyShopsSheet: View {
                 }
             }
             .overlay {
-                if matches.isEmpty {
+                if matches.isEmpty, query.isEmpty {
                     ContentUnavailableView.search(text: search)
                 }
             }
-            .searchable(text: $search, prompt: "Search shops")
+            .searchable(text: $search, prompt: "Search or type a shop")
             .navigationTitle("Nearby")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -146,6 +167,44 @@ struct NearbyShopRow: View {
     }
 }
 
+// "Use “Name”": saves a typed name as a new shop. Looks like NearbyShopRow.
+struct TypedShopRow: View {
+    let name: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: "plus")
+                    .font(.system(size: 36 * 0.42, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 36, height: 36)
+                    .background(
+                        Color(.tertiarySystemFill),
+                        in: RoundedRectangle(cornerRadius: 36 * 0.325, style: .continuous)
+                    )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Use “\(name)”")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Text("Add as a new shop")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Use \(name) as a new shop")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
 // Three redacted NearbyShopRows that pulse gently while shops load.
 struct NearbyShopPlaceholderRows: View {
     @Environment(\.accessibilityReduceMotion)
@@ -179,6 +238,12 @@ struct NearbyShopPlaceholderRows: View {
         .onChange(of: reduceMotion) {
             if reduceMotion { dimmed = false }
         }
+    }
+}
+
+#Preview("Typed shop row") {
+    List {
+        TypedShopRow(name: "Lucky Noodle Bar") {}
     }
 }
 

@@ -68,23 +68,24 @@ extension ExpenseDetailView {
                     savePlaceSelection(shown[index])
                 }
             }
-            if nearbyShops.count > shown.count {
-                Button {
-                    showingAllShops = true
-                } label: {
-                    HStack {
-                        Text("See all \(nearbyShops.count) nearby")
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
-                    }
-                    .contentShape(Rectangle())
+            // Always open the sheet, so a shop that isn't listed can be typed.
+            Button {
+                showingAllShops = true
+            } label: {
+                HStack {
+                    Text(nearbyShops.count > shown.count
+                         ? "See all \(nearbyShops.count) nearby"
+                         : "Type a shop name")
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
                 }
-                .buttonStyle(.plain)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
         } header: {
             Text("Which one was it?")
         } footer: {
