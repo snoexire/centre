@@ -40,7 +40,9 @@ nonisolated enum MerchantNameMatcher {
             for separator in [" - ", " | ", " – ", "｜"] {
                 if let range = text.range(of: separator) { text = String(text[..<range.lowerBound]) }
             }
-            return text.trimmingCharacters(in: .whitespaces)
+            // "agnès b. CAFÉ" and "Agnes B. Cafe" are the same shop.
+            return text.folding(options: [.diacriticInsensitive, .widthInsensitive], locale: nil)
+                .trimmingCharacters(in: .whitespaces)
         }
         let left = core(a), right = core(b)
         func compact(_ value: String) -> String {

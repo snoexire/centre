@@ -25,6 +25,7 @@ struct ShopMergeTests {
         #expect(MerchantNameMatcher.sameShop("Pizza Maru (Langham Place)", "Pizza Maru"))
         #expect(MerchantNameMatcher.sameShop("Ming Court Mong Kok", "Ming Court"))
         #expect(MerchantNameMatcher.sameShop("家嫂 (旺角)", "家嫂"))
+        #expect(MerchantNameMatcher.sameShop("agnès b. CAFÉ & DÉLICES Langham Place", "Agnes B. Cafe"))
         #expect(MerchantNameMatcher.sameShop("Smokehouse Bar & Grill", "Smokehouse Bar and Grill"))
         #expect(!MerchantNameMatcher.sameShop("Langham Place", "Swatch Langham Place"))
         #expect(!MerchantNameMatcher.sameShop("Tea", "Steakhouse"))
