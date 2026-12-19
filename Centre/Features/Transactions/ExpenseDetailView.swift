@@ -230,17 +230,44 @@ struct ExpenseDetailView: View {
             }
         }
         guard let location = shopLocation else { return }
-        // A saved name can still be offered when the lookup is unavailable.
-        var shops: [NearbyShop] = []
-        if Connectivity.shared.isOnline {
-            shopsLoading = true
-            let answer = await NearbyShops.shared.shops(for: expense.notificationID, near: location, useGoogle: true)
-            guard !Task.isCancelled else { return }
-            shops = answer.shops
+        func show(_ shops: [NearbyShop]) {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
+                nearbyShops = PickedShops.shared.order(shops, near: location)
+                shopsLoading = false
+            }
         }
+        guard Connectivity.shared.isOnline else {
+            show([]) // Saved picks still work offline.
+            return
+        }
+        shopsLoading = true
+        let arrival = SharedArrival()
+        let shared = Task {
+            let shops = await SharedShops.shared.nearby(location)
+            arrival.shops = shops
+            return shops
+        }
+        let answer = await NearbyShops.shared.shops(for: expense.notificationID, near: location, useGoogle: true)
+        guard !Task.isCancelled, shopsLookupRun == run else { shared.cancel(); return }
+        // iCloud usually answers with Google; wait a moment so the list is drawn once.
+        for _ in 0..<12 where arrival.shops == nil && !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        if let early = arrival.shops {
+            guard !Task.isCancelled, shopsLookupRun == run else { return }
+            show(early.isEmpty ? answer.shops : await SharedShops.merge(answer.shops, shared: early))
+            return
+        }
+        guard !Task.isCancelled, shopsLookupRun == run else { shared.cancel(); return }
+        show(answer.shops) // Let people pick while iCloud is still answering.
+        let late = await shared.value
+        guard !late.isEmpty, !Task.isCancelled, shopsLookupRun == run, shopLocation != nil else { return }
+        // Late shops go at the end, so rows never move under a finger.
+        let merged = await SharedShops.merge(nearbyShops, shared: late)
+        guard !Task.isCancelled, shopsLookupRun == run, merged.count > nearbyShops.count else { return }
+        let added = merged.dropFirst(nearbyShops.count)
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
-            nearbyShops = PickedShops.shared.order(shops, near: location)
-            shopsLoading = false
+            nearbyShops.append(contentsOf: added)
         }
     }
 
@@ -249,6 +276,7 @@ struct ExpenseDetailView: View {
         PlaceFill.apply(shop, to: expense)
         guard save() else { return }
         PickedShops.shared.record(shop, at: location)
+        SharedShops.shared.report(shop, at: location)
     }
 
     func lookupJourney() async {
@@ -352,4 +380,10 @@ struct ExpenseDetailView: View {
             return false
         }
     }
+}
+
+// Shared shops from iCloud, once they've arrived for one shop lookup.
+@MainActor
+private final class SharedArrival {
+    var shops: [NearbyShop]?
 }

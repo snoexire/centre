@@ -57,6 +57,7 @@ struct CentreApp: App {
                     #endif
                     await supporterStore.load()
                     await PlaceReporter.sendPending()
+                    await SharedShops.shared.sendPending()
                     await ForeignRates.fillWaiting(context: CentreDataStore.container.mainContext)
                 }
         }

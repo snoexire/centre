@@ -28,6 +28,7 @@ Read this before changing anything about places. Each file has one job; if two f
 | `ExpensePlaceAnnotation.swift` | How a place is stored in a payment's merchant text (`"Noodle House · Place: NA — Canteen"`) and shown ("New Asia Canteen"). The only reader of "Group — Service". |
 | `ExpensePlaceSelection.swift` | What the place picker in Edit expense has selected. |
 | `PlaceReporter.swift` | Sends confirmed answers to iCloud (record types `LearnedMerchant`, `VendingMachine`). |
+| `SharedShops.swift` | Shares shop names from the Octopus picker and looks up nearby names that two people agree on. |
 | `AreaLookup.swift` | Off-campus hints ("Near Mong Kok") and MTR stations, using Apple Maps. Not learned. |
 | `NearbyBusinessLookup.swift` | The nearest shop name from Apple Maps, for Add expense. |
 | `CurrentLocationProvider.swift` | Gets the phone's location once. |
@@ -42,7 +43,7 @@ Other files that use places: `Features/Transactions/ExpenseEditor.swift` (teache
 - **How many answers it takes to learn, the spot size, GPS limits** → the "Rules" section at the top of `LearnedPlaces.swift`, then its tests.
 - **How a place name is shown** → `ExpensePlaceAnnotation.displayText` / `catalogName`.
 - **How close counts as "near a place"** → `CentrePlaceMatcher` (and each place's `matchingRadius`).
-- **What is sent to iCloud** → `PlaceReporter`. New record types must be deployed to Production in the CloudKit Console.
+- **What is sent to iCloud** → `PlaceReporter` for campus answers and `SharedShops` for Octopus shop picks. New record types must be deployed to Production in the CloudKit Console.
 - **The "What was it for?" screen** → `ExpenseDetailView` (`servicesSection`, `visibleServices`, `classify`).
 
 ## Brands
@@ -65,7 +66,15 @@ For an Octopus purchase that needs details, “Was it…?” suggests up to thre
 - Stored as one JSON value in UserDefaults, key `centre.learnedPlaces`. The old keys `centre.learnedMerchants` and `centre.learnedVendingMachines` are moved in once and removed.
 - Edit expense teaches only the card name (it has no location), and only when the place changed.
 
+## Shared shops
+
+With **Help improve places** on, saving a picked or typed Octopus shop queues one public CloudKit `SharedShop` per device, normalised name and spot. It contains `name` (up to 80 characters), `nameKey`, optional Centre `category`, `appVersion` (all strings) and `location` (CLLocation rounded to four decimals). Apple and listed shops use their pin when available. Typed names and Google rows with a keepable name use the payment spot. Google-only names, Google coordinates and payment details such as amounts, dates, cards and IDs are excluded.
+
+The picker can read nearby reports even with sharing off. It asks for up to 200 records within 150 m. A name needs two distinct CloudKit `creatorUserRecordID` values to appear. Centre uses the most common spelling (newest breaks ties), most common known category and median coordinates. It caches agreed shops by three-decimal tile for three days and shows only those within 100 m. Personal picks still come first.
+
+In CloudKit Console, index `SharedShop.location` as **Queryable**. Add a **Queryable** index on `recordName` if needed for browsing records. Test in Development before deploying the schema to Production.
+
 ## Not built yet
 
-- Using other people's answers (crowd agreement): later. The uploads are there for it.
-- Learning off-campus places beyond recognised card brands.
+- Using other people's campus answers from `LearnedMerchant` and `VendingMachine`.
+- Using shared shop names to fill in card payments automatically.
