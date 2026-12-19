@@ -51,8 +51,8 @@ export default {
       ]);
       const reason = await env.LIMITS.getByName("global").reserve(deviceHash, ipHash);
       if (reason) return json({ source: "apple", reason });
-      const places = await searchNearby(nearby, key);
-      return json({ source: "google", places });
+      const { places, total } = await searchNearby(nearby, key);
+      return json({ source: "google", places, total });
     } catch {
       // A failed reservation must never allow a lookup. Never log request data.
       return json(fallback);

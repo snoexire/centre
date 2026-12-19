@@ -24,6 +24,8 @@ nonisolated struct PlacesProxyClient: Sendable {
 
         let source: String
         let places: [Place]?
+        // Google's count before the proxy dropped junk.
+        let total: Int?
     }
 
     private static let session: URLSession = {
@@ -55,8 +57,8 @@ nonisolated struct PlacesProxyClient: Sendable {
     // A nil list means use Apple. Distinguish a reachable proxy requesting
     // fallback from one we couldn't reach, without retaining the response.
     @concurrent
-    func lookup(near location: CLLocation, radius: Double) async -> (shops: [NearbyShop]?, online: Bool) {
-        guard let endpoint, let id = InstallID.current() else { return (nil, false) }
+    func lookup(near location: CLLocation, radius: Double) async -> (shops: [NearbyShop]?, online: Bool, total: Int?) {
+        guard let endpoint, let id = InstallID.current() else { return (nil, false, nil) }
         var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -70,7 +72,7 @@ nonisolated struct PlacesProxyClient: Sendable {
             guard (response as? HTTPURLResponse)?.statusCode == 200,
                   let reply = try? JSONDecoder().decode(Reply.self, from: data),
                   reply.source == "google", let places = reply.places,
-                  places.allSatisfy(\.isValid) else { return (nil, true) }
+                  places.allSatisfy(\.isValid) else { return (nil, true, nil) }
             return (places.map {
                 var shop = NearbyShop(
                     name: $0.name, distance: $0.distance, googlePlaceID: $0.id, source: .google,
@@ -78,9 +80,9 @@ nonisolated struct PlacesProxyClient: Sendable {
                 )
                 shop.isShop = ShopCategory.isShop(type: $0.type)
                 return shop
-            }, true)
+            }, true, reply.total)
         } catch {
-            return (nil, !NearbyShops.networkFailure(error))
+            return (nil, !NearbyShops.networkFailure(error), nil)
         }
     }
 }

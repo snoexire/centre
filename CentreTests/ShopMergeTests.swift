@@ -97,6 +97,11 @@ struct ShopMergeTests {
         // The listed café has a category, so it leads; the rest stay nearest first.
         #expect(dense.first?.name == "Bamboo Thai")
         #expect(dense.dropFirst().map(\.distance) == dense.dropFirst().map(\.distance).sorted())
+
+        // Google sent a full list but the proxy dropped most of it as junk.
+        let filtered = NearbyShops.merge(google: [google("A Shop", 5)], googleTotal: 20, apple: [],
+                                         listed: [listed("Bamboo Thai", 7)])
+        #expect(filtered.map(\.name).contains("Bamboo Thai"))
     }
 
     @Test("Without Google, Apple and the list are combined once each")

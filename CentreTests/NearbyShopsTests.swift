@@ -16,7 +16,7 @@ struct NearbyShopsTests {
             radii.append(radius)
             return ((1...40).reversed().map {
                 NearbyShop(name: "Shop", distance: Double($0), googlePlaceID: String($0), source: .google)
-            }, true)
+            }, true, nil)
         }, apple: { _, _, _ in [] })
         for accuracy in [10.0, 60, 100] {
             let result = await service.shops(near: location, accuracy: accuracy, useGoogle: true)
@@ -32,7 +32,7 @@ struct NearbyShopsTests {
 
     @Test("A nil list uses Apple and filters distant shops")
     func apple() async {
-        let service = NearbyShops(proxy: { _, _ in (nil, true) }, apple: { _, radius, limit in
+        let service = NearbyShops(proxy: { _, _ in (nil, true, nil) }, apple: { _, radius, limit in
             #expect(radius == 25)
             #expect(limit == 20)
             return [30, 15, 10].map { NearbyShop(name: "Shop", distance: $0, googlePlaceID: nil, source: .apple) }
@@ -45,7 +45,7 @@ struct NearbyShopsTests {
 
     @Test("An empty Google list is an answer")
     func empty() async {
-        let service = NearbyShops(proxy: { _, _ in ([], true) },
+        let service = NearbyShops(proxy: { _, _ in ([], true, nil) },
                                   apple: { _, _, _ in [NearbyShop(name: "Old Cafe", distance: 5, googlePlaceID: nil, source: .apple)] })
         let result = await service.shops(near: location, accuracy: 25, useGoogle: true)
         #expect(result.shops.isEmpty)
@@ -54,9 +54,9 @@ struct NearbyShopsTests {
 
     @Test("Only network failures leave the lookup waiting")
     func offline() async {
-        let failed = NearbyShops(proxy: { _, _ in (nil, false) },
+        let failed = NearbyShops(proxy: { _, _ in (nil, false, nil) },
                                  apple: { _, _, _ in throw URLError(.notConnectedToInternet) })
-        let missing = NearbyShops(proxy: { _, _ in (nil, false) },
+        let missing = NearbyShops(proxy: { _, _ in (nil, false, nil) },
                                   apple: { _, _, _ in throw MKError(.placemarkNotFound) })
         let offline = await failed.shops(near: location, accuracy: 30, useGoogle: true)
         let none = await missing.shops(near: location, accuracy: 30, useGoogle: true)
@@ -73,7 +73,7 @@ struct NearbyShopsTests {
     @Test("A throttled Apple search is retried, not cached as no shops")
     func throttledSearch() async {
         var calls = 0
-        let service = NearbyShops(proxy: { _, _ in (nil, true) }, apple: { _, _, _ in
+        let service = NearbyShops(proxy: { _, _ in (nil, true, nil) }, apple: { _, _, _ in
             calls += 1
             if calls == 1 { throw MKError(.loadingThrottled) }
             return [NearbyShop(name: "Bakery", distance: 10, googlePlaceID: nil, source: .apple)]
@@ -91,7 +91,7 @@ struct NearbyShopsTests {
         var calls = 0
         let service = NearbyShops(proxy: { _, _ in
             calls += 1
-            return (nil, false)
+            return (nil, false, nil)
         }, apple: { _, _, _ in
             if calls == 1 { throw URLError(.notConnectedToInternet) }
             return [NearbyShop(name: "Bakery", distance: 10, googlePlaceID: nil, source: .apple)]
@@ -110,7 +110,7 @@ struct NearbyShopsTests {
         var appleCalls = 0
         let service = NearbyShops(proxy: { _, _ in
             googleCalls += 1
-            return ([NearbyShop(name: "Bakery", distance: 10, googlePlaceID: "id", source: .google)], true)
+            return ([NearbyShop(name: "Bakery", distance: 10, googlePlaceID: "id", source: .google)], true, nil)
         }, apple: { _, _, _ in
             appleCalls += 1
             return [NearbyShop(name: "Cafe", distance: 10, googlePlaceID: nil, source: .apple)]
@@ -132,7 +132,7 @@ struct NearbyShopsTests {
         let service = NearbyShops(proxy: { _, _ in
             calls += 1
             await Task.yield()
-            return ([NearbyShop(name: "Bakery", distance: 10, googlePlaceID: "id", source: .google)], true)
+            return ([NearbyShop(name: "Bakery", distance: 10, googlePlaceID: "id", source: .google)], true, nil)
         })
         let fix = self.fix
         async let matching = service.shops(for: "same", near: fix, useGoogle: true)

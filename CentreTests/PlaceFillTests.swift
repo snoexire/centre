@@ -12,7 +12,7 @@ struct PlaceFillTests {
     private let apple = NearbyShop(name: "ローソン", distance: 12, googlePlaceID: nil, source: .apple)
     private let noProxy: NearbyShops.Proxy = { _, _ in
         Issue.record("Automatic fill contacted the proxy")
-        return (nil, false)
+        return (nil, false, nil)
     }
 
     private func context() throws -> ModelContext {
@@ -72,7 +72,7 @@ struct PlaceFillTests {
         var appleCalls = 0
         let service = NearbyShops(proxy: { _, _ in
             proxyCalls += 1
-            return (nil, true)
+            return (nil, true, nil)
         }, apple: { _, _, _ in
             appleCalls += 1
             return [
@@ -183,7 +183,7 @@ struct PlaceFillTests {
         var geocodes = 0
         let service = NearbyShops(proxy: { _, _ in
             calls += 1
-            return ([google], true)
+            return ([google], true, nil)
         }, apple: { _, _, _ in
             calls += 1
             return [apple]

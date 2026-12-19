@@ -66,7 +66,9 @@ function cleanPlaces(data: unknown, from: Nearby) {
     }
     places.push({ id, name, type, lat, lng, distance: metres(from, lat, lng) });
   }
-  return places.sort((a, b) => a.distance - b.distance).slice(0, 20);
+  // Google's own count, before filtering: tells the app a busy spot from a quiet one.
+  const total = data.places.length;
+  return { places: places.sort((a, b) => a.distance - b.distance).slice(0, 20), total };
 }
 
 export async function searchNearby(from: Nearby, key: string) {

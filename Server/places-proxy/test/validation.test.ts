@@ -63,6 +63,6 @@ it.each([
   ["negative endpoints", -90, -180],
 ])("accepts %s", async (_, lat, lng) => {
   const body = JSON.stringify({ ...location, lat, lng }).padEnd(1023);
-  expect(await lookup({ body })).toEqual({ source: "google", places: [] });
+  expect(await lookup({ body })).toEqual({ source: "google", places: [], total: 0 });
   expect(google).toHaveBeenCalledTimes(1);
 });

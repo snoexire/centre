@@ -6,7 +6,7 @@ import { at, google, id, ip, limits, lookup, post, seed, snapshot } from "./help
 
 const deviceKey = "dev:7accdafaab128bfc34efe5f6a46c9947d4d77cce6abfde2ce2d535499ab2e4a6";
 const ipKey = "ip:5b3d274c2d7ad0f93e3261bdd92e1a1f1d3073c2e6799a9e657307441066d29b";
-const success = { source: "google", places: [] };
+const success = { source: "google", places: [], total: 0 };
 
 it.each(["HASH_SALT", "GOOGLE_PLACES_KEY"] as const)("skips Google when %s is empty", async key => {
   const response = await post({}, { ...env, [key]: "" });

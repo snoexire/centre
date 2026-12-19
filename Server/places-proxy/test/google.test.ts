@@ -54,7 +54,7 @@ it("returns only clean fields, nearest first, with distances in metres", async (
     { id: "Here", name: "Here", type: "cafe", lat: 22.3, lng: 114.17, distance: 0 },
     { id: "Near", name: "Near", type: "cafe", lat: 22.3001, lng: 114.17, distance: expect.closeTo(11.12, 2) },
     { id: "Far", name: "Far", type: "cafe", lat: 22.3005, lng: 114.17, distance: expect.closeTo(55.60, 2) },
-  ] });
+  ], total: 3 });
 });
 
 it("drops nameless places and excluded primary types", async () => {
@@ -69,7 +69,7 @@ it("drops nameless places and excluded primary types", async () => {
   ] }));
   expect(await lookup()).toEqual({ source: "google", places: [
     { id: "Shop", name: "Shop", type: "store", lat: 22.3, lng: 114.17, distance: 0 },
-  ] });
+  ], total: excluded.length + 4 });
 });
 
 it.each([
@@ -88,14 +88,15 @@ it.each([
   ] }));
   expect(await lookup()).toEqual({ source: "google", places: keep ? [
     { id: "Shop", name: "Shop", type: "cafe", lat: 22.3, lng: 114.17, distance: 0 },
-  ] : [] });
+  ] : [], total: 1 });
 });
 
 it("keeps the closest twenty even if Google returns more", async () => {
   const places = Array.from({ length: 22 }, (_, i) => place(String(i), 22.3 + i / 100_000));
   google.mockResolvedValueOnce(Response.json({ places: places.reverse() }));
-  const result = await (await post()).json<{ places: { id: string }[] }>();
+  const result = await (await post()).json<{ places: { id: string }[]; total: number }>();
   expect(result.places.map(p => p.id)).toEqual(Array.from({ length: 20 }, (_, i) => String(i)));
+  expect(result.total).toBe(22);
 });
 
 async function expectCountedError(response: Response) {

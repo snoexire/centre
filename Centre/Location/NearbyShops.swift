@@ -5,7 +5,8 @@ import MapKit
 @MainActor
 final class NearbyShops {
     typealias Answer = (shops: [NearbyShop], online: Bool)
-    typealias Proxy = (CLLocation, Double) async -> (shops: [NearbyShop]?, online: Bool)
+    /// `total`: how many places Google returned before the proxy dropped junk.
+    typealias Proxy = (CLLocation, Double) async -> (shops: [NearbyShop]?, online: Bool, total: Int?)
     typealias Apple = (CLLocation, Double, Int) async throws -> [NearbyShop]
     typealias Listed = (CLLocationCoordinate2D, Double) -> [ListedShop]
 
@@ -41,7 +42,7 @@ final class NearbyShops {
         guard CentrePlaceMatcher.isUsable(accuracy: accuracy),
               CLLocationCoordinate2DIsValid(location.coordinate) else { return ([], true) }
         let radius = min(max(accuracy, 25), 100)
-        let result = useGoogle ? await proxy(location, radius) : (shops: nil, online: false)
+        let result = useGoogle ? await proxy(location, radius) : (shops: nil, online: false, total: nil)
         // Apple is asked even when Google answers: its names can be kept.
         let appleShops: [NearbyShop]
         do {
@@ -55,7 +56,7 @@ final class NearbyShops {
             appleShops = []
         }
         let listedShops = listed(location.coordinate, radius)
-        let merged = Self.merge(google: result.shops, apple: appleShops, listed: listedShops)
+        let merged = Self.merge(google: result.shops, googleTotal: result.total, apple: appleShops, listed: listedShops)
         let nearby = merged.filter { $0.distance >= 0 && $0.distance <= radius }
         return (Array(nearby.prefix(Self.limit)), true)
     }
@@ -66,7 +67,9 @@ final class NearbyShops {
     /// takes a name Centre may keep from the same shop in Apple Maps or
     /// Centre's list. Shops only Apple or the list know are added when
     /// Google didn't answer, or when its list was likely cut short (a mall).
-    nonisolated static func merge(google: [NearbyShop]?, apple: [NearbyShop], listed: [ListedShop]) -> [NearbyShop] {
+    nonisolated static func merge(
+        google: [NearbyShop]?, googleTotal: Int? = nil, apple: [NearbyShop], listed: [ListedShop]
+    ) -> [NearbyShop] {
         struct Candidate {
             var shop: NearbyShop
             let names: [String]
@@ -115,7 +118,8 @@ final class NearbyShops {
             }
             return shop
         }
-        if everything.count >= denseCount {
+        // The proxy drops fake listings, so its count can be short at a busy spot.
+        if max(everything.count, googleTotal ?? 0) >= denseCount {
             result += keepable.indices.filter { !used.contains($0) }.map { keepable[$0].shop }
         }
         // Shops of a known kind first (a travel agency is rarely an Octopus
