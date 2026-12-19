@@ -1,18 +1,33 @@
-# Centre handoff (15 Dec 2026)
+# Centre handoff (19 Dec 2026)
 
-Read this first. It replaces the 14 Dec handoff (in git history).
+Read this first. It replaces the 15 Dec handoff (in git history).
 
 - **What Centre is, every feature, and the full roadmap:** [`Docs/Centre.md`](Docs/Centre.md) (with the Places screens in `Docs/images/`).
 - **Plans and task lists:** Notion → Centre. "Release plan: Centre 1.0" was ticked against the code on 15 Dec. "Supporter plan" (new, 15 Dec) has the free vs supporter split.
-- **Last commits on `main` (pushed, in sync with GitHub):** `ef2ecd8` Payment Setup freeze + cut-off Shortcut buttons, `887f42a` Centre Board look on Breakdown, Bundles, Split chooser, Add people, `9ea0e6a` views split, `105507b` tests split.
-- **Uncommitted on purpose:** `Centre.storekit` (Xcode keeps touching it), `Design/CUHK-places.xlsx`, `Design/split-joining-demo.mp4`, `tasks/` (`next.md` = tidy-up brief + Codex report).
-- Only branches left: `main` and `codex/back-tap` (old Back Tap, superseded; safe to delete). The `Centre-payments` worktree and all merged `codex-*` branches are gone.
+- **Last commits on `main` (4 ahead of GitHub, not pushed):** `22ee4ea` past picks first in shop picker, `e1b2148` Google paying places only, `619a821` non-shops out of Apple Maps, `f91a8f6` type an unlisted shop. Pushed before that: `4978efc` accent-insensitive shop merge.
+- **Uncommitted, to commit when asked:** greyscale card colours (`WalletCard`, `CardSetupView`, `PaymentSourcesView`, `SpendingScreenTests`), the `OverturePlacesTests` fix, and the earlier places work (`SharedShops`, `NearbyShops`, proxy, docs).
+- **Uncommitted on purpose:** `Centre.storekit` (Xcode keeps touching it), `Design/demo/`, `Design/split-joining-demo.mp4`, `tasks/` (`next.md` = brief 2c + Codex report; `places-2b-brief.md`).
+- Old branches, all merged or superseded, safe to delete: `codex/back-tap`, `codex/overture-places` (+ its worktree `~/.codex/worktrees/overture-places`), `codex/places-app`, `codex/places-proxy`.
 
 ## Where things stand
 
+**Done 19 Dec:**
+- **Centre stays free (decided 19 Dec):** the user is on an HK student visa, which likely bars running a paid business. No purchases, tips or subscriptions until that changes (e.g. after graduation on IANG). Tip code stays in, off (`SupportCentreView.isAvailable = false`); don't create the IAPs in App Store Connect.
+- **Card colours free for everyone:** 6 greys (black, charcoal, slate, grey, silver, white), dark text on the 3 light ones. Old colours re-saved once as nearest grey (graphite→black, navy/forest/plum→charcoal). Auto colours: black, slate, silver. Not looked at in the simulator yet.
+- **Flaky test fixed:** `OverturePlacesTests` ordering failed ~1 in 3 full runs because CLLocation distances differ by ~1e-5 m between parallel calls; it now compares ids.
+- Tests: 362 passing.
+
+**Done 16–18 Dec (version 3.0 (11), ready for friends' TestFlight):**
+- **Places proxy live:** https://centre-places-proxy.nonauthors.workers.dev (Cloudflare Worker, `Server/places-proxy`). Google Places (New) `searchNearby`, up to 20 places. Limits 5,000/month, 170/day, 20/device, 60/IP (Durable Object `Limits`). Secrets `GOOGLE_PLACES_KEY`, `HASH_SALT` set by the user. Uses `redirect: "manual"` (the `"error"` value needs a compat flag that breaks local tests). URL is the `CENTRE_PLACES_PROXY_URL` build setting → Info.plist. Deploy needs `export PATH=/opt/homebrew/opt/node@24/bin:$PATH`.
+- **Shop names (decided):** Google picks which shops show; each takes a **kept name** from a matching Apple Maps or Overture shop (≤80 m + `MerchantNameMatcher.sameShop`) or a brand name, which may be saved and shared. A Google-only name stays on the phone (only `googlePlaceID` saved). Extra Apple/Overture shops added only if Google gave ≥15 or is down. Non-shops dropped (`ShopCategory.isShop`), shops with a category first. Code: `NearbyShops`, `NearbyShop`, `PlaceFill`, `ShopCategory`.
+- **Overture shop list (Codex):** `Centre/Resources/HKPlaces.sqlite` (57,727 HK shops, CDLA-Permissive-2.0, credited in Terms), read by `OverturePlaces`.
+- **New shop picker:** 3 nearest rows (placeholders while loading), "See all N nearby" searchable sheet with category chips (`NearbyShopsSheet`), "Google Maps" credit.
+- **Screen payment setup:** separate flow for AlipayHK, WeChat Pay, bank transfers (`Features/PaymentSetup/ScreenPaymentSetup*`), 4 pages, one-tap shortcut install (`CentreShortcut.screenInstallURL`), live "try it" check. Also an `otherPayments` step in onboarding.
+- Tests: 340 passing.
+
 **Launch moved to February (decided 15 Dec)** so 1.0 works all over Hong Kong, not only CUHK. Plan: **TestFlight for CUHK friends 22 Dec** with what's built now (phone-test first) → build **places all over HK** 26 Dec to 23 Jan → final TestFlight + fixes 24–31 Jan → submit early Feb → **App Store target 9 Feb 2027** (manual release). App Store prep (beta wording, privacy label, listing) moves to late Jan. The 2 Jan date is gone.
 
-**Supporter (decided 15 Dec, not in 1.0; payments on legal hold):** recording, totals, history, export and Split stay free; supporters get fun/customization/power tools (Watch-style bubbles, MTR lines, icons, all widgets, recurring alerts + cancel helper, "Early access" not "beta"). Must be non-consumable or subscription (tips can't unlock features). Recurring detection suggested free. Details in Notion "Supporter plan".
+**Supporter (decided 15 Dec, not in 1.0; on hold while Centre stays free, see 19 Dec; card colours are now free):** recording, totals, history, export and Split stay free; supporters get fun/customization/power tools (Watch-style bubbles, MTR lines, icons, all widgets, recurring alerts + cancel helper, "Early access" not "beta"). Must be non-consumable or subscription (tips can't unlock features). Recurring detection suggested free. Details in Notion "Supporter plan".
 
 **Launch 1 scope (decided 14 Dec; HK-wide places added 15 Dec):** automatic recording (Apple Pay, Octopus), manual add, multi-currency, budget, Bundles, Split, the CUHK college tier, Top-ups, **Back Tap screen payments (moved in 15 Dec)**, Centre Board look everywhere. **Out:** Recurring payments (1.1), Support Centre tips and any profile-photo perk (hidden; payments on hold for legal reasons), widgets (Launch 2), Quick Log, receipt scanning, the HK$300 "Split this?" prompt, crowd agreement on places.
 
@@ -47,6 +62,9 @@ Read this first. It replaces the 14 Dec handoff (in git history).
 - **Privacy:** `PlaceReporter` sends exact coordinates on purpose (decided 15 Dec; docs updated). App Store privacy label must list Precise Location if the public place report counts as collected data.
 - Bundles hold-and-gather animation never built. Add people doesn't show the join code inline (board does). New-card sheet has no Done button.
 - None of the 15 Dec UI changes tried on the real iPhone yet.
+- **Not checked anywhere:** the onboarding `otherPayments` step (existing users skip onboarding; second simulator won't boot, Mac low on memory). One-tap shortcut install and the real double-tap only on a phone.
+- Still say supporters pick card colours: comment in `SupportCentreView.swift:8`, `Design/CentreBoard/README.md:39`. Green "Recording" dot is low-contrast on light grey cards.
+- Off campus, Apple/Overture match only ~50% of Google shops, so many picks stay Google-only (phone-only names).
 
 ## The person you're working with
 
@@ -63,7 +81,7 @@ Read this first. It replaces the 14 Dec handoff (in git history).
 - Xcode project with folder-synchronised groups: new files in `Centre/` are picked up automatically. Nothing outside `Centre/` (e.g. `Docs/`, `Design/`, `Config/`) is in the app.
 - iOS 27, Swift 5 mode, **default MainActor isolation**, member import visibility (import every module you use). Pure data types are `nonisolated`.
 - Asset catalog generates colour symbols (`Color.centreGreen`); don't redeclare them.
-- Tests: Swift Testing, one file per feature in `CentreTests/` (shared fixtures in `TestFixtures.swift`). 280 passing on `main` (xcodebuild's "Executed 0 tests" is XCTest; read the "Test run with N tests" line). SwiftData tests use `ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)`. `HomeCollege.defaults` is injectable so tests don't touch the app's saved college.
+- Tests: Swift Testing, one file per feature in `CentreTests/` (shared fixtures in `TestFixtures.swift`). 362 passing (xcodebuild's "Executed 0 tests" is XCTest; read the "Test run with N tests" line). SwiftData tests use `ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)`. `HomeCollege.defaults` is injectable so tests don't touch the app's saved college.
 - **Payments database must stay local:** `ModelConfiguration(cloudKitDatabase: .none)`, or SwiftData tries to sync and crashes.
 - Build and test:
 
@@ -119,20 +137,18 @@ Use the simulator ID: two simulators are named "iPhone 18 Pro Max", so the name 
 - **C. Localisation:** move UI text into a String Catalog (`.xcstrings`); also fix the hard-coded `"HKD"` in `ForeignRates.swift:18`.
 
 A–C can now fit before the February launch (good time: during or after the HK-wide work). For launch, in order:
-1. **Try the 15 Dec UI changes on the phone.**
+1. **Phone test 3.0 (11):** fresh install → onboarding `otherPayments` step, one-tap shortcut install + double-tap, shop picker with real payments, plus the 15 Dec UI changes.
 2. **Check Top-up on the phone:** card top-up to Octopus shows as Top-up, totals unchanged; pick Top-up by hand.
 3. **Centre Board leftovers:** dark-check a bundle's page and the card list with data; decide on the Budget button and indigo Split colour.
 4. **App Store:** privacy policy and terms (the user does these last), privacy label, listing, review notes, and **remove "beta" text at the same time** (Beta Terms screen in `TermsAndPrivacyView.swift`, "Contact the beta owner" in `PaymentSetupView.swift`, "Early beta features" in `SupportCentreView.swift`). Apple rejects apps calling themselves beta.
 5. **Back Tap follow-up:** update `Docs/Centre.md` (still says Back Tap is out); test learn-once top-ups on the phone; HSBC notification recording.
 6. Tidy: remaining big files (`OnboardingView`, `ExpenseDetailView`, `PaymentImportService`, `SplitSync`, `CentrePlaceCatalog`, `LearnedPlaces`, Split sheets).
 7. **Recurring payments: 1.1** (nothing built). Suggest v1 = manual subscriptions with reminders.
-8. **Places all over Hong Kong, and abroad (in 1.0, 26 Dec to 23 Jan).** Design on the "Centre places plan" artifact (`Design/places-plan.html`). Order per payment: your iPhone → Centre places (public CloudKit, place IDs + user-typed names only) → **Google** (current names) through our proxy → Apple when a limit is hit. Octopus → top 3 chips; card/Alipay/WeChat → match merchant name on the phone. Radius from GPS accuracy (25–100 m). Screen payments keep a location only if the screen is <2 min old.
-   - **Brief 1 done (Codex, branch `codex/places-proxy`, uncommitted):** Cloudflare Worker in `Server/places-proxy/`. Limits: 5,000/month + 170/day (Pacific time, Google's clock), 20/day per install and 60/day per IP (HK time), worldwide coordinates, stores only hashed counters. 59 tests pass. Not deployed; the user sets up Google Cloud (Places API (New), daily quota 170) and Cloudflare, then `npm run deploy`. npm isn't on PATH on this Mac.
-   - **Brief 2:** app side: proxy client + Apple fallback (treat any proxy failure as Apple), top 3, name matching, "Google Maps" credit, fresh-screen location, plus travel: "Paid in Japan" country, looser matching abroad, lookup waits for a connection.
-   - **Brief 3:** Centre places by area. **Brief 4:** optional college, HK/worldwide wording, privacy text + label for Google, trip bundle suggestion, the known currency gaps.
-   - Google terms: never store Google names or results; place IDs forever, coordinates 30 days.
+8. **Places all over Hong Kong:** briefs 1, 2 and the Overture list are done (see top). Left: Centre places by area (public CloudKit), travel ("Paid in Japan", looser matching abroad), HK/worldwide wording, privacy label for Google. Google terms: never store Google names; place IDs forever, coordinates 30 days.
 
 ## For the user to do
+
+- **Google Cloud:** Billing → Activate full account (free), daily SearchNearby quota 170, US$5 budget alert.
 
 - **CloudKit Console:** schema deployed to Production on 14 Dec (SplitChange, JoinCode, FriendInvite, GroupRehost, LearnedMerchant, VendingMachine). Redeploy after any new type or field; Production fields can never be deleted.
 - Screenshot an Octopus card top-up notification and the full HSBC FPS notification (Capture Log).
