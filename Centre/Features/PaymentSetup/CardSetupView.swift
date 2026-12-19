@@ -24,9 +24,6 @@ struct CardSetupView: View {
     @Environment(\.dismiss)
     private var dismiss
 
-    @Environment(SupporterStore.self)
-    private var supporter
-
     @State private var paymentType = ""
     @State private var recording = false
     @State private var colorName = ""
@@ -37,7 +34,7 @@ struct CardSetupView: View {
 
     private var isNew: Bool { !PaymentSourcesView.isTracked(source) }
 
-    private var shownColor: CardColor { CardColor(rawValue: colorName) ?? color }
+    private var shownColor: CardColor { CardColor(saved: colorName) ?? color }
 
     var body: some View {
         NavigationStack {
@@ -69,18 +66,10 @@ struct CardSetupView: View {
                     Toggle("Record payments", isOn: $recording)
                         .tint(.green)
 
-                    if supporter.isSupporter {
-                        NavigationLink {
-                            CardColorPicker(selection: $colorName, current: shownColor)
-                        } label: {
-                            LabeledContent("Card colours", value: shownColor.name)
-                        }
-                    } else if SupportCentreView.isAvailable {
-                        NavigationLink {
-                            SupportCentreView()
-                        } label: {
-                            LabeledContent("Card colours", value: shownColor.name)
-                        }
+                    NavigationLink {
+                        CardColorPicker(selection: $colorName, current: shownColor)
+                    } label: {
+                        LabeledContent("Card colours", value: shownColor.name)
                     }
 
                     if let latest {
@@ -151,8 +140,7 @@ struct CardSetupView: View {
         if isNew, latest?.isWaiting == true, recording {
             return "Its latest payment is added to your spending when you tap Done. The thin bar on the card shows where its money went this month."
         }
-        let bar = "The thin bar on the card shows where its money went this month."
-        return SupportCentreView.isAvailable ? bar + " Supporters can pick their own card colour." : bar
+        return "The thin bar on the card shows where its money went this month."
     }
 
     private func typeTile(_ title: String, type: String, symbol: String) -> some View {
@@ -235,7 +223,7 @@ struct CardSetupView: View {
     }
 }
 
-// Supporters' card colours: a list with a checkmark.
+// Card colours, six greys: a list with a checkmark.
 private struct CardColorPicker: View {
     @Binding var selection: String
     let current: CardColor
@@ -248,7 +236,12 @@ private struct CardColorPicker: View {
                 HStack(spacing: 12) {
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
                         .fill(color.fill)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5)
+                        }
                         .frame(width: 36, height: 24)
+                        .accessibilityHidden(true)
                     Text(color.name)
                     Spacer()
                     if current == color {
@@ -259,7 +252,9 @@ private struct CardColorPicker: View {
                 }
             }
             .foregroundStyle(.primary)
-            .accessibilityAddTraits(current == color ? .isSelected : [])
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(color.accessibilityName)
+            .accessibilityAddTraits(current == color ? [.isButton, .isSelected] : .isButton)
         }
         .navigationTitle("Card colours")
     }

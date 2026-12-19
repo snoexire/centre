@@ -230,19 +230,27 @@ struct PaymentSourcesView: View {
     // MARK: - Data
 
     // A card keeps the colour it was given. One without a colour yet gets
-    // the least used of graphite, slate and silver.
+    // the least used of black, slate and silver.
     private func color(of source: PaymentSourceSettings) -> CardColor {
-        if let saved = CardColor(rawValue: source.colorName) { return saved }
+        if let saved = CardColor(saved: source.colorName) { return saved }
         return CardColor.leastUsed(by: trackedSources.filter { $0.id != source.id })
     }
 
     // Older cards had no saved colour: give them one now so they don't
-    // change when another card is added.
+    // change when another card is added. Colours from before cards were
+    // greyscale are saved as their nearest grey.
     private func saveMissingColors() {
         var changed = false
-        for source in trackedSources where CardColor(rawValue: source.colorName) == nil {
-            source.colorName = CardColor.leastUsed(by: trackedSources.filter { CardColor(rawValue: $0.colorName) != nil }).rawValue
-            changed = true
+        for source in trackedSources {
+            if let saved = CardColor(saved: source.colorName) {
+                if saved.rawValue != source.colorName {
+                    source.colorName = saved.rawValue
+                    changed = true
+                }
+            } else {
+                source.colorName = CardColor.leastUsed(by: trackedSources.filter { CardColor(saved: $0.colorName) != nil }).rawValue
+                changed = true
+            }
         }
         if changed { try? context.save() }
     }

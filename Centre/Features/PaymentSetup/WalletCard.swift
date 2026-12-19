@@ -1,36 +1,69 @@
 import SwiftUI
 
-// Flat card colours (no gradients). The first three are given out in
-// turn; supporters can pick any.
+// Flat greyscale card colours (no gradients), free for everyone. Black,
+// slate and silver are given out in turn; anyone can pick any of the six.
 enum CardColor: String, CaseIterable, Identifiable {
-    case graphite, slate, silver, navy, forest, plum
+    case black, charcoal, slate, grey, silver, white
 
     var id: String { rawValue }
 
-    static let automatic: [CardColor] = [.graphite, .slate, .silver]
+    static let automatic: [CardColor] = [.black, .slate, .silver]
 
     var name: String { rawValue.capitalized }
 
-    var fill: Color {
+    // Read out by VoiceOver in the colour list.
+    var accessibilityName: String {
         switch self {
-        case .graphite: Color(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255)
-        case .slate: Color(red: 0x6E / 255, green: 0x7B / 255, blue: 0x8B / 255)
-        case .silver: Color(red: 0xD1 / 255, green: 0xD1 / 255, blue: 0xD6 / 255)
-        case .navy: Color(red: 0x1F / 255, green: 0x2A / 255, blue: 0x44 / 255)
-        case .forest: Color(red: 0x23 / 255, green: 0x42 / 255, blue: 0x2F / 255)
-        case .plum: Color(red: 0x3E / 255, green: 0x2A / 255, blue: 0x47 / 255)
+        case .black: "Black"
+        case .charcoal: "Charcoal, very dark grey"
+        case .slate: "Slate, dark grey"
+        case .grey: "Grey, mid grey"
+        case .silver: "Silver, light grey"
+        case .white: "White"
         }
     }
 
-    // Text on the card: dark on silver, white on the rest.
-    var ink: Color { self == .silver ? Color(red: 0x11 / 255, green: 0x11 / 255, blue: 0x11 / 255) : .white }
+    // Evenly spaced from near-black to near-white.
+    var fill: Color {
+        let level: Double = switch self {
+        case .black: 0x11
+        case .charcoal: 0x40
+        case .slate: 0x6F
+        case .grey: 0x9E
+        case .silver: 0xCD
+        case .white: 0xFC
+        }
+        return Color(red: level / 255, green: level / 255, blue: level / 255)
+    }
+
+    // Grey, silver and white are light enough to need dark text.
+    var isLight: Bool { self == .grey || self == .silver || self == .white }
+
+    // Text and icons on the card: dark on light cards, white on the rest.
+    var ink: Color { isLight ? Color(red: 0x11 / 255, green: 0x11 / 255, blue: 0x11 / 255) : .white }
+
+    // A saved colour, including names from before cards were greyscale
+    // (each mapped to the nearest grey by lightness). Unknown names map to
+    // black; an empty name means no colour was saved yet.
+    init?(saved name: String) {
+        if let color = CardColor(rawValue: name) {
+            self = color
+            return
+        }
+        switch name {
+        case "": return nil
+        case "graphite": self = .black
+        case "navy", "forest", "plum": self = .charcoal
+        default: self = .black
+        }
+    }
 
     // The automatic colour used least by these cards, first in order on a tie.
     static func leastUsed(by sources: [PaymentSourceSettings]) -> CardColor {
-        let used = sources.compactMap { CardColor(rawValue: $0.colorName) }
+        let used = sources.compactMap { CardColor(saved: $0.colorName) }
         return automatic.min { a, b in
             used.filter { $0 == a }.count < used.filter { $0 == b }.count
-        } ?? .graphite
+        } ?? .black
     }
 }
 
@@ -92,7 +125,7 @@ struct WalletCardView: View {
                         .kerning(0.7)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
-                        .background(Color.gray.opacity(0.28), in: Capsule())
+                        .background(color.ink.opacity(0.14), in: Capsule())
                 }
             }
             Spacer()
@@ -100,7 +133,7 @@ struct WalletCardView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(isRecording ? Color(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255) : Color.gray)
+                            .fill(isRecording ? Color(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255) : color.ink.opacity(0.45))
                             .frame(width: 8, height: 8)
                         Text(isRecording ? "Recording · \(hkdWhole(month.totalCents)) this month" : "Not recording")
                             .monospacedDigit()
@@ -126,7 +159,7 @@ struct WalletCardView: View {
         .background(color.fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+                .strokeBorder(color.isLight ? Color.black.opacity(0.10) : Color.white.opacity(0.12), lineWidth: 0.5)
         }
         .shadow(color: .black.opacity(0.18), radius: 12, y: 8)
         .accessibilityElement(children: .ignore)

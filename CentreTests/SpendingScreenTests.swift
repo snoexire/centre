@@ -101,14 +101,30 @@ struct CardsToRecordTests {
     @Test("New cards get the least used colour; Credit and Debit labels")
     func colours() {
         let a = PaymentSourceSettings(notificationLabel: "A", paymentType: "Credit card")
-        a.colorName = "graphite"
+        a.colorName = "black"
         let b = PaymentSourceSettings(notificationLabel: "B", paymentType: "Debit card")
         b.colorName = "slate"
-        #expect(CardColor.leastUsed(by: []) == .graphite)
+        #expect(CardColor.leastUsed(by: []) == .black)
         #expect(CardColor.leastUsed(by: [a]) == .slate)
         #expect(CardColor.leastUsed(by: [a, b]) == .silver)
+        #expect(CardColor.allCases == [.black, .charcoal, .slate, .grey, .silver, .white])
         #expect(cardTypeLabel("Credit card") == "Credit")
         #expect(cardTypeLabel("Other") == nil)
+    }
+
+    @Test("Colours saved before greyscale map to the nearest grey")
+    func oldColours() {
+        #expect(CardColor(saved: "graphite") == .black)
+        #expect(CardColor(saved: "slate") == .slate)
+        #expect(CardColor(saved: "silver") == .silver)
+        #expect(CardColor(saved: "navy") == .charcoal)
+        #expect(CardColor(saved: "forest") == .charcoal)
+        #expect(CardColor(saved: "plum") == .charcoal)
+        #expect(CardColor(saved: "something else") == .black)
+        #expect(CardColor(saved: "") == nil)
+        let old = PaymentSourceSettings(notificationLabel: "Old", paymentType: "Credit card")
+        old.colorName = "graphite"
+        #expect(CardColor.leastUsed(by: [old]) == .slate)
     }
 }
 
