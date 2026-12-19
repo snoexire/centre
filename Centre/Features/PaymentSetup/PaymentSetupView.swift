@@ -251,7 +251,7 @@ struct PaymentSetupView: View {
     // Uses the system URL handler so iOS routes the iCloud link to Shortcuts.
     private func openShortcutInstallLink() async {
         guard let url = CentreShortcut.installURL else {
-            shortcutLinkError = "The Shortcut link in this build is not a valid iCloud Shortcuts link. Contact the beta owner."
+            shortcutLinkError = "The Shortcut link in this build is not a valid iCloud Shortcuts link. Contact Centre."
             return
         }
         let opened = await UIApplication.shared.open(url)

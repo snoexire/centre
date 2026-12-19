@@ -126,7 +126,7 @@ struct OnboardingView: View {
                 OnboardingInfoRow(icon: "building.2", tint: .purple, title: "New places help everyone",
                         detail: "Shops and vending machines you teach Centre are sent to Centre, never amounts or payments. You can switch this off.")
                 Divider().padding(.leading, 58)
-                OnboardingInfoRow(icon: "exclamationmark.triangle", tint: .orange, title: "Centre is in beta",
+                OnboardingInfoRow(icon: "exclamationmark.triangle", tint: .orange, title: "Check your records",
                         detail: "It can miss a payment. Your bank or Octopus app has the exact record.")
                 Divider().padding(.leading, 58)
                 OnboardingInfoRow(icon: "info.circle", tint: .blue, title: "Not financial advice",
@@ -137,7 +137,7 @@ struct OnboardingView: View {
             VStack(spacing: 0) {
                 OnboardingLinkRow(title: "Privacy Policy") { CentrePrivacyView() }
                 Divider().padding(.leading, 16)
-                OnboardingLinkRow(title: "Terms of Use") { BetaTermsView() }
+                OnboardingLinkRow(title: "Terms of Use") { TermsView() }
             }
             .centreCard(padding: 0)
         } footer: {

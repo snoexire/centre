@@ -18,7 +18,7 @@ struct SupportCentreView: View {
         ("app.badge", "Alternate app icons"),
         ("square.grid.2x2", "Extra widget styles"),
         ("paintpalette", "Themes and ring colours"),
-        ("sparkles", "Early beta features")
+        ("sparkles", "Early access features")
     ]
 
     private var chosen: SupporterStore.Tier {

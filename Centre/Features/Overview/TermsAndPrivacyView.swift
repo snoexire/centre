@@ -9,23 +9,23 @@ enum CentreVersion {
     }
 }
 
-struct BetaTermsView: View {
+struct TermsView: View {
     var body: some View {
         Form {
-            Section("Centre Beta") {
-                Text("Centre is prerelease software and may contain bugs, including incorrect or missing records. Beta availability and features may change.")
+            Section("Centre") {
+                Text("Centre may contain bugs, including incorrect or missing records. Features may change.")
                 Text("Check your expense records, amounts, categories and location suggestions against your own payment records. Keep any records you need independently.")
                 Text("Centre is an expense-recording aid. It is not a bank or a financial adviser.")
             }
             Section("Feedback") {
-                Text("Report issues or ask about this beta using the contact below. Check records against your own payment information when reporting a problem; avoid sending card details.")
+                Text("Report issues or ask about Centre using the contact below. Check records against your own payment information when reporting a problem; avoid sending card details.")
                 CentreContactLink()
             }
             Section("Draft information") {
-                Text("These Beta Terms are a draft pending owner and legal review. Opening Centre does not indicate acceptance of terms.")
+                Text("These Terms are a draft pending owner and legal review. Opening Centre does not indicate acceptance of terms.")
             }
         }
-        .navigationTitle("Beta Terms")
+        .navigationTitle("Terms of Use")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -63,11 +63,11 @@ struct CentrePrivacyView: View {
                 Text("Deleting an expense does not clear its import fingerprint, so replaying the same notification may still be treated as a duplicate.")
             }
             Section("Privacy and deletion enquiries") {
-                Text("Contact the beta owner for privacy questions or deletion enquiries.")
+                Text("Contact Centre for privacy questions or deletion enquiries.")
                 CentreContactLink()
             }
             Section("Draft information") {
-                Text("This Privacy information describes the current beta and is a draft pending owner and legal review.")
+                Text("This Privacy information describes the current version and is a draft pending owner and legal review.")
             }
         }
         .navigationTitle("Privacy")

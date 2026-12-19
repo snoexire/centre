@@ -119,7 +119,7 @@ struct ControlPanelView: View {
 
             Section {
                 NavigationLink("Privacy Policy") { CentrePrivacyView() }
-                NavigationLink("Terms of Use") { BetaTermsView() }
+                NavigationLink("Terms of Use") { TermsView() }
                 LabeledContent("Contact") { CentreContactLink() }
                 LabeledContent("Version") {
                     Text(CentreVersion.description(info: Bundle.main.infoDictionary ?? [:]))
@@ -128,7 +128,7 @@ struct ControlPanelView: View {
             } header: {
                 Text("About")
             } footer: {
-                Text("Campus places include data from © OpenStreetMap contributors.")
+                Text("Places include data from © OpenStreetMap contributors and Overture Maps Foundation. Nearby shops from Google Maps and Apple Maps.")
             }
 
             #if DEBUG
