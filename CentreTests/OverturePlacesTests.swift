@@ -31,7 +31,9 @@ struct OverturePlacesTests {
         #expect(distances.count > 5)
         #expect(distances == distances.sorted())
         #expect(distances.allSatisfy { (0...60).contains($0) })
-        #expect(OverturePlaces.places(near: langham, radius: 60, limit: 5) == Array(shops.prefix(5)))
+        // Compare ids: Core Location distances can differ in the last digits
+        // between calls when tests run in parallel.
+        #expect(OverturePlaces.places(near: langham, radius: 60, limit: 5).map(\.id) == shops.prefix(5).map(\.id))
         #expect(OverturePlaces.places(near: langham, radius: 60, limit: 0).isEmpty)
     }
 
